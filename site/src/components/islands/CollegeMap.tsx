@@ -1,25 +1,13 @@
-// Every college in the contiguous U.S. as a dot on an Albers projection, sized by
-// undergraduates and colored on the money scale by median earnings five years after
-// graduating. Drawn on canvas; hover shows the college and a click opens it.
+// Every college in the lower 48 as a dot over the UsBasemap, sized by undergraduates
+// and colored on the money scale by median earnings five years after graduating.
+// Drawn on canvas; hover shows the college and a click opens it.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { moneyColor } from '../../lib/colors';
+import { MAP_HEIGHT, MAP_WIDTH, inLower48, project } from '../../lib/geo';
 import { money } from '../../lib/format';
 import type { SchoolRow } from '../../lib/rows';
 import { SchoolLogo } from './ui';
-
-const RAD = Math.PI / 180;
-// Albers equal-area conic for the lower 48: parallels 29.5 and 45.5, centered on 96W.
-const [P1, P2, LAT0, LON0] = [29.5 * RAD, 45.5 * RAD, 37.5 * RAD, -96 * RAD];
-const N = (Math.sin(P1) + Math.sin(P2)) / 2;
-const C = Math.cos(P1) ** 2 + 2 * N * Math.sin(P1);
-const RHO0 = Math.sqrt(C - 2 * N * Math.sin(LAT0)) / N;
-function albers(lon: number, lat: number): [number, number] {
-  const rho = Math.sqrt(C - 2 * N * Math.sin(lat * RAD)) / N;
-  const theta = N * (lon * RAD - LON0);
-  return [rho * Math.sin(theta), RHO0 - rho * Math.cos(theta)];
-}
-const inLower48 = (s: SchoolRow) => s.lat != null && s.lon != null && s.lon > -125 && s.lon < -66 && s.lat > 24 && s.lat < 50;
 
 interface Dot {
   s: SchoolRow;
@@ -35,7 +23,7 @@ export default function CollegeMap() {
   const [hover, setHover] = useState<Dot | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const height = Math.round(width * 0.6); // matches the container's 5:3 aspect ratio
+  const height = Math.round((width * MAP_HEIGHT) / MAP_WIDTH);
 
   useEffect(() => {
     fetch(`/data/schools.json?v=${__BUILD_ID__}`)
@@ -50,24 +38,21 @@ export default function CollegeMap() {
   const dots = useMemo<Dot[]>(() => {
     if (!rows || width === 0) return [];
     // Sorted by earnings, so higher earners draw on top and the index is the color rank.
-    const list = rows.filter((s) => inLower48(s) && s.e[2] != null).sort((a, b) => (a.e[2] as number) - (b.e[2] as number));
-    const pts = list.map((s) => albers(s.lon as number, s.lat as number));
-    const xs = pts.map((p) => p[0]);
-    const ys = pts.map((p) => p[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const pad = 12;
-    const k = Math.min((width - pad * 2) / (x1 - x0), (height - pad * 2) / (y1 - y0));
-    const ox = (width - (x1 - x0) * k) / 2;
-    const oy = (height - (y1 - y0) * k) / 2;
+    const list = rows
+      .filter((s) => s.lat != null && s.lon != null && inLower48(s.lon, s.lat) && s.e[2] != null)
+      .sort((a, b) => (a.e[2] as number) - (b.e[2] as number));
+    const k = width / MAP_WIDTH;
     const scale = Math.max(0.7, width / 1100);
-    return list
-      .map((s, i) => ({
+    return list.map((s, i) => {
+      const [x, y] = project(s.lon as number, s.lat as number);
+      return {
         s,
-        x: ox + (pts[i][0] - x0) * k,
-        y: height - (oy + (pts[i][1] - y0) * k),
+        x: x * k,
+        y: y * k,
         r: Math.min(7, 1.8 + Math.sqrt(s.size ?? 500) / 30) * scale,
         color: moneyColor(i / Math.max(1, list.length - 1)),
-      }));
+      };
+    });
   }, [rows, width, height]);
 
   useEffect(() => {
@@ -110,9 +95,8 @@ export default function CollegeMap() {
   };
 
   return (
-    <div ref={box} class="relative aspect-[5/3] w-full">
-      {dots.length === 0 && <div class="absolute inset-0 animate-pulse rounded-lg bg-sunken" role="status" aria-label="Loading map" />}
-      <canvas
+    <div ref={box} class="absolute inset-0">
+            <canvas
         ref={canvas}
         class="absolute inset-0 cursor-pointer"
         style={{ width: `${width}px`, height: `${height}px` }}
