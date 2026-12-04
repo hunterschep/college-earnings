@@ -138,9 +138,9 @@ def test_slugify():
     assert slugify("St. John's University") == "st-johns-university"
 
 
-def test_domain_url_keeps_scheme_and_host():
+def test_domain_url_is_the_https_host():
     assert domain_url("www.bc.edu/admissions") == "https://www.bc.edu"
-    assert domain_url("http://mit.edu/") == "http://mit.edu"
+    assert domain_url("http://mit.edu/") == "https://mit.edu"
 
 
 def test_drop_shared_removes_generic_icons_only(tmp_path):

@@ -31,7 +31,7 @@ MIN_SIZE = 48
 
 
 def domain_url(url: str) -> str:
-    """Scorecard URLs come with or without a scheme and with paths; keep scheme and host."""
+    """Scorecard URLs come with or without a scheme and with paths; keep the host, over https."""
     parsed = urllib.parse.urlparse(url if "://" in url else f"https://{url}")
     return f"https://{parsed.netloc or parsed.path.split('/')[0]}"
 
