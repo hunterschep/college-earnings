@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { INCOME_BRACKETS, money } from '../../lib/format';
-import { Icon } from './ui';
 
 export const INCOME_KEY = 'income-bracket';
 
 export function savedIncome(): number {
-  const v = Number(localStorage.getItem(INCOME_KEY));
+  const raw = localStorage.getItem(INCOME_KEY);
+  const v = raw === null ? -1 : Number(raw);
   return Number.isInteger(v) && v >= 0 && v < INCOME_BRACKETS.length ? v : -1;
 }
 
@@ -34,14 +34,9 @@ export default function IncomePicker({ netByIncome, netPrice, debt, firstYearPay
 
   return (
     <div class="card p-5 sm:p-6">
-      <div class="flex items-center gap-2">
-        <span class="grid size-7 place-items-center rounded-lg bg-[color-mix(in_srgb,var(--debt)_12%,transparent)] text-debt-ink">
-          <Icon name="wallet" size={14} />
-        </span>
-        <p class="text-sm font-semibold" id="income-label">
-          Your family income
-        </p>
-      </div>
+      <p class="text-sm font-semibold" id="income-label">
+        Your family income
+      </p>
       <div class="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-line bg-sunken p-1 sm:grid-cols-6" role="group" aria-labelledby="income-label">
         {options.map((o) => (
           <button

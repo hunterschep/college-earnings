@@ -1,10 +1,12 @@
-// Every major at a school, sortable, with year and degree switches.
+// Every major at a school, sortable, with year and degree switches. Shows the top
+// LIMIT rows until the reader asks for the rest.
 
 import { useMemo, useState } from 'preact/hooks';
-import { money, ordinal, yearsOut } from '../../lib/format';
+import { money, ordinal, shortMajor, yearsOut } from '../../lib/format';
 import { Icon, Seg } from './ui';
 
 const YEARS = [1, 4, 5, 7];
+const LIMIT = 15;
 
 export interface MajorRow {
   name: string;
@@ -26,6 +28,7 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
   const rows = useMemo(() => allRows.filter((r) => r.cred === cred), [allRows, cred]);
   const [year, setYear] = useState(initialYear);
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'earn', desc: true });
+  const [showAll, setShowAll] = useState(false);
   const yi = YEARS.indexOf(year);
 
   const sorted = useMemo(() => {
@@ -73,11 +76,11 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
             </tr>
           </thead>
           <tbody>
-            {sorted.map((r) => (
+            {(showAll ? sorted : sorted.slice(0, LIMIT)).map((r) => (
               <tr>
                 <td class="min-w-[13rem]">
-                  <a class="row-link font-medium" href={r.url}>
-                    {r.name}
+                  <a class="row-link font-medium" href={r.url} title={r.name}>
+                    {shortMajor(r.name)}
                   </a>
                 </td>
                 <td data-num class="min-w-[10rem]">
@@ -116,6 +119,14 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
           </tbody>
         </table>
       </div>
+      {sorted.length > LIMIT && (
+        <div class="border-t border-line px-4 py-3 text-center">
+          <button type="button" class="btn btn-ghost btn-sm" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+            {showAll ? 'Show fewer' : `Show all ${sorted.length} ${cred === 3 ? 'majors' : 'programs'}`}
+            <Icon name="chevronDown" size={14} class={showAll ? 'rotate-180' : ''} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

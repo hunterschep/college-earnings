@@ -139,3 +139,10 @@ test('head-to-head page and embed render', async ({ page }) => {
   await expect(page.getByText('$170,866')).toBeVisible();
   await expect(page.getByRole('link', { name: /Source:/ })).toHaveAttribute('href', /computer-science-11-07/);
 });
+
+test('compare shows the average net price until an income is picked', async ({ page }) => {
+  await page.goto('/compare/?s=164924,152080');
+  await page.locator('astro-island[component-url*="CompareGrid"]:not([ssr])').waitFor({ state: 'attached' });
+  await expect(page.getByLabel('Family income for net price')).toHaveValue('-1');
+  await expect(page.getByText('Average net price').first()).toBeVisible();
+});

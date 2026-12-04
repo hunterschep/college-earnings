@@ -4,7 +4,7 @@ import PageHeader from '../../components/ui/PageHeader.astro';
 import Section from '../../components/ui/Section.astro';
 import Layout from '../../layouts/Layout.astro';
 import { field, programPath, programsBySchool, schoolPath, states } from '../../lib/data';
-import { control, money, share } from '../../lib/format';
+import { control, money, share, shortMajor } from '../../lib/format';
 
 export function getStaticPaths() {
   return states.map((st) => ({ params: { state: st.code.toLowerCase() }, props: { st } }));
@@ -37,7 +37,7 @@ const schoolName = new Map(st.schools.map((s) => [s.id, s.display]));
                 <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>
                 <span class="min-w-0 flex-1">
                   <a class="block truncate text-sm font-medium after:absolute after:inset-0 hover:text-ink-2" href={programPath(p)}>
-                    {field(p.c).name}
+                    {shortMajor(field(p.c).name)}
                   </a>
                   <span class="block truncate text-xs text-ink-3">{schoolName.get(p.s)}</span>
                 </span>

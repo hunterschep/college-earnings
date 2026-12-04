@@ -13,7 +13,7 @@ import SectionNav from '../../../components/ui/SectionNav.astro';
 import Stat from '../../../components/ui/Stat.astro';
 import Layout from '../../../layouts/Layout.astro';
 import { YEARS, logoIds, degreeLabel, field, fieldPath, pagePrograms, programPath, rankingPath, school, schoolPath, yearIndex } from '../../../lib/data';
-import { INCOME_BRACKETS, control, money, number, percentile, premium, rank, ratio, topShare, yearsOut } from '../../../lib/format';
+import { INCOME_BRACKETS, control, money, number, percentile, premium, rank, ratio, shortMajor, shortSchool, topShare, yearsOut } from '../../../lib/format';
 import { fieldNote, headlineYear, nationalMedian, similarPrograms, topMajors } from '../../../lib/insights';
 import type { Program } from '../../../lib/types';
 
@@ -281,7 +281,7 @@ const sections = [
               {others.map((o) => (
                 <li>
                   <a class="flex justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={programPath(o)}>
-                    <span class="min-w-0 truncate">{field(o.c).name}</span>
+                    <span class="min-w-0 truncate" title={field(o.c).name}>{shortMajor(field(o.c).name)}</span>
                     <span class="font-semibold tnum">{money(o.e[hi], true)}</span>
                   </a>
                 </li>
@@ -303,7 +303,7 @@ const sections = [
                 <li>
                   <a class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={programPath(o)}>
                     <Avatar id={os.id} name={os.name} size="sm" />
-                    <span class="min-w-0 flex-1 truncate">{os.display}</span>
+                    <span class="min-w-0 flex-1 truncate" title={os.display}>{shortSchool(os.display)}</span>
                     <span class="font-semibold tnum">{money(o.e[hi], true)}</span>
                   </a>
                 </li>
