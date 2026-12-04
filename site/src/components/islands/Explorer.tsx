@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { control, money, number, ordinal, yearsOut } from '../../lib/format';
+import { moneyColor } from '../../lib/colors';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
 import { Empty, Icon, Pager, Seg, SelectField, SkeletonRows } from './ui';
 
@@ -93,7 +94,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
   return (
     <div class="min-h-[120vh] space-y-4">
       <div class="card flex flex-wrap items-center gap-2 p-3">
-        <div class="relative w-full sm:w-64">
+        <div class="relative w-full sm:w-56">
           <Icon name="search" size={14} class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
           <input
             value={text}
@@ -145,7 +146,8 @@ export default function Explorer({ families }: { families: { id: string; name: s
           <div class="card p-4 sm:p-5">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
               <p class="text-sm text-ink-2" aria-live="polite">
-                <span class="font-semibold text-ink tnum">{number(items.length)}</span> programs. Each dot is one program.
+                <span class="font-semibold text-ink tnum">{number(items.length)}</span> programs. Greener dots earn more for each dollar of{' '}
+                {xAxis === 'debt' ? 'debt' : 'yearly price'}.
               </p>
               <Seg
                 label="Horizontal axis"
@@ -262,13 +264,23 @@ function Scatter({ items, xKey, year }: { items: Item[]; xKey: 'debt' | 'net'; y
     if (!ctx) return;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
-    const color = getComputedStyle(c).getPropertyValue('--earn').trim() || '#10b981';
-    ctx.fillStyle = color;
-    ctx.globalAlpha = pts.length > 5000 ? 0.22 : pts.length > 1000 ? 0.38 : 0.6;
+    // Color by earnings for each dollar of debt (or price), ranked on the money scale: green
+    // dots pay a lot for what they cost, red ones little. Drawn in ten bands, worst first.
+    const value = (p: Item) => (p.e as number) / Math.max(p[xKey] as number, 1000);
+    const byEarnings = [...pts].sort((a, b) => value(a) - value(b));
+    const bands = 10;
+    ctx.globalAlpha = pts.length > 5000 ? 0.45 : pts.length > 1000 ? 0.6 : 0.8;
     const r = pts.length > 5000 ? 1.7 : 2.6;
-    for (const p of pts) {
+    for (let band = 0; band < bands; band++) {
+      ctx.fillStyle = moneyColor(band / (bands - 1));
       ctx.beginPath();
-      ctx.arc(geo.x(p[xKey] as number), geo.y(p.e as number), r, 0, Math.PI * 2);
+      const from = Math.floor((band / bands) * byEarnings.length);
+      const to = Math.floor(((band + 1) / bands) * byEarnings.length);
+      for (const p of byEarnings.slice(from, to)) {
+        const [px, py] = [geo.x(p[xKey] as number), geo.y(p.e as number)];
+        ctx.moveTo(px + r, py);
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+      }
       ctx.fill();
     }
   }, [pts, geo, width]);

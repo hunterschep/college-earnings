@@ -44,7 +44,7 @@ const ridges = rows.map((f, i) => {
 const labeled = [ridges[0], ridges[ridges.length - 1]];
 ---
 
-<div class="pointer-events-none absolute inset-x-0 bottom-0 -z-[1] h-[min(460px,52%)]" aria-hidden="true">
+<div class="pointer-events-none absolute inset-x-0 bottom-0 -z-[1] h-[30%] sm:h-[min(460px,52%)]" aria-hidden="true">
   <svg class="h-full w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
     {
       ridges.map((r) => (
@@ -58,7 +58,7 @@ const labeled = [ridges[0], ridges[ridges.length - 1]];
   {
     labeled.map((r) => (
       <span
-        class="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap pb-2 text-center text-xs font-medium text-ink"
+        class="absolute hidden -translate-x-1/2 -translate-y-full whitespace-nowrap pb-2 text-center text-xs font-medium text-ink sm:block"
         style={`left:${Math.min(88, Math.max(12, r.peak.x)).toFixed(2)}%;top:${r.peak.y.toFixed(2)}%`}
       >
         <span class="block font-semibold tnum">{money(r.median, true)}</span>
