@@ -39,7 +39,7 @@ uv run ce-logos        # fetches icons for new colleges into data/logos/
 ```sh
 cd pipeline && uv run ruff check .. && uv run ruff format --check ..   # all Python
 cd pipeline && uv run pytest tests ../scripts
-cd site && npm run check && npm run knip && npm test                     # types, unused code, unit and data-contract tests
+cd site && npm run check && npm run knip && npm run format:check && npm test   # types, unused code, formatting, unit and data-contract tests
 cd site && npm run build:sample && npm run e2e                           # Playwright against the built site
 ```
 
