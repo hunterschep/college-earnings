@@ -13,3 +13,4 @@ playwright-report/
 # Local agent skill installs (not part of the project)
 .agents/
 skills-lock.json
+.deploy/

@@ -23,16 +23,21 @@ BUCKET="$(output BucketName)"
 DISTRIBUTION="$(output DistributionId)"
 echo "Deploying to s3://$BUCKET (distribution $DISTRIBUTION)"
 
+# Build into a folder only this script uses, so a local build in dist/ can't swap
+# files out from under the upload (sync --delete would remove whatever is missing).
+OUT="$ROOT/.deploy"
 cd "$ROOT/site"
 npm ci
-SITE_URL="$SITE_URL" npm run build
+rm -rf "$OUT"
+SITE_URL="$SITE_URL" npm run build -- --outDir "$OUT"
+cd "$OUT"
 
 # Hashed assets never change; pages and data refresh on every deploy.
-aws s3 sync dist/_astro "s3://$BUCKET/_astro" --cache-control "public,max-age=31536000,immutable"
-aws s3 sync dist/fonts "s3://$BUCKET/fonts" --cache-control "public,max-age=2592000"
-aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" --exclude "fonts/*" --cache-control "public,max-age=300,s-maxage=86400"
+aws s3 sync _astro "s3://$BUCKET/_astro" --cache-control "public,max-age=31536000,immutable"
+aws s3 sync fonts "s3://$BUCKET/fonts" --cache-control "public,max-age=2592000"
+aws s3 sync . "s3://$BUCKET" --delete --exclude "_astro/*" --exclude "fonts/*" --cache-control "public,max-age=300,s-maxage=86400"
 # Browsers must not keep a 404: a page fetched mid-deploy would stay broken for minutes.
-aws s3 cp dist/404.html "s3://$BUCKET/404.html" --content-type "text/html; charset=utf-8" --cache-control "public,max-age=0,s-maxage=60"
+aws s3 cp 404.html "s3://$BUCKET/404.html" --content-type "text/html; charset=utf-8" --cache-control "public,max-age=0,s-maxage=60"
 
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" --query "Invalidation.Id" --output text
 echo "Deployed. CloudFront serves the new version within a few minutes."
