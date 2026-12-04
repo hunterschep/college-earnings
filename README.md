@@ -53,7 +53,7 @@ cd site && npm run build:sample && npm run e2e   # Playwright against the built 
 One-time: create the stack (optionally with a custom domain and a us-east-1 ACM certificate).
 
 ```sh
-aws cloudformation deploy --stack-name college-earnings --template-file infra/site.yaml
+aws cloudformation deploy --region us-east-1 --stack-name college-earnings --template-file infra/site.yaml
 ```
 
 Then build and publish:

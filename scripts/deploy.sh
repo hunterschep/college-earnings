@@ -5,13 +5,14 @@
 #   STACK=college-earnings SITE_URL=https://example.com scripts/deploy.sh
 #
 # Uses the AWS CLI with your current AWS_PROFILE. Create the stack first:
-#   aws cloudformation deploy --stack-name college-earnings --template-file infra/site.yaml
+#   aws cloudformation deploy --region us-east-1 --stack-name college-earnings --template-file infra/site.yaml
 
 set -euo pipefail
 
 STACK="${STACK:?Set STACK to the CloudFormation stack name}"
 : "${SITE_URL:?Set SITE_URL to the public URL, used for canonical links and the sitemap}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export AWS_REGION="${AWS_REGION:-us-east-1}" # region the stack was created in
 
 output() {
   aws cloudformation describe-stacks --stack-name "$STACK" \
