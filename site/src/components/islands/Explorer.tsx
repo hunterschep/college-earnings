@@ -83,7 +83,13 @@ export default function Explorer({ families }: { families: { id: string; name: s
   }, [dump, yi, family, state, ctl, text, sort, cred]);
 
   const th = (key: SortKey, label: string, extra = '') => (
-    <SortHeader label={label} active={sort.key === key} desc={sort.desc} class={extra} onSort={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))} />
+    <SortHeader
+      label={label}
+      active={sort.key === key}
+      desc={sort.desc}
+      class={extra}
+      onSort={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))}
+    />
   );
 
   return (
@@ -177,11 +183,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
                         </td>
                         {yi === 2 && (
                           <td data-num class="hidden sm:table-cell">
-                            {i.pct != null ? (
-                              <Percentile value={i.pct} />
-                            ) : (
-                              <span class="text-ink-3">-</span>
-                            )}
+                            {i.pct != null ? <Percentile value={i.pct} /> : <span class="text-ink-3">-</span>}
                           </td>
                         )}
                         <td data-num class="hidden tnum text-ink-2 md:table-cell">
@@ -289,11 +291,15 @@ function Scatter({ items, xKey, year }: { items: Item[]; xKey: 'debt' | 'net'; y
           {geo.yt.map((t) => (
             <g>
               <line x1={pad.l} x2={width - pad.r} y1={geo.y(t)} y2={geo.y(t)} stroke="var(--line)" />
-              <text x={pad.l - 8} y={geo.y(t) + 4} text-anchor="end" font-size="11" fill="var(--ink-3)">{money(t, true)}</text>
+              <text x={pad.l - 8} y={geo.y(t) + 4} text-anchor="end" font-size="11" fill="var(--ink-3)">
+                {money(t, true)}
+              </text>
             </g>
           ))}
           {geo.xt.map((t) => (
-            <text x={geo.x(t)} y={height - 12} text-anchor="middle" font-size="11" fill="var(--ink-3)">{money(t, true)}</text>
+            <text x={geo.x(t)} y={height - 12} text-anchor="middle" font-size="11" fill="var(--ink-3)">
+              {money(t, true)}
+            </text>
           ))}
           <text x={width - pad.r} y={height - 1} text-anchor="end" font-size="11" fill="var(--ink-2)">
             {xKey === 'debt' ? 'Median debt' : 'Average net price per year'}
@@ -316,10 +322,7 @@ function Scatter({ items, xKey, year }: { items: Item[]; xKey: 'debt' | 'net'; y
             class="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_15%,transparent)]"
             style={{ left: `${hover.x}px`, top: `${hover.y}px` }}
           />
-          <div
-            class="tip"
-            style={{ position: 'absolute', left: `${Math.min(hover.x + 12, width - 240)}px`, top: `${Math.max(hover.y - 70, 0)}px` }}
-          >
+          <div class="tip" style={{ position: 'absolute', left: `${Math.min(hover.x + 12, width - 240)}px`, top: `${Math.max(hover.y - 70, 0)}px` }}>
             <div style={{ fontWeight: 650 }}>{hover.item.field[0]}</div>
             <div class="text-ink-2">{hover.item.school[0]}</div>
             <div class="text-ink-2">

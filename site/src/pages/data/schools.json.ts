@@ -2,7 +2,6 @@ import type { APIRoute } from 'astro';
 import { logoIds, schoolPath, schools } from '../../lib/data';
 import type { SchoolRow } from '../../lib/rows';
 
-
 export const GET: APIRoute = () => {
   const rows: SchoolRow[] = schools.map((s) => ({
     id: s.id,

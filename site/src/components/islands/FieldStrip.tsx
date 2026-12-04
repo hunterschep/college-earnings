@@ -88,7 +88,11 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
         {error && <p class="py-10 text-center text-sm text-ink-2">{error}</p>}
         {!error && !chart && (
           <div class="absolute inset-0 grid place-items-center text-sm text-ink-3">
-            {data ? `No programs report earnings ${yearsOut(year)}.` : <div class="h-16 w-3/4 animate-pulse rounded-full bg-sunken" role="status" aria-label="Loading programs" />}
+            {data ? (
+              `No programs report earnings ${yearsOut(year)}.`
+            ) : (
+              <div class="h-16 w-3/4 animate-pulse rounded-full bg-sunken" role="status" aria-label="Loading programs" />
+            )}
           </div>
         )}
         {chart && (
@@ -121,7 +125,15 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
             ))}
             {chart.nat != null && (
               <g>
-                <line x1={chart.x(chart.nat)} x2={chart.x(chart.nat)} y1={20} y2={height} stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="3 3" />
+                <line
+                  x1={chart.x(chart.nat)}
+                  x2={chart.x(chart.nat)}
+                  y1={20}
+                  y2={height}
+                  stroke="var(--ink-3)"
+                  stroke-width="1.5"
+                  stroke-dasharray="3 3"
+                />
                 <text
                   x={chart.x(chart.nat)}
                   y={13}

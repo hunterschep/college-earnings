@@ -96,7 +96,7 @@ export default function CollegeMap() {
 
   return (
     <div ref={box} class="absolute inset-0">
-            <canvas
+      <canvas
         ref={canvas}
         class="absolute inset-0 cursor-pointer"
         style={{ width: `${width}px`, height: `${height}px` }}
@@ -113,7 +113,13 @@ export default function CollegeMap() {
         <>
           <div
             class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
-            style={{ left: `${hover.x}px`, top: `${hover.y}px`, width: `${hover.r * 2 + 6}px`, height: `${hover.r * 2 + 6}px`, boxShadow: '0 0 0 2px var(--primary)' }}
+            style={{
+              left: `${hover.x}px`,
+              top: `${hover.y}px`,
+              width: `${hover.r * 2 + 6}px`,
+              height: `${hover.r * 2 + 6}px`,
+              boxShadow: '0 0 0 2px var(--primary)',
+            }}
           />
           <div
             class="tip flex items-center gap-2.5"

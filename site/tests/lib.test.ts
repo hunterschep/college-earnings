@@ -12,9 +12,7 @@ describe('format', () => {
     expect(money(null)).toBe('Not reported');
   });
   it('builds ordinals', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 92, 100].map(ordinal)).toEqual([
-      '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '92nd', '100th',
-    ]);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 92, 100].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '92nd', '100th']);
   });
   it('never shows Top 0%', () => {
     expect(topShare(1, 1200)).toBe('Top 1%');
@@ -68,7 +66,14 @@ describe('names', () => {
 });
 
 describe('saved list', () => {
-  const item = (kind: SavedItem['kind'], schoolId?: number): SavedItem => ({ key: `${kind}:${schoolId}`, kind, name: '', sub: '', url: '/', schoolId });
+  const item = (kind: SavedItem['kind'], schoolId?: number): SavedItem => ({
+    key: `${kind}:${schoolId}`,
+    kind,
+    name: '',
+    sub: '',
+    url: '/',
+    schoolId,
+  });
   it('compares saved colleges first, then colleges of saved programs, once each', () => {
     const items = [item('program', 3), item('school', 1), item('major'), item('program', 1), item('school', 2)];
     expect(compareIds(items)).toEqual([1, 2, 3]);
