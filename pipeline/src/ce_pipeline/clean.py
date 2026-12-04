@@ -21,9 +21,7 @@ create or replace macro share(x) as case when num(x) between 0 and 1 then num(x)
 
 
 def _load_schools(con: duckdb.DuckDBPyConnection, inst_csv: Path) -> None:
-    npt = ", ".join(
-        f"money(case when CONTROL = '1' then NPT4{i}_PUB else NPT4{i}_PRIV end) as net_inc{i}" for i in range(1, 6)
-    )
+    npt = ", ".join(f"money(case when CONTROL = '1' then NPT4{i}_PUB else NPT4{i}_PRIV end) as net_inc{i}" for i in range(1, 6))
     con.execute(f"""
         create or replace table schools as
         select

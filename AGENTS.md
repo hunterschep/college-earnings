@@ -21,6 +21,7 @@ A static site that ranks every U.S. college program by graduate earnings, built 
 cd pipeline && uv run ce-pipeline     # rebuild data/build (about 3s)
 cd pipeline && uv run ce-logos        # fetch missing college icons into data/logos (about 15s)
 cd pipeline && uv run pytest
+cd pipeline && uv run ruff check && uv run ruff format --check
 cd site && npm run dev                # http://localhost:4321
 cd site && npm run check && npm test  # astro check + vitest
 cd site && npm run build:sample       # representative subset, under a minute
