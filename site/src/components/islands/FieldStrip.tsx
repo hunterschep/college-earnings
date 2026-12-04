@@ -19,7 +19,7 @@ interface FieldData {
 }
 
 /** A field's distribution and programs; shared with the leaderboard and embed card. */
-export const loadField = cached((id: string) => loadJson<FieldData>(`/data/fields/${id}.json`, 'Field'));
+export const loadField = cached((id: string) => loadJson<FieldData>(`/data/fields/${encodeURIComponent(id)}.json`, 'Field'));
 
 interface Props {
   fieldId: string;
