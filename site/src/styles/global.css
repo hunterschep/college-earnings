@@ -27,6 +27,12 @@
   --debt: #7b4fd6;
   --debt-soft: #ddd3f5;
   --mark: #ffe066;
+  /* sequential earnings ramp for tiles: light to dark, one hue */
+  --ramp-1: #e6f1ea;
+  --ramp-2: #c4ddcf;
+  --ramp-3: #8fc2a6;
+  --ramp-4: #4f9e78;
+  --ramp-5: #12855a;
 }
 
 :root[data-theme='dark'] {
@@ -46,6 +52,11 @@
   --debt: #9887ef;
   --debt-soft: #352d5c;
   --mark: #6d5c10;
+  --ramp-1: #17302a;
+  --ramp-2: #1f4536;
+  --ramp-3: #2a6049;
+  --ramp-4: #2f8a62;
+  --ramp-5: #3cb985;
 }
 
 @theme inline {
@@ -184,6 +195,15 @@
     color: var(--ink);
     box-shadow: 0 1px 2px rgb(15 42 32 / 0.12);
   }
+  /* Earnings tiles: background from the ramp, text picked for contrast on each step. */
+  .tile-1 { background: var(--ramp-1); color: var(--ink); }
+  .tile-2 { background: var(--ramp-2); color: var(--ink); }
+  .tile-3 { background: var(--ramp-3); color: #0f2a20; }
+  .tile-4 { background: var(--ramp-4); color: #ffffff; }
+  .tile-5 { background: var(--ramp-5); color: #ffffff; }
+  :root[data-theme='dark'] .tile-3 { color: var(--ink); }
+  :root[data-theme='dark'] .tile-4,
+  :root[data-theme='dark'] .tile-5 { color: #06140e; }
   .tip {
     position: fixed;
     z-index: 60;

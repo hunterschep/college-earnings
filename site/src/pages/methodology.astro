@@ -1,0 +1,111 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { meta } from '../lib/data';
+import { number } from '../lib/format';
+
+const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const checks = meta.validation.filter((line) => line.startsWith('ok') || line.startsWith('warn'));
+---
+
+<Layout title="Methodology" description="Where the earnings data comes from, how rankings and percentiles are calculated, and what the data can't tell you.">
+  <article class="mx-auto max-w-3xl px-4 pt-10 [&_h2]:mt-14 [&_h2]:text-3xl [&_p]:mt-4 [&_p]:text-ink-2 [&_li]:text-ink-2 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2">
+    <h1 class="text-4xl sm:text-6xl">How this works</h1>
+    <p class="text-lg">
+      Every number on this site comes from the U.S. Department of Education's College Scorecard. We clean it, rank it and chart it. Here is
+      exactly how, and where the limits are.
+    </p>
+
+    <h2>The data</h2>
+    <p>
+      Two Scorecard files: the Field of Study file (released {date(meta.fosReleased)}) for earnings and debt by major, and the Institution
+      file (released {date(meta.instReleased)}) for college-wide earnings, cost, admissions and students. This build covers
+      {' '}{number(meta.counts.programs)} bachelor's programs with reported earnings at {number(meta.counts.schools)} colleges, across
+      {' '}{number(meta.counts.fields)} majors.
+    </p>
+    <p>
+      Earnings come from federal tax records linked to federal student aid records, so they describe graduates who received federal grants or
+      loans. They are medians for graduates who were working and not enrolled in school, measured 1, 4, 5 and 7 years after graduating. Dollar
+      amounts are as the Scorecard publishes them.
+    </p>
+
+    <h2>What counts as a program</h2>
+    <p>
+      A program is one college's bachelor's degree in one major, using the federal 4-digit Classification of Instructional Programs (CIP). Some
+      colleges file the same subject under neighboring codes, such as Computer Science and Computer and Information Sciences, General, so it can
+      be worth checking both.
+    </p>
+    <p>
+      The Department of Education reports earnings for a whole university system at once, so branch campuses carry copies of the main campus
+      figures. We keep one program per system and show it on the main campus, which keeps branch copies from crowding rankings.
+    </p>
+
+    <h2>Ranks and percentiles</h2>
+    <ul>
+      <li><strong>Rank</strong> orders every program in the same major by median earnings at a given year. #1 pays the most.</li>
+      <li>
+        <strong>Percentile</strong> is the share of other programs in that major that a program out-earns. We only show it when at least
+        {' '}{meta.minPeers} programs report earnings, since percentiles among a handful of programs mislead. Smaller majors show the rank alone.
+      </li>
+      <li>
+        <strong>Typical graduate nationally</strong> is the Scorecard's national median for everyone who earned that degree, not the median
+        program. The middle half covers the 25th to 75th percentile of graduates.
+      </li>
+      <li>
+        <strong>Does the college matter</strong> compares the middle half of programs in a major. When the top quarter of programs pays far
+        more than the bottom quarter, the choice of college moves earnings more.
+      </li>
+    </ul>
+
+    <h2>College rankings</h2>
+    <p>
+      The overall ranking uses each college's median earnings five years after graduating, across all majors. Because colleges that mostly
+      graduate engineers or nurses rank high on that measure, we also rank colleges <strong>within each major</strong>: the average percentile
+      of a college's majors, weighted by graduates. A college needs at least three ranked majors covering at least half of its graduates to
+      get this rank.
+    </p>
+    <p>
+      Similar colleges are the nearest matches in the same Carnegie group (research universities, liberal arts colleges and so on) by admission
+      rate, average SAT, size and earnings.
+    </p>
+
+    <h2>Cost, debt and earnings after starting college</h2>
+    <ul>
+      <li><strong>Net price</strong> is the average yearly cost after grants for students with federal aid, overall and by family income.</li>
+      <li><strong>Median debt</strong> is federal loan debt borrowed at the college. It leaves out private loans and Parent PLUS loans.</li>
+      <li>
+        <strong>Earnings after starting college</strong> follow everyone who started at the college with federal aid, 6, 8 and 10 years
+        later, including students who transferred or didn't finish. We show the median and the middle half. The 2026 release's 10th and 90th
+        percentiles look stale (the 90th falls below the 75th at most colleges), so we leave them out.
+      </li>
+    </ul>
+
+    <h2 id="limits" class="scroll-mt-24">What this data can't tell you</h2>
+    <ul>
+      <li>
+        <strong>Cause and effect.</strong> Colleges admit different students. Higher earnings partly reflect who enrolls, not only what the
+        college adds.
+      </li>
+      <li>
+        <strong>Everyone's outcome.</strong> Only students with federal aid are counted. Graduates still in school, such as those in law or
+        medical school, are left out until they finish.
+      </li>
+      <li>
+        <strong>One class over time.</strong> Each year after graduating measures a different class, so the four figures are snapshots, not one
+        career.
+      </li>
+      <li>
+        <strong>Small programs.</strong> Programs with too few graduates are hidden for privacy, so rankings cover programs that report.
+      </li>
+      <li><strong>Where people live.</strong> Earnings are not adjusted for local cost of living.</li>
+    </ul>
+
+    <h2>Checks run on every build</h2>
+    <p>The data pipeline refuses to publish if any check fails. Results for this build:</p>
+    <ul class="text-sm">
+      {checks.map((line) => <li>{line.replace(/^ok\s+/, 'Passed: ').replace(/^warn\s+/, 'Note: ')}</li>)}
+    </ul>
+    <p>
+      The pipeline and site are open source. <a class="link text-ink" href="https://github.com/hunterschep/college-earnings" rel="noopener">See the code on GitHub</a>.
+    </p>
+  </article>
+</Layout>

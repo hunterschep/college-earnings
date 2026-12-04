@@ -1,0 +1,19 @@
+---
+import Explorer from '../components/islands/Explorer';
+import Layout from '../layouts/Layout.astro';
+import { families, meta } from '../lib/data';
+import { number } from '../lib/format';
+
+const options = families.map((f) => ({ id: f.family, name: f.short })).sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<Layout title="Explore every program" description={`Filter and sort all ${number(meta.counts.programs)} college programs by earnings, debt and price.`}>
+  <div class="mx-auto max-w-6xl px-4 pt-10">
+    <h1 class="text-4xl sm:text-6xl">Explore every program</h1>
+    <p class="mt-3 mb-8 max-w-2xl text-ink-2">
+      All {number(meta.counts.programs)} programs with reported earnings. Filter, sort, and look for the ones that pay well without heavy debt
+      or cost: the upper left of the chart.
+    </p>
+    <Explorer client:load families={options} />
+  </div>
+</Layout>
