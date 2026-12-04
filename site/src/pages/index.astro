@@ -49,8 +49,8 @@ const topMix = schools.filter((s) => s.mixRank != null).sort((a, b) => (a.mixRan
 
 <Layout title={SITE_NAME} description={`${TAGLINE} Earnings for ${number(meta.counts.programs)} programs at ${number(meta.counts.schools)} colleges, from federal tax records.`}>
   <section class="mx-auto max-w-6xl px-4 pt-14 sm:pt-20 grid gap-12 lg:grid-cols-[1fr_1.15fr] items-start">
-    <div class="pt-2">
-      <h1 class="text-[2.75rem] leading-[1.02] sm:text-7xl" style="font-variation-settings:'opsz' 144,'SOFT' 30">
+    <div class="pt-2 min-w-0">
+      <h1 class="text-[2.75rem] leading-[1.02] sm:text-7xl" style="font-variation-settings:'opsz' 144">
         What every major at every college pays.
       </h1>
       <p class="mt-6 max-w-lg text-lg text-ink-2">
@@ -59,7 +59,7 @@ const topMix = schools.filter((s) => s.mixRank != null).sort((a, b) => (a.mixRan
       </p>
       <div class="mt-8"><HeroSearch client:load /></div>
     </div>
-    <div class="lg:mt-3">
+    <div class="lg:mt-3 min-w-0">
       <HeroDemo client:load options={demo} />
     </div>
   </section>

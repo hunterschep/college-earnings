@@ -88,7 +88,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
   const select = 'h-9 rounded-lg border border-line bg-surface px-2.5 text-sm';
 
   return (
-    <div>
+    <div class="min-h-[120vh]">
       <div class="flex flex-wrap items-center gap-2 mb-5">
         <input
           value={text}

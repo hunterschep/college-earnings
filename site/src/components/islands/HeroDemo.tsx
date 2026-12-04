@@ -77,7 +77,7 @@ export default function HeroDemo({ options }: Props) {
       <div class="mt-4">
         <FieldStrip cip={cip} highlight={highlight} showYears={false} height={210} />
       </div>
-      <p class="mt-2 text-sm text-ink-2" aria-live="polite">
+      <p class="mt-2 min-h-[2.75rem] text-sm text-ink-2" aria-live="polite">
         {hi ? (
           <>
             <a class="link font-semibold text-ink" href={hi.url}>{hi.name}</a> {option.name} graduates earn {money(hi.e[2])} five years out,{' '}

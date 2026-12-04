@@ -28,7 +28,8 @@ SITE_URL="$SITE_URL" npm run build
 
 # Hashed assets never change; pages and data refresh on every deploy.
 aws s3 sync dist/_astro "s3://$BUCKET/_astro" --cache-control "public,max-age=31536000,immutable"
-aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" --cache-control "public,max-age=300,s-maxage=86400"
+aws s3 sync dist/fonts "s3://$BUCKET/fonts" --cache-control "public,max-age=2592000"
+aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" --exclude "fonts/*" --cache-control "public,max-age=300,s-maxage=86400"
 
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" --query "Invalidation.Id" --output text
 echo "Deployed. CloudFront serves the new version within a few minutes."

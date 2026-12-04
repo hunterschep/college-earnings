@@ -124,7 +124,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
   ];
 
   return (
-    <div>
+    <div class="min-h-[85vh]">
       <div class="flex flex-wrap items-center gap-2 mb-6">
         <div class="relative w-full sm:w-80">
           <input
@@ -231,7 +231,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
                               data-tip={`${s.name}|${r.name}|${money(v)}${p.p[yi] != null ? `, ${ordinal(p.p[yi] as number)} percentile` : ''}`}
                             >
                               <span class="font-semibold tnum">{money(v, true)}</span>
-                              {p.p[yi] != null && <span class="text-xs opacity-80 tnum">{ordinal(p.p[yi] as number)}</span>}
+                              {p.p[yi] != null && <span class="text-xs tnum">{ordinal(p.p[yi] as number)}</span>}
                             </a>
                           ) : (
                             <span class="block px-2.5 py-1.5 text-xs text-ink-3">{p ? 'Not reported' : '-'}</span>

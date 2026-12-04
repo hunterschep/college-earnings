@@ -42,7 +42,7 @@ export default function FieldStrip({ cip, highlight = null, year: initialYear = 
   const [data, setData] = useState<FieldData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState(initialYear);
-  const [width, setWidth] = useState(720);
+  const [width, setWidth] = useState(0); // measured from the container before drawing
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,14 +52,14 @@ export default function FieldStrip({ cip, highlight = null, year: initialYear = 
 
   useEffect(() => {
     if (!box.current) return;
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(300, entry.contentRect.width)));
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(280, Math.floor(entry.contentRect.width))));
     ro.observe(box.current);
     return () => ro.disconnect();
   }, []);
 
   const yi = YEARS.indexOf(year);
   const chart = useMemo(() => {
-    if (!data) return null;
+    if (!data || width === 0) return null;
     const rows = data.rows.filter((r) => r.e[yi] != null).sort((a, b) => (a.e[yi] as number) - (b.e[yi] as number));
     if (rows.length === 0) return null;
     const values = rows.map((r) => r.e[yi] as number);
@@ -98,6 +98,10 @@ export default function FieldStrip({ cip, highlight = null, year: initialYear = 
           <svg
             width={width}
             height={height + 28}
+            onClick={(e) => {
+              const url = (e.target as Element).getAttribute('data-url');
+              if (url) window.location.href = url;
+            }}
             role="img"
             aria-label={`${chart.rows.length} ${data?.name} programs by median earnings ${yearsOut(year, true)}${
               hi ? `. ${hi.name}: ${money(hi.e[yi])}, ${rankLabel(hi.r[yi], chart.rows.length)}` : ''
@@ -133,19 +137,22 @@ export default function FieldStrip({ cip, highlight = null, year: initialYear = 
                 </text>
               </g>
             )}
-            {chart.rows.map((row, i) =>
-              i === hiIndex ? null : (
-                <a href={row.url} key={row.s}>
+            <g aria-hidden="true">
+              {chart.rows.map((row, i) =>
+                i === hiIndex ? null : (
                   <circle
+                    key={row.s}
                     cx={chart.x(chart.values[i])}
                     cy={chart.mid + chart.ys[i]}
                     r={chart.r}
                     fill="var(--earn-soft)"
+                    class="cursor-pointer"
+                    data-url={row.url}
                     data-tip={`${row.name}|${money(row.e[yi])}, ${rankLabel(row.r[yi], chart.rows.length)}`}
                   />
-                </a>
-              ),
-            )}
+                ),
+              )}
+            </g>
             {hi && (
               <g>
                 <circle

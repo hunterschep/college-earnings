@@ -9,6 +9,7 @@ This plan covers the product, the data, the architecture and the build order. Ph
 **Built**
 - Pipeline: ingest with checksums, cleaning, branch campus collapse, peer ranks, field distributions, school and mix-adjusted ranks, similar schools, validation, tests. Builds in about 3 seconds.
 - Site: home with search and a live major chart, school, major, program, leaderboard, college ranking, state, compare grid, explore (scatter and table), methodology, 404, share images, sitemap, robots, JSON-LD.
+- Lighthouse on the built site: performance 98 to 99 and accessibility, best practices and SEO 100 on the home, program, school, major, ranking, compare and explore pages.
 - Personal cost: a family income picker on school and program pages, remembered in the browser and used by the compare grid (Phase 3).
 - Quality: type checks, unit tests, 19 Playwright tests on desktop and mobile, CI workflow. The full build makes 33,602 pages and 2,700 share images in about 2.5 minutes.
 - Infra: CloudFormation for S3 + CloudFront and a deploy script. Not deployed yet.

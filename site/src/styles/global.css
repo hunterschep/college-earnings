@@ -1,6 +1,22 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter-tight';
-@import '@fontsource-variable/fraunces';
+/* Self-hosted Latin subsets, preloaded in Layout. font-display: optional avoids the
+   late swap that shifted the page; first visits on slow connections use the fallback. */
+@font-face {
+  font-family: 'Inter Tight Variable';
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url('/fonts/inter-tight.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url('/fonts/fraunces.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 
 /* Tailwind's automatic scan skips paths with [brackets] (dynamic routes), so list them. */
 @source '../pages';
@@ -18,7 +34,7 @@
   --line: #d7dfd8;
   --ink: #0f2a20;
   --ink-2: #4b5d54;
-  --ink-3: #74857c;
+  --ink-3: #5a6b63;
   --brand: #0f3d2e;
   --brand-ink: #ffffff;
   --earn: #12855a;
@@ -55,7 +71,7 @@
   --ramp-1: #17302a;
   --ramp-2: #1f4536;
   --ramp-3: #2a6049;
-  --ramp-4: #2f8a62;
+  --ramp-4: #34996a;
   --ramp-5: #3cb985;
 }
 
@@ -93,7 +109,7 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-variation-settings: 'opsz' 72, 'SOFT' 50;
+    font-variation-settings: 'opsz' 72;
     letter-spacing: -0.015em;
     line-height: 1.1;
     color: var(--brand);
@@ -199,7 +215,7 @@
   .tile-1 { background: var(--ramp-1); color: var(--ink); }
   .tile-2 { background: var(--ramp-2); color: var(--ink); }
   .tile-3 { background: var(--ramp-3); color: #0f2a20; }
-  .tile-4 { background: var(--ramp-4); color: #ffffff; }
+  .tile-4 { background: var(--ramp-4); color: #06140e; }
   .tile-5 { background: var(--ramp-5); color: #ffffff; }
   :root[data-theme='dark'] .tile-3 { color: var(--ink); }
   :root[data-theme='dark'] .tile-4,
