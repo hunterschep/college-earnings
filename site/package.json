@@ -7,7 +7,7 @@
     "build": "UV_THREADPOOL_SIZE=8 ASTRO_TELEMETRY_DISABLED=1 astro build",
     "build:sample": "CE_SAMPLE=1 UV_THREADPOOL_SIZE=8 ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "astro preview",
-    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check --minimumFailingSeverity hint",
     "test": "vitest run --dir tests",
     "e2e": "playwright test",
     "knip": "knip"
