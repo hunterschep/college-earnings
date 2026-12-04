@@ -23,12 +23,23 @@ BUCKET="$(output BucketName)"
 DISTRIBUTION="$(output DistributionId)"
 echo "Deploying to s3://$BUCKET (distribution $DISTRIBUTION)"
 
-# Build into a folder only this script uses, so a local build in dist/ can't swap
-# files out from under the upload (which deletes whatever the build lacks).
+# Deploy exactly what is on main: build a clean checkout of origin/main, never the
+# working tree, so uncommitted edits, a stale local branch or a branch switch mid-build
+# can't leak into the site. ALLOW_UNMERGED=1 deploys the current HEAD instead.
+git -C "$ROOT" fetch --quiet origin main
+REF="origin/main"
+[[ "${ALLOW_UNMERGED:-}" == 1 ]] && REF="HEAD"
+SRC="$(mktemp -d)"
+trap 'git -C "$ROOT" worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
+git -C "$ROOT" worktree add --quiet --detach "$SRC" "$REF"
+echo "Building $REF at $(git -C "$SRC" rev-parse --short HEAD)"
+
+# Build output goes to a folder only this script uses; the upload deletes whatever the
+# build lacks, so it must never see a half-written or unrelated build.
 OUT="$ROOT/.deploy"
-cd "$ROOT/site"
-npm ci
 rm -rf "$OUT"
+cd "$SRC/site"
+npm ci
 SITE_URL="$SITE_URL" npm run build -- --outDir "$OUT"
 
 # Sends only files whose content changed, with cache headers by path; see s3_sync.py.
