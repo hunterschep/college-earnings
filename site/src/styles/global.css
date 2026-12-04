@@ -414,9 +414,10 @@
     height: 1.35rem;
     padding: 0 0.35rem;
     border-radius: 5px;
-    font-size: 0.6875rem;
-    font-weight: 550;
-    color: var(--ink-3);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ink-2);
     background: var(--surface);
     border: 1px solid var(--line-strong);
   }

@@ -17,7 +17,7 @@ const rows = fields
   .slice(0, 22)
   .sort((a, b) => (a.years[2].q as number[])[10] - (b.years[2].q as number[])[10]);
 const [d0, d1] = [26000, 120000];
-const N = 220;
+const N = 145;
 const grid = Array.from({ length: N }, (_, i) => d0 + ((d1 - d0) * i) / (N - 1));
 const curves = rows.map((f) => quantileDensity(f.years[2].q as number[], grid, (d1 - d0) * 0.02));
 const peak = Math.max(...curves.flat());
@@ -29,7 +29,7 @@ const [m0, m1] = [Math.min(...medians), Math.max(...medians)];
 const ridges = rows.map((f, i) => {
   const base = firstBase + i * step;
   const ys = curves[i].map((d) => base - (d / peak) * AMP);
-  const pts = ys.map((y, j) => `${((j / (N - 1)) * W).toFixed(1)},${y.toFixed(1)}`);
+  const pts = ys.map((y, j) => `${Math.round((j / (N - 1)) * W)},${y.toFixed(1)}`);
   const top = ys.indexOf(Math.min(...ys));
   return {
     name: shortMajor(f.name),
@@ -55,14 +55,19 @@ const labeled = [ridges[0], ridges[ridges.length - 1]];
       ))
     }
   </svg>
+  <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[var(--bg)]"></div>
   {
     labeled.map((r) => (
       <span
-        class="absolute hidden -translate-x-1/2 -translate-y-full whitespace-nowrap pb-2 text-center text-xs font-medium text-ink sm:block"
+        class="absolute hidden -translate-x-1/2 -translate-y-full flex-col items-center sm:flex"
         style={`left:${Math.min(88, Math.max(12, r.peak.x)).toFixed(2)}%;top:${r.peak.y.toFixed(2)}%`}
       >
-        <span class="block font-semibold tnum">{money(r.median, true)}</span>
-        {r.name}
+        <span class="glass whitespace-nowrap rounded-lg px-2.5 py-1.5 text-center text-xs leading-tight">
+          <span class="block text-sm font-semibold text-ink tnum">{money(r.median, true)}</span>
+          <span class="text-ink-2">{r.name}</span>
+        </span>
+        <span class="h-3 w-px bg-ink/40"></span>
+        <span class="size-1.5 -translate-y-px rounded-full bg-ink"></span>
       </span>
     ))
   }

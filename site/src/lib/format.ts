@@ -83,3 +83,13 @@ export function shortMajor(name: string): string {
     .replace(/,\s*Other$/, ' (other)')
     .replace(/^Registered Nursing, .*$/, 'Registered Nursing');
 }
+
+/** The name people use for a college, for tight spaces: "UC Berkeley", "Columbia University". */
+export function shortSchool(name: string): string {
+  if (name === 'University of California-Los Angeles') return 'UCLA';
+  return name
+    .replace(/^University of California-/, 'UC ')
+    .replace(/^The University of Texas at /, 'UT ')
+    .replace(/ in the City of New York$/, '')
+    .replace(/-(Main Campus|Ann Arbor)$| Campus Immersion$/, '');
+}

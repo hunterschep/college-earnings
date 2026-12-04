@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initials } from '../src/lib/avatar';
-import { money, ordinal, premium, share, shortMajor, topShare } from '../src/lib/format';
+import { money, ordinal, premium, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
 import { compareIds, type SavedItem } from '../src/lib/saved';
 import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
 
@@ -56,6 +56,14 @@ describe('names', () => {
     expect(shortMajor('Biology, General')).toBe('Biology');
     expect(shortMajor('Business Administration, Management and Operations')).toBe('Business Administration');
     expect(shortMajor('Accounting and Related Services')).toBe('Accounting');
+  });
+  it('shortens college names to the ones people use', () => {
+    expect(shortSchool('University of California-Los Angeles')).toBe('UCLA');
+    expect(shortSchool('University of California-Berkeley')).toBe('UC Berkeley');
+    expect(shortSchool('The University of Texas at Austin')).toBe('UT Austin');
+    expect(shortSchool('Columbia University in the City of New York')).toBe('Columbia University');
+    expect(shortSchool('University of Michigan-Ann Arbor')).toBe('University of Michigan');
+    expect(shortSchool('Harvard University')).toBe('Harvard University');
   });
 });
 

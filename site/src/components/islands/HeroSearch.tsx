@@ -6,10 +6,11 @@ import { ResultIcon, useSearch } from './Search';
 import { Icon } from './ui';
 
 const EXAMPLES = [
+  { label: 'Computer Science', q: 'computer science' },
+  { label: 'Harvard', q: 'harvard' },
   { label: 'Nursing', q: 'nursing' },
-  { label: 'Boston College', q: 'boston college' },
-  { label: 'Mechanical Engineering', q: 'mechanical engineering' },
-  { label: 'Texas', q: 'texas' },
+  { label: 'UCLA', q: 'ucla' },
+  { label: 'Business', q: 'business administration' },
 ];
 
 export default function HeroSearch() {

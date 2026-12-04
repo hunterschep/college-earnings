@@ -184,7 +184,7 @@ export default function Search() {
       >
         <Icon name="search" size={15} />
         <span class="hidden flex-1 text-left lg:block">Search</span>
-        <kbd class="kbd hidden lg:inline-grid">⌘K</kbd>
+        <kbd class="kbd ml-auto hidden lg:inline-grid">⌘ K</kbd>
       </button>
       <dialog
         ref={dialog}
