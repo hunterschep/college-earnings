@@ -18,62 +18,63 @@ interface Audience {
   plan: string;
 }
 
-const AUDIENCES: Audience[] = [
-  {
-    slug: 'families',
-    label: 'Families',
-    title: 'See what a degree pays before you pay for it.',
-    lede: 'Earnings for each major at each college, next to the price your family would actually pay after grants.',
-    today: [
-      { title: 'Your net price', text: 'Pick your family income once. Every college page shows the yearly price after grants for families like yours, and four years against first-year pay.', href: '/schools/boston-college-164924/#cost', cta: 'See an example' },
-      { title: 'Every major, ranked', text: "Each program is ranked against the same major at every other college, so a college's strong and weak programs show up.", href: '/rankings/', cta: 'Browse rankings' },
-      { title: 'Side-by-side', text: 'Put up to four colleges in one grid and see every major they offer, with earnings, cost and debt.', href: '/compare/', cta: 'Compare colleges' },
-    ],
-    planned: ['Printable family reports for a shortlist', 'Alerts when a new Scorecard release changes a saved program'],
-    plan: 'Free',
-  },
-  {
-    slug: 'counselors',
-    label: 'Counselors',
-    title: 'Walk each student through the numbers that matter.',
-    lede: 'Comparisons and rankings built on federal earnings records, with links that reproduce exactly what you showed.',
-    today: [
-      { title: 'Shareable comparisons', text: 'Every compare grid and filtered ranking lives in its URL. Send a student the link and they see the same view.', href: '/compare/?s=164924,152080,131496', cta: 'Open an example' },
-      { title: 'My list', text: 'Save colleges, majors and programs as you research, then compare the saved colleges in one click.', href: '/rankings/schools/', cta: 'Start saving' },
-      { title: 'Embeds', text: 'Add a live program chart to your site or newsletter with one line of code.', href: '/docs/#embeds', cta: 'How embeds work' },
-    ],
-    planned: ['A workspace per student with income and target majors', 'Branded PDF reports for families', 'Team seats and roles'],
-    plan: 'Counselor',
-  },
-  {
-    slug: 'institutions',
-    label: 'Institutions',
-    title: 'See where each of your programs lands against its peers.',
-    lede: 'Every program at your college ranked against the same major nationwide, and a college ranking that adjusts for which majors you offer.',
-    today: [
-      { title: 'Program percentiles', text: 'Each program shows its rank and percentile among the same major at every college, at 1, 4, 5 and 7 years after graduating.', href: '/schools/boston-college-164924/#majors', cta: 'See a college' },
-      { title: 'Within each major', text: 'A college ranking weighted by graduates that rewards paying well within each field, not offering high-paying fields.', href: '/rankings/schools/', cta: 'College rankings' },
-      { title: 'Similar colleges', text: 'Closest matches by type, selectivity, size and earnings, with head-to-head pages for each pair.', href: '/compare/', cta: 'Compare colleges' },
-    ],
-    planned: ['Peer-set dashboards you define', 'Release alerts with what changed for your programs', 'Single sign-on'],
-    plan: 'Institution',
-  },
-  {
-    slug: 'data-teams',
-    label: 'Data teams',
-    title: 'Program-level outcomes data, cleaned and validated.',
-    lede: 'The College Scorecard with branch campuses collapsed, suppressed values handled, and peer ranks and percentiles computed the same way every release.',
-    today: [
-      { title: 'Documented metrics', text: 'Every figure on the site is defined, with its source file and how it is calculated.', href: '/docs/', cta: 'Read the docs' },
-      { title: 'Validation on every build', text: 'The pipeline refuses to publish if a check fails, and the results are public.', href: '/methodology/#checks', cta: 'See the checks' },
-      { title: 'Open source pipeline', text: 'The Python and DuckDB pipeline that builds the data is public, so every number can be traced.', href: '/security/#source', cta: 'About the source' },
-    ],
-    planned: ['A REST API with keys and usage limits', 'Bulk CSV and Parquet downloads for each release'],
-    plan: 'Data and API',
-  },
-];
 
+// getStaticPaths runs outside the page's scope, so the content lives inside it.
 export function getStaticPaths() {
+  const AUDIENCES: Audience[] = [
+    {
+      slug: 'families',
+      label: 'Families',
+      title: 'See what a degree pays before you pay for it.',
+      lede: 'Earnings for each major at each college, next to the price your family would actually pay after grants.',
+      today: [
+        { title: 'Your net price', text: 'Pick your family income once. Every college page shows the yearly price after grants for families like yours, and four years against first-year pay.', href: '/schools/boston-college-164924/#cost', cta: 'See an example' },
+        { title: 'Every major, ranked', text: "Each program is ranked against the same major at every other college, so a college's strong and weak programs show up.", href: '/rankings/', cta: 'Browse rankings' },
+        { title: 'Side-by-side', text: 'Put up to four colleges in one grid and see every major they offer, with earnings, cost and debt.', href: '/compare/', cta: 'Compare colleges' },
+      ],
+      planned: ['Printable family reports for a shortlist', 'Alerts when a new Scorecard release changes a saved program'],
+      plan: 'Free',
+    },
+    {
+      slug: 'counselors',
+      label: 'Counselors',
+      title: 'Walk each student through the numbers that matter.',
+      lede: 'Comparisons and rankings built on federal earnings records, with links that reproduce exactly what you showed.',
+      today: [
+        { title: 'Shareable comparisons', text: 'Every compare grid and filtered ranking lives in its URL. Send a student the link and they see the same view.', href: '/compare/?s=164924,152080,131496', cta: 'Open an example' },
+        { title: 'My list', text: 'Save colleges, majors and programs as you research, then compare the saved colleges in one click.', href: '/rankings/schools/', cta: 'Start saving' },
+        { title: 'Embeds', text: 'Add a live program chart to your site or newsletter with one line of code.', href: '/docs/#embeds', cta: 'How embeds work' },
+      ],
+      planned: ['A workspace per student with income and target majors', 'Branded PDF reports for families', 'Team seats and roles'],
+      plan: 'Counselor',
+    },
+    {
+      slug: 'institutions',
+      label: 'Institutions',
+      title: 'See where each of your programs lands against its peers.',
+      lede: 'Every program at your college ranked against the same major nationwide, and a college ranking that adjusts for which majors you offer.',
+      today: [
+        { title: 'Program percentiles', text: 'Each program shows its rank and percentile among the same major at every college, at 1, 4, 5 and 7 years after graduating.', href: '/schools/boston-college-164924/#majors', cta: 'See a college' },
+        { title: 'Within each major', text: 'A college ranking weighted by graduates that rewards paying well within each field, not offering high-paying fields.', href: '/rankings/schools/', cta: 'College rankings' },
+        { title: 'Similar colleges', text: 'Closest matches by type, selectivity, size and earnings, with head-to-head pages for each pair.', href: '/compare/', cta: 'Compare colleges' },
+      ],
+      planned: ['Peer-set dashboards you define', 'Release alerts with what changed for your programs', 'Single sign-on'],
+      plan: 'Institution',
+    },
+    {
+      slug: 'data-teams',
+      label: 'Data teams',
+      title: 'Program-level outcomes data, cleaned and validated.',
+      lede: 'The College Scorecard with branch campuses collapsed, suppressed values handled, and peer ranks and percentiles computed the same way every release.',
+      today: [
+        { title: 'Documented metrics', text: 'Every figure on the site is defined, with its source file and how it is calculated.', href: '/docs/', cta: 'Read the docs' },
+        { title: 'Validation on every build', text: 'The pipeline refuses to publish if a check fails, and the results are public.', href: '/methodology/#checks', cta: 'See the checks' },
+        { title: 'Open source pipeline', text: 'The Python and DuckDB pipeline that builds the data is public, so every number can be traced.', href: '/security/#source', cta: 'About the source' },
+      ],
+      planned: ['A REST API with keys and usage limits', 'Bulk CSV and Parquet downloads for each release'],
+      plan: 'Data and API',
+    },
+  ];
   return AUDIENCES.map((a) => ({ params: { audience: a.slug }, props: { a } }));
 }
 

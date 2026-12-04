@@ -1,10 +1,11 @@
 ---
 // Hero landscape: each ridge is one common major's distribution of program earnings,
 // five years after graduating, colored on the money scale by its median. Lower-paying
-// majors sit at the back in haze; higher-paying ones rise in front. Decorative; the
-// labeled version of this chart is the Ridgeline on the same page.
-import { fields } from '../../lib/data';
+// majors sit at the back; higher-paying ones rise in front. The back and front ridges
+// carry their name and median, so the scale reads without an axis.
 import { moneyColor } from '../../lib/colors';
+import { fields } from '../../lib/data';
+import { money, shortMajor } from '../../lib/format';
 import { quantileDensity } from '../../lib/scale';
 
 const W = 1440;
@@ -22,30 +23,47 @@ const curves = rows.map((f) => quantileDensity(f.years[2].q as number[], grid, (
 const peak = Math.max(...curves.flat());
 const step = 15;
 const firstBase = H - step * (rows.length - 1) - 8;
-
 const medians = rows.map((f) => (f.years[2].q as number[])[10]);
 const [m0, m1] = [Math.min(...medians), Math.max(...medians)];
-// Decorative, so the landscape starts at salmon rather than brick red.
-const color = (t: number) => moneyColor(t, 1);
+
 const ridges = rows.map((f, i) => {
   const base = firstBase + i * step;
-  const pts = curves[i].map((d, j) => `${((j / (N - 1)) * W).toFixed(1)},${(base - (d / peak) * AMP).toFixed(1)}`);
+  const ys = curves[i].map((d) => base - (d / peak) * AMP);
+  const pts = ys.map((y, j) => `${((j / (N - 1)) * W).toFixed(1)},${y.toFixed(1)}`);
+  const top = ys.indexOf(Math.min(...ys));
   return {
+    name: shortMajor(f.name),
+    median: medians[i],
     area: `M0,${H} L${pts.join(' L')} L${W},${H} Z`,
     line: `M${pts.join(' L')}`,
-    fill: color((medians[i] - m0) / (m1 - m0 || 1)),
-    haze: (0.35 + (0.65 * i) / (rows.length - 1)).toFixed(2),
+    // Decorative, so the landscape starts at salmon rather than brick red.
+    fill: moneyColor((medians[i] - m0) / (m1 - m0 || 1), 1),
+    peak: { x: (top / (N - 1)) * 100, y: (ys[top] / H) * 100 },
   };
 });
+const labeled = [ridges[0], ridges[ridges.length - 1]];
 ---
 
-<svg class="pointer-events-none absolute inset-x-0 bottom-0 -z-[1] h-[min(460px,52%)] w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+<div class="pointer-events-none absolute inset-x-0 bottom-0 -z-[1] h-[min(460px,52%)]" aria-hidden="true">
+  <svg class="h-full w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+    {
+      ridges.map((r) => (
+        <g>
+          <path d={r.area} fill={r.fill} />
+          <path d={r.line} fill="none" stroke="#5b3a26" stroke-opacity="0.32" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+        </g>
+      ))
+    }
+  </svg>
   {
-    ridges.map((r) => (
-      <g opacity={r.haze}>
-        <path d={r.area} fill={r.fill} />
-        <path d={r.line} fill="none" stroke="#fffdf9" stroke-width="1.4" stroke-opacity="0.9" vector-effect="non-scaling-stroke" />
-      </g>
+    labeled.map((r) => (
+      <span
+        class="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap pb-2 text-center text-xs font-medium text-ink"
+        style={`left:${Math.min(88, Math.max(12, r.peak.x)).toFixed(2)}%;top:${r.peak.y.toFixed(2)}%`}
+      >
+        <span class="block font-semibold tnum">{money(r.median, true)}</span>
+        {r.name}
+      </span>
     ))
   }
-</svg>
+</div>

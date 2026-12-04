@@ -48,14 +48,14 @@ test('program page shows the headline and the rank strip', async ({ page }) => {
   await expect(page.getByText('$170,866').first()).toBeVisible();
   await expect(page.getByText(/Top \d+% of \d+ programs/)).toBeVisible();
   // the strip hydrates when scrolled into view
-  await page.getByRole('link', { name: 'Full ranking' }).scrollIntoViewIfNeeded();
+  await page.getByRole('group', { name: 'Years after graduating' }).first().scrollIntoViewIfNeeded();
   await expect(page.getByRole('img', { name: /Computer Science programs by median earnings/ })).toBeVisible();
 });
 
 test('ranking filters update the list and the URL', async ({ page }) => {
   await page.goto(RANKING);
   await expect(page.getByText(/of \d+ Computer Science programs/)).toBeVisible();
-  await page.getByLabel('State').selectOption('MA');
+  await page.getByLabel('State', { exact: true }).selectOption('MA');
   await expect(page).toHaveURL(/state=MA/);
   const rows = page.locator('tbody tr');
   await expect(rows.first()).toContainText('MA');
@@ -88,7 +88,7 @@ test('my list saves a college and opens it in compare', async ({ page }) => {
   await page.goto(SCHOOL);
   await page.locator('astro-island[component-url*="SaveButton"]:not([ssr])').waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /My list, 1 saved/ }).click();
   await page.getByRole('dialog', { name: 'My list' }).getByRole('link', { name: /Compare this college/ }).click();
   await expect(page).toHaveURL(/compare\/\?s=164924/);
