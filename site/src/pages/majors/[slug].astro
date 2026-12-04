@@ -53,17 +53,16 @@ const description = `${f.name} graduates earn a median ${money(nat?.[1] ?? null)
 <Layout title={`${degreeLabel(f)} salaries by college`} description={description} ogImage={`/og/majors/${f.id}.png`}>
   <PageHeader
     title={f.name}
-    eyebrow={f.cred === 3 ? `Bachelor's major in ${f.familyShort.toLowerCase()}` : `${f.degree} degree`}
+    eyebrow={f.cred !== 3 ? `${f.degree} degree` : f.familyShort === f.name ? "Bachelor's major" : `Bachelor's major in ${f.familyShort.toLowerCase()}`}
     crumbs={[
       { label: 'Majors', href: '/majors/' },
-      { label: f.cred === 3 ? f.familyShort : `${f.degree} degrees`, href: f.cred === 3 ? `/majors/#family-${f.family}` : `/majors/#degree-${f.cred}` },
+      ...(f.cred === 3 && f.familyShort === f.name
+        ? []
+        : [{ label: f.cred === 3 ? f.familyShort : `${f.degree} degrees`, href: f.cred === 3 ? `/majors/#family-${f.family}` : `/majors/#degree-${f.cred}` }]),
       { label: f.name },
     ]}
     lede={`${number(f.programs)} colleges report earnings for this ${f.cred === 3 ? 'major' : 'program'}. Part of ${f.familyName.toLowerCase()}.`}
   >
-    <span slot="avatar" class="grid size-16 shrink-0 place-items-center rounded-xl bg-sunken text-ink ">
-      <Icon name="majors" size={28} />
-    </span>
     <Fragment slot="actions">
       <SaveButton client:idle item={{ key: `major:${f.id}`, kind: 'major', name: degreeLabel(f), sub: `${number(f.programs)} programs`, url: fieldPath(f) }} />
       <a class="btn" href={rankingPath(f)}><Icon name="rankings" size={15} />Ranking</a>
@@ -150,10 +149,13 @@ const description = `${f.name} graduates earn a median ${money(nat?.[1] ?? null)
                       <span class="rank">{i + 4}</span>
                     </td>
                     <td>
-                      <a class="row-link font-medium" href={programPath(p)}>
-                        {school(p.s).display}
-                      </a>
-                      <span class="ml-2 text-xs text-ink-3">{school(p.s).state}</span>
+                      <span class="flex items-center gap-3">
+                        <Avatar id={p.s} name={school(p.s).name} size="sm" />
+                        <a class="row-link font-medium" href={programPath(p)}>
+                          {school(p.s).display}
+                        </a>
+                        <span class="text-xs text-ink-3">{school(p.s).state}</span>
+                      </span>
                     </td>
                     <td data-num class="font-semibold">
                       {money(p.e[2])}
