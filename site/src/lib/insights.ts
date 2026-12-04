@@ -16,9 +16,7 @@ export function nationalMedian(f: Field, y: Year): number | null {
 
 /** Programs reported in this field at the school's most similar schools. */
 export function similarPrograms(s: School, fieldId: string): Program[] {
-  return s.similar
-    .map((id) => (programsBySchool.get(id) ?? []).find((p) => p.c === fieldId))
-    .filter((p): p is Program => p != null);
+  return s.similar.map((id) => (programsBySchool.get(id) ?? []).find((p) => p.c === fieldId)).filter((p): p is Program => p != null);
 }
 
 /** Field-level notes for fields whose early earnings mislead. */
@@ -39,5 +37,4 @@ export function topMajors(s: School, y: Year = DEFAULT_YEAR, cred = 3): Program[
 
 // Majors that colleges split between two codes, so readers should check both.
 const SIBLINGS: Record<string, string> = { '1107': '1101', '1101': '1107', '5201': '5202', '5202': '5201' };
-export const siblingField = (f: Field): string | null =>
-  SIBLINGS[f.cip] ? (f.cred === 3 ? SIBLINGS[f.cip] : `${SIBLINGS[f.cip]}-${f.cred}`) : null;
+export const siblingField = (f: Field): string | null => (SIBLINGS[f.cip] ? (f.cred === 3 ? SIBLINGS[f.cip] : `${SIBLINGS[f.cip]}-${f.cred}`) : null);

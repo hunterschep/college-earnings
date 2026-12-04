@@ -3,6 +3,7 @@ import '../styles/global.css';
 import SiteFooter from '../components/layout/SiteFooter.astro';
 import SiteHeader from '../components/layout/SiteHeader.astro';
 import { BRAND } from '../lib/brand';
+import { scriptJson } from '../lib/format';
 import { SITE_NAME } from '../lib/site';
 
 interface Props {
@@ -42,7 +43,7 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(ogImage, Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
-    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {jsonLd && <script type="application/ld+json" set:html={scriptJson(jsonLd)} />}
     {
       analyticsToken && (
         <script

@@ -90,7 +90,10 @@ test('my list saves a college and opens it in compare', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /My list, 1 saved/ }).click();
-  await page.getByRole('dialog', { name: 'My list' }).getByRole('link', { name: /Compare this college/ }).click();
+  await page
+    .getByRole('dialog', { name: 'My list' })
+    .getByRole('link', { name: /Compare this college/ })
+    .click();
   await expect(page).toHaveURL(/compare\/\?s=164924/);
 });
 
@@ -149,7 +152,18 @@ test('compare shows the average net price until an income is picked', async ({ p
 
 test('no page scrolls sideways on a phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone widths only');
-  for (const path of ['/', '/schools/', SCHOOL, PROGRAM, '/majors/', RANKING, '/compare/?s=164924,152080,131496', '/explore/', '/states/ma/', '/docs/']) {
+  for (const path of [
+    '/',
+    '/schools/',
+    SCHOOL,
+    PROGRAM,
+    '/majors/',
+    RANKING,
+    '/compare/?s=164924,152080,131496',
+    '/explore/',
+    '/states/ma/',
+    '/docs/',
+  ]) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const [scroll, viewport] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);

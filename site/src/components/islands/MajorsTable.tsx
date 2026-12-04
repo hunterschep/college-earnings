@@ -62,7 +62,9 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
     <div class="card overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
-        {degrees.length > 1 && <Seg label="Degree level" value={cred} options={degrees.map(([c, label]) => ({ value: c, label }))} onChange={setCred} />}
+        {degrees.length > 1 && (
+          <Seg label="Degree level" value={cred} options={degrees.map(([c, label]) => ({ value: c, label }))} onChange={setCred} />
+        )}
         <p class="ml-auto px-1 text-xs text-ink-3">
           {reported} of {rows.length} {cred === 3 ? 'majors' : 'programs'} report earnings {yearsOut(year)}
         </p>

@@ -13,12 +13,7 @@ export default function SaveButton({ item }: { item: SavedItem }) {
   }, [item.key]);
 
   return (
-    <button
-      type="button"
-      class={`btn btn-secondary ${saved ? 'text-ink' : ''}`}
-      aria-pressed={saved}
-      onClick={() => setSaved(toggleSaved(item))}
-    >
+    <button type="button" class={`btn btn-secondary ${saved ? 'text-ink' : ''}`} aria-pressed={saved} onClick={() => setSaved(toggleSaved(item))}>
       <Icon name={saved ? 'bookmarkCheck' : 'bookmark'} size={15} />
       {saved ? 'Saved' : 'Save'}
     </button>

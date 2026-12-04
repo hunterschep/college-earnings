@@ -22,8 +22,7 @@ const curve = (from: number, to: number, steps: number) =>
 const SPLIT = MEAN + 0.7 * SD;
 const STROKE = 'fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
 const GLYPH =
-  `<path d="${curve(3, SPLIT, 36)}" stroke="${BRAND.paper}" ${STROKE}/>` +
-  `<path d="${curve(SPLIT, 29, 18)}" stroke="${BRAND.green}" ${STROKE}/>`;
+  `<path d="${curve(3, SPLIT, 36)}" stroke="${BRAND.paper}" ${STROKE}/>` + `<path d="${curve(SPLIT, 29, 18)}" stroke="${BRAND.green}" ${STROKE}/>`;
 
 interface MarkOptions {
   /** Square corners and extra padding, for maskable app icons. */

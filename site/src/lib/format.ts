@@ -25,7 +25,7 @@ export function share(v: N, digits = 0): string {
 
 export function ordinal(n: number): string {
   const mod100 = n % 100;
-  const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th');
   return `${n}${suffix}`;
 }
 
@@ -92,4 +92,10 @@ export function shortSchool(name: string): string {
     .replace(/^The University of Texas at /, 'UT ')
     .replace(/ in the City of New York$/, '')
     .replace(/-(Main Campus|Ann Arbor)$| Campus Immersion$/, '');
+}
+
+/** JSON safe to place inside a <script> element: "<" is escaped, so data containing
+ * "</script>" can't close the element early. */
+export function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
 }

@@ -77,24 +77,29 @@ export default function SchoolRankings() {
           <table class="dt">
             <thead>
               <tr>
-                <th scope="col" class="w-16">Rank</th>
+                <th scope="col" class="w-16">
+                  Rank
+                </th>
                 <th scope="col">College</th>
-                <th scope="col" data-num>{mode === 'earn' ? '5 years out' : 'Within each major'}</th>
-                <th scope="col" data-num class="hidden sm:table-cell">{mode === 'earn' ? 'Within each major' : '5 years out'}</th>
-                <th scope="col" data-num class="hidden md:table-cell">Net price</th>
-                <th scope="col" data-num class="hidden md:table-cell">Admission rate</th>
+                <th scope="col" data-num>
+                  {mode === 'earn' ? '5 years out' : 'Within each major'}
+                </th>
+                <th scope="col" data-num class="hidden sm:table-cell">
+                  {mode === 'earn' ? 'Within each major' : '5 years out'}
+                </th>
+                <th scope="col" data-num class="hidden md:table-cell">
+                  Net price
+                </th>
+                <th scope="col" data-num class="hidden md:table-cell">
+                  Admission rate
+                </th>
               </tr>
             </thead>
             <tbody>
               {pageRows.map((r, idx) => {
                 const i = page * PAGE + idx;
                 const earn = <span class="font-semibold tnum">{money(r.e[2])}</span>;
-                const mix =
-                  r.mix != null ? (
-                    <Percentile value={r.mix} />
-                  ) : (
-                    <span class="text-ink-3">-</span>
-                  );
+                const mix = r.mix != null ? <Percentile value={r.mix} /> : <span class="text-ink-3">-</span>;
                 return (
                   <tr>
                     <td>
