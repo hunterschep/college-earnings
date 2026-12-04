@@ -9,9 +9,6 @@ updates:
       site:
         patterns: ['*']
     ignore:
-      # Pinned with Astro: later releases need a newer Node (see AGENTS.md).
-      - dependency-name: astro
-      - dependency-name: '@astrojs/*'
       # Astro's type checker needs TypeScript below 7.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']

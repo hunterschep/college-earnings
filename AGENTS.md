@@ -29,7 +29,7 @@ cd site && npm run e2e                # Playwright against the built site (run a
 E2E_BASE_URL=https://d1o04v0rucpp07.cloudfront.net npx playwright test   # against live
 ```
 
-Node 22 (`site/.nvmrc`), Python 3.12 with uv. Astro is pinned to 7.4.1 because later 7.4.x releases require a newer Node than the one installed here.
+Node 22.23.4 or later (`site/.nvmrc`, `engines` in `package.json`), Python 3.12 with uv.
 
 ## Data model
 
