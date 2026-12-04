@@ -1,0 +1,31 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { statePath, states } from '../../lib/data';
+import { money } from '../../lib/format';
+
+const rows = states.map((st) => {
+  const ranked = st.schools.filter((s) => s.earn[2] != null).sort((a, b) => (b.earn[2] as number) - (a.earn[2] as number));
+  return { ...st, top: ranked[0] ?? null };
+});
+---
+
+<Layout title="Colleges by state" description="College graduate earnings by state, with every college ranked.">
+  <div class="mx-auto max-w-6xl px-4 pt-10">
+    <h1 class="text-4xl sm:text-6xl">Colleges by state</h1>
+    <ul class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        rows.map((st) => (
+          <li class="panel p-4">
+            <a class="link font-semibold" href={statePath(st.code)}>{st.name}</a>
+            <p class="text-sm text-ink-2">{st.schools.length} colleges</p>
+            {st.top && (
+              <p class="mt-2 text-sm">
+                Highest-earning graduates: {st.top.display}, {money(st.top.earn[2], true)}
+              </p>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Layout>

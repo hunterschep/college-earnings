@@ -4,9 +4,9 @@ import Section from '../../components/Section.astro';
 import Rails from '../../components/charts/Rails.astro';
 import FieldStrip from '../../components/islands/FieldStrip';
 import Layout from '../../layouts/Layout.astro';
-import { YEARS, families, fieldPath, fields, programPath, rankingPath, ranked, school } from '../../lib/data';
+import { YEARS, families, field, fieldByCip, fieldPath, fields, programPath, rankingPath, ranked, school } from '../../lib/data';
 import { money, number, yearsOut } from '../../lib/format';
-import { fieldNote } from '../../lib/insights';
+import { fieldNote, siblingField } from '../../lib/insights';
 import type { Field } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -30,6 +30,8 @@ const verdict =
         : 'Where you study this major matters a lot.';
 const related = (family?.fields ?? []).filter((x) => x.cip !== f.cip).slice(0, 8);
 const note = fieldNote(f);
+const siblingCip = siblingField(f);
+const sibling = siblingCip && fieldByCip.has(siblingCip) ? field(siblingCip) : null;
 const rails = YEARS.map((y, i) => {
   const fy = f.years[i];
   return {
@@ -52,6 +54,14 @@ const description = `${f.name} graduates earn a median ${money(nat?.[1] ?? null)
       <p class="mt-3 text-ink-2">
         Bachelor's degree. {number(f.programs)} colleges report earnings for this major. Part of {f.familyName.toLowerCase()}.
       </p>
+      {
+        sibling && (
+          <p class="mt-3 text-sm text-ink-2">
+            Some colleges report this major as <a class="link font-semibold text-ink" href={fieldPath(sibling)}>{sibling.name}</a>, so
+            check both.
+          </p>
+        )
+      }
     </header>
 
     <section class="mt-8 panel p-5 sm:p-8 grid gap-8 lg:grid-cols-[1fr_1.3fr]" aria-label="National earnings">

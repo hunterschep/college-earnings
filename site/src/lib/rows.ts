@@ -42,3 +42,18 @@ export function toRow(p: Program): ProgramRow {
     majorUrl: fieldPath(f),
   };
 }
+
+export interface SchoolRow {
+  id: number;
+  name: string;
+  url: string;
+  st: string;
+  ctl: string | null;
+  group: string;
+  size: number | null;
+  admit: number | null;
+  net: number | null;
+  e: (number | null)[];
+  pct5: number | null;
+  mix: number | null;
+}

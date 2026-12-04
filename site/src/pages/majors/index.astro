@@ -1,0 +1,47 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { families, fieldPath, meta } from '../../lib/data';
+import { money, number } from '../../lib/format';
+---
+
+<Layout title="All majors" description={`Earnings for ${number(meta.counts.fields)} bachelor's majors, with every college's program ranked.`}>
+  <div class="mx-auto max-w-6xl px-4 pt-10">
+    <h1 class="text-4xl sm:text-6xl">All majors</h1>
+    <p class="mt-3 max-w-2xl text-ink-2">
+      {number(meta.counts.fields)} bachelor's majors grouped by field. Earnings are for the typical graduate nationally, five years after
+      graduating.
+    </p>
+    <nav class="mt-8 flex flex-wrap gap-2" aria-label="Fields">
+      {families.map((f) => <a class="chip bg-surface border border-line hover:border-earn" href={`#family-${f.family}`}>{f.short}</a>)}
+    </nav>
+    <div class="mt-12 space-y-14">
+      {
+        families.map((fam) => (
+          <section id={`family-${fam.family}`} class="scroll-mt-24">
+            <h2 class="text-2xl sm:text-3xl">{fam.name}</h2>
+            <table class="mt-4 w-full text-sm">
+              <thead class="sr-only">
+                <tr>
+                  <th>Major</th>
+                  <th>Colleges</th>
+                  <th>Typical graduate, 5 years out</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fam.fields.map((f) => (
+                  <tr class="border-b border-line">
+                    <td class="py-2.5 pr-3">
+                      <a class="link font-medium" href={fieldPath(f)}>{f.name}</a>
+                    </td>
+                    <td class="py-2.5 px-3 text-right text-ink-2 tnum whitespace-nowrap">{number(f.programs)} colleges</td>
+                    <td class="py-2.5 pl-3 text-right font-semibold tnum w-28">{f.years[2].nat ? money(f.years[2].nat[1]) : '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</Layout>

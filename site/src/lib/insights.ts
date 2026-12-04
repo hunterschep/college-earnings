@@ -38,3 +38,7 @@ export function topMajors(s: School, y: Year = DEFAULT_YEAR): Program[] {
 }
 
 export const yearsWithData = (p: Program) => YEARS.filter((_, i) => p.e[i] != null);
+
+// Majors that colleges split between two codes, so readers should check both.
+const SIBLINGS: Record<string, string> = { '1107': '1101', '1101': '1107', '5201': '5202', '5202': '5201' };
+export const siblingField = (f: Field): string | null => SIBLINGS[f.cip] ?? null;

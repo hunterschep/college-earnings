@@ -1,12 +1,139 @@
 ---
+import Section from '../components/Section.astro';
+import Bars from '../components/charts/Bars.astro';
+import Rails, { type RailRow } from '../components/charts/Rails.astro';
+import HeroDemo from '../components/islands/HeroDemo';
+import HeroSearch from '../components/islands/HeroSearch';
 import Layout from '../layouts/Layout.astro';
-import { meta } from '../lib/data';
+import { families, field, fieldPath, fields, meta, programsByField, rankingPath, schoolPath, schools } from '../lib/data';
+import { money, number, ordinal } from '../lib/format';
 import { SITE_NAME, TAGLINE } from '../lib/site';
+
+const demo = [
+  { cip: '1107', pick: 164924 },
+  { cip: '5138', pick: 204796 },
+  { cip: '5202', pick: 170976 },
+  { cip: '1419', pick: 228723 },
+  { cip: '4201', pick: 110635 },
+].map((d) => {
+  const f = field(d.cip);
+  const has = (programsByField.get(d.cip) ?? []).some((p) => p.s === d.pick && p.e[2] != null);
+  return { cip: d.cip, name: f.name.replace(/,.*$/, ''), url: rankingPath(f), pick: has ? d.pick : 0 };
+});
+
+const common = fields
+  .filter((f) => f.years[2].n >= 100 && f.years[2].q)
+  .sort((a, b) => b.years[2].n - a.years[2].n)
+  .slice(0, 12)
+  .sort((a, b) => (b.years[2].q as number[])[10] - (a.years[2].q as number[])[10]);
+const spreadRows: RailRow[] = common.map((f) => {
+  const q = f.years[2].q as number[];
+  return {
+    label: f.name.replace(/, General$/, '').replace(/ and Related Services$/, ''),
+    href: fieldPath(f),
+    whisker: [q[1], q[19]],
+    band: [q[5], q[15]],
+    mid: q[10],
+    value: `+${Math.round((q[15] / q[5] - 1) * 100)}%`,
+    tip: `${f.name}|Middle half of programs: ${money(q[5], true)} to ${money(q[15], true)}|${number(f.years[2].n)} programs`,
+  };
+});
+
+const topMajors = fields
+  .filter((f) => f.years[2].n >= 20 && f.years[2].nat)
+  .sort((a, b) => (b.years[2].nat as number[])[1] - (a.years[2].nat as number[])[1])
+  .slice(0, 10);
+const topSchools = schools.filter((s) => s.rank5 != null && s.peerGroup !== 'special').sort((a, b) => (a.rank5 as number) - (b.rank5 as number)).slice(0, 8);
+const topMix = schools.filter((s) => s.mixRank != null).sort((a, b) => (a.mixRank as number) - (b.mixRank as number)).slice(0, 8);
 ---
 
-<Layout title={SITE_NAME} description={TAGLINE}>
-  <section class="mx-auto max-w-6xl px-4 py-16">
-    <h1 class="text-5xl">{TAGLINE}</h1>
-    <p class="mt-4 text-ink-2">{meta.counts.programs.toLocaleString()} programs at {meta.counts.schools.toLocaleString()} colleges. Building...</p>
+<Layout title={SITE_NAME} description={`${TAGLINE} Earnings for ${number(meta.counts.programs)} programs at ${number(meta.counts.schools)} colleges, from federal tax records.`}>
+  <section class="mx-auto max-w-6xl px-4 pt-14 sm:pt-20 grid gap-12 lg:grid-cols-[1fr_1.15fr] items-start">
+    <div class="pt-2">
+      <h1 class="text-[2.75rem] leading-[1.02] sm:text-7xl" style="font-variation-settings:'opsz' 144,'SOFT' 30">
+        What every major at every college pays.
+      </h1>
+      <p class="mt-6 max-w-lg text-lg text-ink-2">
+        Earnings for {number(meta.counts.programs)} programs at {number(meta.counts.schools)} colleges, from federal tax records. Each one is
+        ranked against the same major everywhere else.
+      </p>
+      <div class="mt-8"><HeroSearch client:load /></div>
+    </div>
+    <div class="lg:mt-3">
+      <HeroDemo client:load options={demo} />
+    </div>
   </section>
+
+  <div class="mx-auto max-w-6xl px-4 mt-24 space-y-24">
+    <Section
+      title="Does the college matter? Depends on the major."
+      lede="Each row is a common major. The band covers the middle half of colleges' programs, five years after graduating. The number is how much more the top quarter pays than the bottom quarter."
+    >
+      <Rails rows={spreadRows} wideLabels ariaLabel="Spread of program earnings for the 12 most common majors" bandLabel="Middle half of programs" />
+    </Section>
+
+    <Section title="Browse by field">
+      <ul class="flex flex-wrap gap-2">
+        {
+          families.slice(0, 24).map((fam) => (
+            <li>
+              <a href={`/majors/#family-${fam.family}`} class="chip bg-surface border border-line py-1.5 px-3.5 text-[0.9rem] hover:border-earn">
+                {fam.short}
+                <span class="text-ink-3 font-medium">{number(fam.programs)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </Section>
+
+    <div class="grid gap-16 lg:grid-cols-2">
+      <Section title="Top-paying majors" lede="Typical graduate nationally, five years after graduating.">
+        <Bars ariaLabel="Top-paying majors" bars={topMajors.map((f) => ({ label: f.name, href: rankingPath(f), value: (f.years[2].nat as number[])[1] }))} />
+        <a class="mt-5 inline-block link text-sm" href="/rankings/">All rankings</a>
+      </Section>
+
+      <div class="space-y-12">
+        <Section title="Colleges with the highest-earning graduates" lede="Median earnings five years after graduating, all majors.">
+          <ol class="divide-y divide-line">
+            {
+              topSchools.map((s, i) => (
+                <li class="flex items-center gap-3 py-2.5">
+                  <span class="w-6 text-sm font-semibold text-ink-3 tnum">{i + 1}</span>
+                  <a class="link font-medium flex-1 min-w-0 truncate" href={schoolPath(s)}>{s.display}</a>
+                  <span class="font-semibold tnum">{money(s.earn[2], true)}</span>
+                </li>
+              ))
+            }
+          </ol>
+        </Section>
+        <Section title="Best within every major" lede="Colleges whose majors rank highest against the same major elsewhere.">
+          <ol class="divide-y divide-line">
+            {
+              topMix.map((s, i) => (
+                <li class="flex items-center gap-3 py-2.5">
+                  <span class="w-6 text-sm font-semibold text-ink-3 tnum">{i + 1}</span>
+                  <a class="link font-medium flex-1 min-w-0 truncate" href={schoolPath(s)}>{s.display}</a>
+                  <span class="text-sm text-ink-2 tnum">{ordinal(s.mixPct as number)} pct</span>
+                </li>
+              ))
+            }
+          </ol>
+          <a class="mt-4 inline-block link text-sm" href="/rankings/schools/">Full school rankings</a>
+        </Section>
+      </div>
+    </div>
+
+    <section class="panel p-8 sm:p-12 grid gap-6 lg:grid-cols-[1.4fr_1fr] items-center">
+      <div>
+        <h2 class="text-3xl sm:text-4xl">Put colleges side by side</h2>
+        <p class="mt-3 text-ink-2 max-w-xl">
+          Pick up to four colleges and see every major they share, with earnings, rank and cost in one grid.
+        </p>
+      </div>
+      <div class="lg:justify-self-end">
+        <a class="btn text-lg px-6 py-3" href="/compare/?s=164924,167358,166027">Compare colleges</a>
+      </div>
+    </section>
+  </div>
 </Layout>
