@@ -21,9 +21,10 @@
 /* Tailwind's automatic scan skips paths with [brackets] (dynamic routes), so list them. */
 @source '../pages';
 
-/* Warm palette. Stone neutrals on paper, navy for primary actions and the mark, which
-   contrasts with the warm backdrop. Money uses a conditional-format scale: dark green for the highest values through
-   sand to brick red for the lowest, and green for single-series earnings. Cost and debt
+/* Stone neutrals on paper, navy for primary actions and the mark, and a light-blue sky
+   backdrop behind glass. Money uses a conditional-format scale: dark green for the
+   highest values through sand to brick red for the lowest, and green for single-series
+   earnings. Cost and debt
    are steel blue. Ink marks "this one" in charts. Every value on a colored tile is also
    printed, so color is never the only cue. Text pairs are 4.5:1 or better. */
 :root {
@@ -182,7 +183,7 @@
     -webkit-backdrop-filter: blur(40px) saturate(180%);
     backdrop-filter: blur(40px) saturate(180%);
   }
-  /* Liquid glass pane on the warm backdrop: bright frost, lit top edge, soft depth. */
+  /* Liquid glass pane on the sky backdrop: bright frost, lit top edge, soft depth. */
   .pane {
     position: relative;
     border-radius: 16px;
@@ -191,7 +192,7 @@
     box-shadow:
       0 0 0 1px rgb(28 25 23 / 0.05),
       inset 0 1px 0 rgb(255 255 255 / 0.95),
-      0 40px 80px -40px rgb(80 40 15 / 0.45);
+      0 40px 80px -40px rgb(20 40 75 / 0.4);
     -webkit-backdrop-filter: blur(28px) saturate(150%);
     backdrop-filter: blur(28px) saturate(150%);
   }
@@ -219,13 +220,13 @@
     border-color: var(--line-strong);
   }
 
-  /* Warm backdrop: soft earth-tone light, blurred like an out-of-focus photograph, with
+  /* Sky backdrop: soft light-blue light, blurred like an out-of-focus photograph, with
      fine grain. Glass panes sit on top of it. */
   .backdrop {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    background: #ecdccb;
+    background: #dde7f1;
   }
   .backdrop::before {
     content: '';
@@ -233,11 +234,11 @@
     inset: -10%;
     z-index: -2;
     background:
-      radial-gradient(38% 46% at 14% 18%, #f4c49a 0%, transparent 70%),
-      radial-gradient(32% 40% at 86% 10%, #e4a080 0%, transparent 70%),
-      radial-gradient(42% 50% at 74% 94%, #bf7449 0%, transparent 72%),
-      radial-gradient(36% 42% at 26% 80%, #f3e1cc 0%, transparent 70%),
-      radial-gradient(30% 36% at 52% 42%, #f8eee3 0%, transparent 70%);
+      radial-gradient(38% 46% at 14% 18%, #b9d3ee 0%, transparent 70%),
+      radial-gradient(32% 40% at 86% 10%, #a6c2e4 0%, transparent 70%),
+      radial-gradient(42% 50% at 74% 94%, #7a9cc6 0%, transparent 72%),
+      radial-gradient(36% 42% at 26% 80%, #dbe7f3 0%, transparent 70%),
+      radial-gradient(30% 36% at 52% 42%, #f2f6fa 0%, transparent 70%);
     filter: blur(48px) saturate(110%);
   }
   .backdrop::after {

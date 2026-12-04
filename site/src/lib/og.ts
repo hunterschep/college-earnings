@@ -39,9 +39,9 @@ export async function renderCard(card: Card): Promise<Uint8Array<ArrayBuffer>> {
       flexDirection: 'column',
       fontFamily: 'Geist',
       color: '#231f1c',
-      backgroundColor: '#ecdccb',
+      backgroundColor: '#dde7f1',
       backgroundImage:
-        'radial-gradient(circle at 12% 15%, #f4c49a 0%, transparent 45%), radial-gradient(circle at 90% 10%, #e4a080 0%, transparent 40%), radial-gradient(circle at 80% 100%, #c9865d 0%, transparent 45%)',
+        'radial-gradient(circle at 12% 15%, #b9d3ee 0%, transparent 45%), radial-gradient(circle at 90% 10%, #a6c2e4 0%, transparent 40%), radial-gradient(circle at 80% 100%, #7a9cc6 0%, transparent 45%)',
     },
     [
       h('div', { alignItems: 'center', gap: 16 }, [
