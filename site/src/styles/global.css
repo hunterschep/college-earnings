@@ -21,8 +21,8 @@
 /* Tailwind's automatic scan skips paths with [brackets] (dynamic routes), so list them. */
 @source '../pages';
 
-/* Warm palette. Stone neutrals on paper, deep forest green for primary actions and the
-   mark. Money uses a conditional-format scale: dark green for the highest values through
+/* Warm palette. Stone neutrals on paper, navy for primary actions and the mark, which
+   contrasts with the warm backdrop. Money uses a conditional-format scale: dark green for the highest values through
    sand to brick red for the lowest, and green for single-series earnings. Cost and debt
    are steel blue. Ink marks "this one" in charts. Every value on a colored tile is also
    printed, so color is never the only cue. Text pairs are 4.5:1 or better. */
@@ -36,7 +36,7 @@
   --ink: #231f1c;
   --ink-2: #57534e;
   --ink-3: #736b63;
-  --primary: #1f4636;
+  --primary: #1b2b4b;
   --primary-ink: #ffffff;
   --earn: #2f7d55;
   --earn-ink: #1f6b45;
@@ -45,7 +45,7 @@
   --debt: #476c9b;
   --debt-ink: #345783;
   --debt-soft: #c8d5e5;
-  --glass: rgb(255 253 250 / 0.72);
+  --glass: rgb(255 253 250 / 0.88);
   --glass-edge: rgb(255 255 255 / 0.85);
   --glass-rim: rgb(28 25 23 / 0.09);
   --shadow-sm: 0 1px 2px rgb(28 25 23 / 0.06);
@@ -165,8 +165,8 @@
     background: var(--glass);
     border: 1px solid var(--glass-rim);
     box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-edge);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
   }
   /* Liquid glass pane on the warm backdrop: bright frost, lit top edge, soft depth. */
   .pane {
@@ -257,7 +257,7 @@
       transform 0.15s;
   }
   .btn:hover {
-    background: #29594a;
+    background: #263b63;
   }
   .btn:active {
     transform: translateY(1px);

@@ -3,11 +3,9 @@ import SavedMenu from '../islands/SavedMenu';
 import Search from '../islands/Search';
 import Icon from '../ui/Icon.astro';
 import Logo from '../ui/Logo.astro';
-import { meta } from '../../lib/data';
 import { NAV, SITE_NAME } from '../../lib/site';
 
 const current = Astro.url.pathname;
-const released = new Date(`${meta.fosReleased}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const menus = [
   { label: 'Product', columns: [{ title: 'Tools', links: NAV.product }, { title: 'Browse', links: NAV.browse }] },
   { label: 'Solutions', columns: [{ title: 'Built for', links: NAV.solutions }] },
@@ -35,22 +33,16 @@ const active = (cols: { links: readonly { href: string }[] }[]) => cols.some((c)
             <div class="invisible absolute left-0 top-full pt-3 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
               <div class="glass flex rounded-xl p-2">
                 {m.columns.map((c, i) => (
-                  <div class:list={['w-60 p-3', i > 0 && 'border-l border-line']}>
-                    <p class="eyebrow mb-2 px-2">{c.title}</p>
+                  <div class:list={['w-64 p-2', i > 0 && 'border-l border-line']}>
+                    <p class="eyebrow mb-1 px-3 pt-2">{c.title}</p>
                     {c.links.map((l) => (
-                      <a href={l.href} class="block rounded-md px-2 py-2 transition-colors hover:bg-[rgb(28_25_23/0.05)]">
+                      <a href={l.href} class="block rounded-lg px-3 py-2.5 transition-colors hover:bg-[rgb(28_25_23/0.05)]">
                         <span class="block text-sm font-medium text-ink">{l.label}</span>
                         <span class="block text-xs text-ink-3">{l.text}</span>
                       </a>
                     ))}
                   </div>
                 ))}
-                {m.label === 'Product' && (
-                  <a href="/changelog/" class="m-1 flex w-56 flex-col justify-end rounded-lg bg-[#ecdccb] p-4 transition-colors hover:bg-[#e6d2bd]">
-                    <p class="eyebrow">Data release</p>
-                    <p class="mt-1 text-sm font-medium leading-snug text-ink">{released} College Scorecard, now on every page</p>
-                  </a>
-                )}
               </div>
             </div>
           </div>

@@ -61,11 +61,11 @@ export async function renderCard(card: Card): Promise<Uint8Array<ArrayBuffer>> {
         },
         [
           h('div', { flexDirection: 'column' }, [
-            h('div', { fontSize: 80, fontWeight: 600, lineHeight: 1, letterSpacing: -2.4, color: BRAND.green }, card.value ?? ''),
+            h('div', { fontSize: 80, fontWeight: 600, lineHeight: 1, letterSpacing: -2.4, color: BRAND.navy }, card.value ?? ''),
             h('div', { marginTop: 10, fontSize: 26, color: '#57534e' }, card.valueLabel ?? ''),
           ]),
           card.badge
-            ? h('div', { backgroundColor: BRAND.green, color: BRAND.paper, borderRadius: 12, padding: '12px 22px', fontSize: 30, fontWeight: 500 }, card.badge)
+            ? h('div', { backgroundColor: BRAND.navy, color: BRAND.paper, borderRadius: 12, padding: '12px 22px', fontSize: 30, fontWeight: 500 }, card.badge)
             : h('div', {}),
         ],
       ),
