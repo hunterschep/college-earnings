@@ -84,6 +84,12 @@
 }
 
 @layer base {
+  /* A grid's default single column is minmax(0, 1fr), not auto, so long unbreakable
+     content (a truncated name, a wide table) can't stretch it past the screen on phones.
+     Any grid-cols-* utility still sets its own columns. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   html {
     background: var(--bg);
     color: var(--ink);
@@ -619,6 +625,7 @@
     text-decoration-color: var(--ink);
   }
   .prose code {
+    overflow-wrap: anywhere;
     font-size: 0.85em;
     padding: 0.1rem 0.35rem;
     border-radius: 4px;

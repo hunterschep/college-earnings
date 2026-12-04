@@ -146,3 +146,13 @@ test('compare shows the average net price until an income is picked', async ({ p
   await expect(page.getByLabel('Family income for net price')).toHaveValue('-1');
   await expect(page.getByText('Average net price').first()).toBeVisible();
 });
+
+test('no page scrolls sideways on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone widths only');
+  for (const path of ['/', '/schools/', SCHOOL, PROGRAM, '/majors/', RANKING, '/compare/?s=164924,152080,131496', '/explore/', '/states/ma/', '/docs/']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    const [scroll, viewport] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    expect(scroll, path).toBeLessThanOrEqual(viewport);
+  }
+});
