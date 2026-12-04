@@ -5,7 +5,7 @@ type N = number | null | undefined;
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const int = new Intl.NumberFormat('en-US');
 
-export const NOT_REPORTED = 'Not reported';
+const NOT_REPORTED = 'Not reported';
 
 export function money(v: N, compact = false): string {
   if (v == null) return NOT_REPORTED;

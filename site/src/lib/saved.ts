@@ -12,7 +12,7 @@ export interface SavedItem {
 }
 
 const STORAGE_KEY = 'saved-items';
-export const SAVED_EVENT = 'saved-change';
+const SAVED_EVENT = 'saved-change';
 const MAX_ITEMS = 50;
 
 export function loadSaved(): SavedItem[] {

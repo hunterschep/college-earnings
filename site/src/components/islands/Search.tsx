@@ -25,7 +25,7 @@ type Result = SearchDoc & { id: string };
 
 let indexPromise: Promise<MiniSearch<SearchDoc>> | null = null;
 
-export function loadIndex(): Promise<MiniSearch<SearchDoc>> {
+function loadIndex(): Promise<MiniSearch<SearchDoc>> {
   indexPromise ??= fetch(`/search-index.json?v=${__BUILD_ID__}`)
     .then((r) => {
       if (!r.ok) throw new Error(`Search index failed to load (${r.status})`);
