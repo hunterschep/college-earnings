@@ -1,5 +1,6 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { fields, meta, pageSchools } from '../../lib/data';
+import path from 'node:path';
+import { LOGO_DIR, fields, logoIds, meta, pageSchools } from '../../lib/data';
 import { money, number, topShare } from '../../lib/format';
 import { type Card, renderCard } from '../../lib/og';
 import { TAGLINE } from '../../lib/site';
@@ -29,6 +30,7 @@ export const getStaticPaths = (() => {
           value: value != null ? money(value) : undefined,
           valueLabel: value != null ? 'median earnings 5 years after graduating' : undefined,
           badge: s.rank5 != null && s.rank5Of != null ? `${topShare(s.rank5, s.rank5Of)} of colleges` : undefined,
+          logo: logoIds.has(s.id) ? path.join(LOGO_DIR, `${s.id}.png`) : undefined,
         },
       },
     });

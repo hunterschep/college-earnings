@@ -23,6 +23,8 @@ export interface Card {
   value?: string;
   valueLabel?: string;
   badge?: string;
+  /** Path to a college logo PNG, shown beside the title. */
+  logo?: string;
 }
 
 export async function renderCard(card: Card): Promise<Uint8Array<ArrayBuffer>> {
@@ -46,7 +48,16 @@ export async function renderCard(card: Card): Promise<Uint8Array<ArrayBuffer>> {
         { type: 'img', props: { src: mark, width: 48, height: 48 } },
         h('div', { fontSize: 30, fontWeight: 600, letterSpacing: -0.6 }, SITE_NAME),
       ]),
-      h('div', { marginTop: 48, fontSize: title.length > 30 ? 60 : 76, fontWeight: 600, lineHeight: 1.04, letterSpacing: -2.4 }, title),
+      h('div', { marginTop: 48, alignItems: 'center', gap: 28 }, [
+        ...(card.logo
+          ? [
+              h('div', { width: 96, height: 96, flexShrink: 0, borderRadius: 20, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }, [
+                { type: 'img', props: { src: `data:image/png;base64,${fs.readFileSync(card.logo).toString('base64')}`, width: 72, height: 72 } },
+              ]),
+            ]
+          : []),
+        h('div', { fontSize: title.length > 30 ? 60 : 76, fontWeight: 600, lineHeight: 1.04, letterSpacing: -2.4 }, title),
+      ]),
       h('div', { marginTop: 16, fontSize: 30, color: '#57534e' }, card.subtitle),
       h('div', { flexGrow: 1 }),
       h(
