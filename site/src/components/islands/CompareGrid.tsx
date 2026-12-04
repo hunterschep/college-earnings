@@ -6,6 +6,7 @@ import type { ProgramRow } from '../../lib/rows';
 import { savedIncome } from './IncomePicker';
 import { ResultIcon, useSearch } from './Search';
 import { Icon, SchoolLogo, Seg, SelectField } from './ui';
+import { cached, loadJson } from '../../lib/load';
 
 const YEARS = [1, 4, 5, 7];
 const MAX = 4;
@@ -31,19 +32,7 @@ interface SchoolData {
   programs: ProgramRow[];
 }
 
-const cache = new Map<number, Promise<SchoolData>>();
-function loadSchool(id: number): Promise<SchoolData> {
-  if (!cache.has(id)) {
-    cache.set(
-      id,
-      fetch(`/data/schools/${id}.json?v=${__BUILD_ID__}`).then((r) => {
-        if (!r.ok) throw new Error(`College ${id} not found`);
-        return r.json() as Promise<SchoolData>;
-      }),
-    );
-  }
-  return cache.get(id)!;
-}
+const loadSchool = cached((id: number) => loadJson<SchoolData>(`/data/schools/${id}.json`, `College ${id}`));
 
 /** Ramp step 1-5 for an earnings value on a shared scale. */
 function step(v: number, lo: number, hi: number): number {

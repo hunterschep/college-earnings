@@ -1,4 +1,15 @@
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
+
+// Every test runs under the production content security policy from infra/site.yaml, and
+// any violation fails it. Astro's inline island loaders are allowed by hash, so an Astro
+// upgrade that changes them, or a new third-party resource, fails here rather than live.
+const POLICIES = [...fs.readFileSync(new URL('../../infra/site.yaml', import.meta.url), 'utf8').matchAll(/ContentSecurityPolicy: "([^"]+)"/g)].map(
+  (m) => m[1],
+);
+// Local runs serve plain http, where upgrading requests to https would break every load.
+const CSP = process.env.E2E_BASE_URL?.startsWith('https') ? POLICIES[0] : POLICIES[0].replace(/;\s*upgrade-insecure-requests/, '');
+let violations: string[] = [];
 
 // These pages exist in sample builds (CE_SAMPLE=1) as well as full builds.
 const SCHOOL = '/schools/boston-college-164924/';
@@ -9,6 +20,25 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (err) => {
     throw err;
   });
+  violations = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' && msg.text().includes('Content Security Policy')) violations.push(msg.text());
+  });
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': CSP } });
+  });
+});
+
+test.afterEach(() => {
+  expect(violations).toEqual([]);
+});
+
+test('the page and embed policies differ only in who may frame them', () => {
+  expect(POLICIES).toHaveLength(2);
+  const [page, embed] = POLICIES.map((p) => p.replace(/frame-ancestors [^;]+/, 'frame-ancestors X'));
+  expect(embed).toBe(page);
 });
 
 test('home search finds a college and opens it', async ({ page }) => {
@@ -65,6 +95,10 @@ test('program page shows the headline and the rank strip', async ({ page }) => {
   // the strip hydrates when scrolled into view
   await page.getByRole('group', { name: 'Years after graduating' }).first().scrollIntoViewIfNeeded();
   await expect(page.getByRole('img', { name: /Computer Science programs by median earnings/ })).toBeVisible();
+  // clicking another college's dot opens its program
+  await page.locator('.strip-dot').first().click({ force: true });
+  await expect(page).toHaveURL(/\/schools\/[a-z0-9-]+-\d+\/computer-science-11-07\/$/);
+  await expect(page).not.toHaveURL(PROGRAM);
 });
 
 test('ranking filters update the list and the URL', async ({ page }) => {
@@ -156,6 +190,8 @@ test('head-to-head page and embed render', async ({ page }) => {
   await page.goto('/embed/?p=164924:1107');
   await expect(page.getByText('$170,866')).toBeVisible();
   await expect(page.getByRole('link', { name: /Source:/ })).toHaveAttribute('href', /computer-science-11-07/);
+  await page.goto('/embed/?p=164924:../../search-index');
+  await expect(page.getByText('This embed link is missing a program.')).toBeVisible();
 });
 
 test('compare shows the average net price until an income is picked', async ({ page }) => {
