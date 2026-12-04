@@ -1,10 +1,10 @@
 // Full ranking of one major across colleges, with filters kept in the URL.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { control, money, number, ordinal, yearsOut } from '../../lib/format';
+import { money, number, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { loadField } from './FieldStrip';
-import { Empty, Icon, Pager, SchoolLogo, Seg, SelectField } from './ui';
+import { CollegeCell, ControlSelect, Empty, Icon, Pager, Percentile, Rank, Seg, SelectField, StateSelect } from './ui';
 
 const YEARS = [1, 4, 5, 7];
 const SIZES = [
@@ -100,18 +100,8 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
     <div class="card overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <Seg label="Years after graduating" value={f.year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={(y) => set({ year: y })} />
-        <SelectField label="State" value={f.state} onChange={(v) => set({ state: v })}>
-          <option value="">All states</option>
-          {states.map((s) => (
-            <option value={s}>{s}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Type of school" value={f.ctl} onChange={(v) => set({ ctl: v })}>
-          <option value="">Public and private</option>
-          <option value="public">Public</option>
-          <option value="private">Private nonprofit</option>
-          <option value="forprofit">For-profit</option>
-        </SelectField>
+        <StateSelect value={f.state} states={states} onChange={(v) => set({ state: v })} />
+        <ControlSelect value={f.ctl} onChange={(v) => set({ ctl: v })} />
         <SelectField label="School size" value={f.size} onChange={(v) => set({ size: v })}>
           {SIZES.map((s) => (
             <option value={s.id}>{s.label}</option>
@@ -159,32 +149,17 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
                 return (
                   <tr>
                     <td>
-                      <span class={`rank ${i < 3 ? `rank-${i + 1}` : ''}`}>{i + 1}</span>
+                      <Rank n={i + 1} />
                     </td>
                     <td class="min-w-[15rem]">
-                      <div class="flex items-center gap-3">
-                        <SchoolLogo id={r.s} name={r.name} logo={r.logo} />
-                        <div class="min-w-0">
-                          <a class="row-link block truncate font-medium" href={r.url}>
-                            {r.name}
-                          </a>
-                          <div class="text-xs text-ink-3">
-                            {r.st}, {control(r.ctl)}
-                          </div>
-                        </div>
-                      </div>
+                      <CollegeCell id={r.s} name={r.name} logo={r.logo} url={r.url} st={r.st} ctl={r.ctl} />
                     </td>
                     <td data-num class="font-semibold tnum">
                       {money(r.e[yi])}
                     </td>
                     <td data-num class="hidden sm:table-cell">
                       {r.p[yi] != null ? (
-                        <span class="pct">
-<i>
-<b style={{ width: `${r.p[yi]}%` }} />
-</i>
-{ordinal(r.p[yi] as number)}
-</span>
+                        <Percentile value={r.p[yi] as number} />
                       ) : (
                         <span class="text-xs text-ink-3 tnum">#{r.r[yi]}</span>
                       )}
