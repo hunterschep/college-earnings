@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initials } from '../src/lib/avatar';
-import { money, ordinal, premium, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
+import { money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
 import { compareIds, type SavedItem } from '../src/lib/saved';
 import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
 
@@ -90,5 +90,13 @@ describe('quantile density', () => {
   it('integrates to about one', () => {
     const d = quantileDensity(q, grid, 1000);
     expect(d.reduce((sum, v) => sum + v * 600, 0)).toBeCloseTo(1, 1);
+  });
+});
+
+describe('scriptJson', () => {
+  it('cannot close the script element it sits in', () => {
+    const out = scriptJson({ name: 'A </script><script>alert(1)</script>' });
+    expect(out).not.toContain('</script');
+    expect(JSON.parse(out)).toEqual({ name: 'A </script><script>alert(1)</script>' });
   });
 });
