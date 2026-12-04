@@ -1,12 +1,29 @@
 // The brand mark as SVG markup, shared by the header logo, favicons, app icons and share
-// images: a flat navy tile with a drawn "CE" monogram. The middle bar of the E carries the
-// earnings color, the only accent in the mark.
+// images: a navy tile holding an earnings distribution (a normal curve) whose top tail,
+// past the 76th percentile, turns green. It says what the site measures: where graduates
+// land, and who lands on the high end.
 
 export const BRAND = {
   navy: '#1b2b4b',
   paper: '#f5f3ef',
-  accent: '#e07a45',
+  green: '#2f7d55',
 };
+
+// The curve on a 32-unit grid: mean 16, standard deviation 4.2, peak 17 units tall.
+const MEAN = 16;
+const SD = 4.2;
+const curveY = (x: number) => 25.5 - 17 * Math.exp(-((x - MEAN) ** 2) / (2 * SD * SD));
+const curve = (from: number, to: number, steps: number) =>
+  'M' +
+  Array.from({ length: steps + 1 }, (_, i) => {
+    const x = from + ((to - from) * i) / steps;
+    return `${x.toFixed(2)} ${curveY(x).toFixed(2)}`;
+  }).join('L');
+const SPLIT = MEAN + 0.7 * SD;
+const STROKE = 'fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+const GLYPH =
+  `<path d="${curve(3, SPLIT, 36)}" stroke="${BRAND.paper}" ${STROKE}/>` +
+  `<path d="${curve(SPLIT, 29, 18)}" stroke="${BRAND.green}" ${STROKE}/>`;
 
 interface MarkOptions {
   /** Square corners and extra padding, for maskable app icons. */
@@ -15,12 +32,8 @@ interface MarkOptions {
 
 export function markSvg({ maskable = false }: MarkOptions = {}): string {
   const radius = maskable ? 0 : 7.5;
-  // Glyphs are drawn on a 32-unit grid; maskable icons shrink them into the safe zone.
-  const scale = maskable ? 0.72 : 1;
+  // Maskable icons shrink the glyph into the safe zone.
+  const scale = maskable ? 0.72 : 0.84;
   const shift = (32 - 32 * scale) / 2;
-  const glyphs =
-    `<path d="M15.18 11.91A5.5 5.5 0 1 0 15.18 20.09" fill="none" stroke="${BRAND.paper}" stroke-width="3"/>` +
-    `<path d="M18.5 9h8.5v3h-5.5v8h5.5v3h-8.5z" fill="${BRAND.paper}"/>` +
-    `<rect x="22.5" y="14.5" width="4.5" height="3" fill="${BRAND.accent}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="${radius}" fill="${BRAND.navy}"/><g transform="translate(${shift} ${shift}) scale(${scale})">${glyphs}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="${radius}" fill="${BRAND.navy}"/><g transform="translate(${shift} ${shift}) scale(${scale})">${GLYPH}</g></svg>`;
 }
