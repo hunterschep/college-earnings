@@ -1,0 +1,131 @@
+---
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Section from '../../components/Section.astro';
+import Rails from '../../components/charts/Rails.astro';
+import FieldStrip from '../../components/islands/FieldStrip';
+import Layout from '../../layouts/Layout.astro';
+import { YEARS, families, fieldPath, fields, programPath, rankingPath, ranked, school } from '../../lib/data';
+import { money, number, yearsOut } from '../../lib/format';
+import { fieldNote } from '../../lib/insights';
+import type { Field } from '../../lib/types';
+
+export function getStaticPaths() {
+  return fields.map((f) => ({ params: { slug: f.slug }, props: { field: f } }));
+}
+
+const { field: f } = Astro.props as { field: Field };
+const family = families.find((x) => x.family === f.family);
+const five = f.years[2];
+const nat = five.nat ?? f.years.find((y) => y.nat)?.nat ?? null;
+const top = ranked(f.cip, 5).slice(0, 10);
+const q = five.q;
+const gap = q && five.n >= 20 ? Math.round((q[15] / q[5] - 1) * 100) : null;
+const verdict =
+  f.spread5 == null
+    ? null
+    : f.spread5 < 0.15
+      ? 'Where you study this major changes earnings only a little.'
+      : f.spread5 < 0.3
+        ? 'Where you study this major matters, but less than the major itself.'
+        : 'Where you study this major matters a lot.';
+const related = (family?.fields ?? []).filter((x) => x.cip !== f.cip).slice(0, 8);
+const note = fieldNote(f);
+const rails = YEARS.map((y, i) => {
+  const fy = f.years[i];
+  return {
+    label: yearsOut(y),
+    band: fy.nat ? ([fy.nat[0], fy.nat[2]] as [number, number]) : null,
+    mid: fy.nat?.[1] ?? null,
+    value: money(fy.nat?.[1] ?? null),
+    note: fy.nat ? `${money(fy.nat[0], true)} to ${money(fy.nat[2], true)}` : undefined,
+  };
+});
+const description = `${f.name} graduates earn a median ${money(nat?.[1] ?? null)} five years after graduating. See all ${number(f.programs)} college programs ranked, from top to bottom.`;
+---
+
+<Layout title={`${f.name} salaries by college`} description={description}>
+  <div class="mx-auto max-w-6xl px-4 pt-8">
+    <Breadcrumbs items={[{ label: 'Majors', href: '/majors/' }, { label: f.familyShort, href: `/majors/#family-${f.family}` }, { label: f.name }]} />
+
+    <header class="mt-6 max-w-3xl">
+      <h1 class="text-4xl sm:text-6xl">{f.name}</h1>
+      <p class="mt-3 text-ink-2">
+        Bachelor's degree. {number(f.programs)} colleges report earnings for this major. Part of {f.familyName.toLowerCase()}.
+      </p>
+    </header>
+
+    <section class="mt-8 panel p-5 sm:p-8 grid gap-8 lg:grid-cols-[1fr_1.3fr]" aria-label="National earnings">
+      <div>
+        <p class="text-sm font-medium text-ink-2">Typical graduate, 5 years after graduating</p>
+        <p class="mt-1 text-6xl sm:text-7xl font-semibold tracking-tight">{money(nat?.[1] ?? null)}</p>
+        {nat && <p class="mt-3 text-ink-2">The middle half of graduates earn {money(nat[0])} to {money(nat[2])}.</p>}
+        {
+          verdict && (
+            <p class="mt-5 font-semibold">
+              {verdict}{' '}
+              {gap != null && (
+                <span class="font-normal text-ink-2">
+                  Programs in the top quarter pay {gap}% more than programs in the bottom quarter.
+                </span>
+              )}
+            </p>
+          )
+        }
+        {note && <p class="mt-4 text-sm text-ink-2">{note}</p>}
+      </div>
+      <Rails rows={rails} ariaLabel={`National earnings for ${f.name} graduates by year`} bandLabel="Middle half of graduates" />
+    </section>
+
+    <div class="mt-14 space-y-16">
+      <Section
+        title={`Every ${f.name} program`}
+        lede="Each dot is one college's program, placed by its graduates' median earnings. The line marks the typical graduate nationally. Hover a dot for the school, click to open it."
+      >
+        <FieldStrip client:visible cip={f.cip} height={230} />
+      </Section>
+
+      {
+        top.length > 0 && (
+          <Section title="Top-paying programs" lede="Median earnings 5 years after graduating.">
+            <ol class="grid gap-3 sm:grid-cols-3 mb-6">
+              {top.slice(0, 3).map((p, i) => (
+                <li class:list={['panel p-5', i === 0 && 'ring-2 ring-mark']}>
+                  <p class="text-sm font-semibold text-ink-3">#{i + 1}</p>
+                  <a class="mt-1 block font-semibold link" href={programPath(p)}>{school(p.s).display}</a>
+                  <p class="text-sm text-ink-2">{school(p.s).city}, {school(p.s).state}</p>
+                  <p class="mt-3 text-3xl font-semibold">{money(p.e[2])}</p>
+                </li>
+              ))}
+            </ol>
+            <ol class="panel divide-y divide-line" start="4">
+              {top.slice(3).map((p, i) => (
+                <li class="flex items-center gap-4 px-4 py-3">
+                  <span class="w-8 text-sm font-semibold text-ink-3 tnum">#{i + 4}</span>
+                  <a class="link font-medium flex-1 min-w-0 truncate" href={programPath(p)}>{school(p.s).display}</a>
+                  <span class="hidden sm:inline text-sm text-ink-2">{school(p.s).state}</span>
+                  <span class="font-semibold tnum">{money(p.e[2])}</span>
+                </li>
+              ))}
+            </ol>
+            <a class="mt-5 btn" href={rankingPath(f)}>See all {number(five.n)} ranked, with filters</a>
+          </Section>
+        )
+      }
+
+      {
+        related.length > 0 && (
+          <Section title={`Related majors in ${f.familyShort.toLowerCase()}`}>
+            <ul class="grid gap-x-8 sm:grid-cols-2">
+              {related.map((r) => (
+                <li class="flex justify-between gap-3 border-b border-line py-2.5">
+                  <a class="link" href={fieldPath(r)}>{r.name}</a>
+                  <span class="font-semibold tnum">{money(r.years[2].nat?.[1] ?? null, true)}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )
+      }
+    </div>
+  </div>
+</Layout>
