@@ -19,8 +19,6 @@ export const GET: APIRoute = ({ params }) => {
     debt: s.debt,
     admit: s.admit,
     completion: s.completion,
-    size: s.size,
-    pct5: s.pct5,
     programs: schoolPrograms(s).map(toRow),
   };
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });

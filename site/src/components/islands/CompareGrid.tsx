@@ -21,8 +21,6 @@ interface SchoolData {
   debt: number | null;
   admit: number | null;
   completion: number | null;
-  size: number | null;
-  pct5: number | null;
   programs: ProgramRow[];
 }
 

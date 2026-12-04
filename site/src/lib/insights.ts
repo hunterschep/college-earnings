@@ -1,6 +1,6 @@
 // Page-level derived facts shared by several pages.
 
-import { DEFAULT_YEAR, YEARS, field, schoolPrograms, type Year, yearIndex, programsBySchool } from './data';
+import { DEFAULT_YEAR, field, schoolPrograms, type Year, yearIndex, programsBySchool } from './data';
 import type { Field, Program, School } from './types';
 
 /** The year a program page leads with: 5 years out, else the closest year with data. */
@@ -36,8 +36,6 @@ export function topMajors(s: School, y: Year = DEFAULT_YEAR, cred = 3): Program[
     .filter((p) => p.e[i] != null && field(p.c).cred === cred)
     .sort((a, b) => (b.e[i] as number) - (a.e[i] as number));
 }
-
-export const yearsWithData = (p: Program) => YEARS.filter((_, i) => p.e[i] != null);
 
 // Majors that colleges split between two codes, so readers should check both.
 const SIBLINGS: Record<string, string> = { '1107': '1101', '1101': '1107', '5201': '5202', '5202': '5201' };
