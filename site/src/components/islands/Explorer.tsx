@@ -8,7 +8,7 @@ const YEARS = [1, 4, 5, 7];
 const PAGE = 100;
 
 type SchoolTuple = [string, string, string | null, string, number | null];
-type FieldTuple = [string, string, string];
+type FieldTuple = [string, string, string, number];
 type Row = [number, number, number | null, number | null, number | null, number | null, number | null, number | null, number | null];
 
 interface Dump {
@@ -34,6 +34,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState(5);
   const [family, setFamily] = useState('');
+  const [cred, setCred] = useState(3);
   const [state, setState] = useState('');
   const [ctl, setCtl] = useState('');
   const [text, setText] = useState('');
@@ -49,7 +50,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
       })
       .then(setDump, (e: Error) => setError(e.message));
   }, []);
-  useEffect(() => setShown(PAGE), [year, family, state, ctl, text, sort]);
+  useEffect(() => setShown(PAGE), [year, family, state, ctl, text, sort, cred]);
 
   const yi = YEARS.indexOf(year);
   const states = useMemo(() => (dump ? [...new Set(dump.schools.map((s) => s[1]))].sort() : []), [dump]);
@@ -62,6 +63,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
       if (e == null) continue;
       const school = dump.schools[r[0]];
       const field = dump.fields[r[1]];
+      if (field[3] !== cred) continue;
       if (family && field[2] !== family) continue;
       if (state && school[1] !== state) continue;
       if (ctl && school[2] !== ctl) continue;
@@ -76,7 +78,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
       if (vb == null) return -1;
       return sort.desc ? vb - va : va - vb;
     });
-  }, [dump, yi, family, state, ctl, text, sort]);
+  }, [dump, yi, family, state, ctl, text, sort, cred]);
 
   const th = (key: SortKey, label: string, extra = '') => (
     <th scope="col" class={`py-2.5 px-3 font-semibold text-right ${extra}`} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
@@ -102,6 +104,12 @@ export default function Explorer({ families }: { families: { id: string; name: s
             <button type="button" aria-pressed={y === year} onClick={() => setYear(y)}>{yearsOut(y)}</button>
           ))}
         </div>
+        <select class={select} aria-label="Degree level" value={String(cred)} onChange={(e) => setCred(Number((e.target as HTMLSelectElement).value))}>
+          <option value="3">Bachelor's</option>
+          <option value="5">Master's</option>
+          <option value="7">Professional</option>
+          <option value="6">Doctoral</option>
+        </select>
         <select class={select} aria-label="Field" value={family} onChange={(e) => setFamily((e.target as HTMLSelectElement).value)}>
           <option value="">All fields</option>
           {families.map((f) => <option value={f.id}>{f.name}</option>)}

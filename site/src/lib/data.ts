@@ -45,7 +45,7 @@ export const fields = read<Field[]>('fields').filter((f) => f.programs > 0);
 export const programs = read<Program[]>('programs');
 
 export const schoolById = new Map(schools.map((s) => [s.id, s]));
-export const fieldByCip = new Map(fields.map((f) => [f.cip, f]));
+export const fieldById = new Map(fields.map((f) => [f.id, f]));
 export const programsBySchool = groupBy(programs, (p) => p.s);
 export const programsByField = groupBy(programs, (p) => p.c);
 
@@ -55,9 +55,9 @@ export function school(id: number): School {
   return s;
 }
 
-export function field(cip: string): Field {
-  const f = fieldByCip.get(cip);
-  if (!f) throw new Error(`Unknown field ${cip}`);
+export function field(id: string): Field {
+  const f = fieldById.get(id);
+  if (!f) throw new Error(`Unknown field ${id}`);
   return f;
 }
 
@@ -78,8 +78,8 @@ export const fieldPath = (f: Field) => `/majors/${f.slug}/`;
 export const rankingPath = (f: Field) => `/rankings/${f.slug}/`;
 export const statePath = (code: string) => `/states/${code.toLowerCase()}/`;
 
-/** Field families with their fields, largest first. */
-export const families = [...groupBy(fields, (f) => f.family)]
+/** Bachelor's field families with their fields, largest first. */
+export const families = [...groupBy(fields.filter((f) => f.cred === 3), (f) => f.family)]
   .map(([family, list]) => ({
     family,
     short: list[0].familyShort,
@@ -89,14 +89,22 @@ export const families = [...groupBy(fields, (f) => f.family)]
   }))
   .sort((a, b) => b.programs - a.programs);
 
+/** Graduate fields grouped by degree, most programs first. */
+export const gradDegrees = [5, 7, 6].map((cred) => {
+  const list = fields.filter((f) => f.cred === cred).sort((a, b) => b.programs - a.programs);
+  return { cred, degree: list[0]?.degree ?? '', fields: list };
+});
+
+export const degreeLabel = (f: Field) => (f.cred === 3 ? f.name : `${f.name} (${f.degree.toLowerCase()})`);
+
 export const states = [...groupBy(schools, (s) => s.state)]
   .map(([code, list]) => ({ code, name: list[0].stateName, schools: list }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 /** Programs in a field with earnings at the given year, highest first. */
-export function ranked(cip: string, year: Year = DEFAULT_YEAR): Program[] {
+export function ranked(fieldId: string, year: Year = DEFAULT_YEAR): Program[] {
   const i = yearIndex(year);
-  return (programsByField.get(cip) ?? [])
+  return (programsByField.get(fieldId) ?? [])
     .filter((p) => p.e[i] != null)
     .sort((a, b) => (b.e[i] as number) - (a.e[i] as number));
 }

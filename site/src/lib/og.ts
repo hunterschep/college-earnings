@@ -27,7 +27,7 @@ export interface Card {
   badge?: string;
 }
 
-export async function renderCard(card: Card): Promise<Uint8Array> {
+export async function renderCard(card: Card): Promise<Uint8Array<ArrayBuffer>> {
   const title = card.title.length > 48 ? `${card.title.slice(0, 46)}...` : card.title;
   const tree = h(
     'div',
@@ -56,5 +56,5 @@ export async function renderCard(card: Card): Promise<Uint8Array> {
   // Satori's element type comes from React; our plain objects have the same shape.
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: 1200, height: 630, fonts });
   // renderAsync runs on libuv worker threads, so concurrent page builds render in parallel
-  return (await renderAsync(svg)).asPng();
+  return new Uint8Array((await renderAsync(svg)).asPng());
 }

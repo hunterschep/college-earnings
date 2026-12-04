@@ -70,6 +70,7 @@ def raw(tmp_path: Path) -> tuple[Path, Path]:
         _program(1002, "000002", "2601", "PS", CIPDESC="Biology, General."),
         _program("NA", "999999", "1107", "90000"),
         _program(1200, "777777", "1107", "99000"),
+        _program(1003, "000003", "2201", "120000", CIPDESC="Law.", CREDLEV="7"),
     ]
     return _write(tmp_path / "fos.csv", FOS_COLS, programs), _write(tmp_path / "inst.csv", INST_COLS, schools)
 
@@ -126,6 +127,9 @@ def test_build_writes_site_files(raw, tmp_path):
     assert cs["slug"] == "computer-science-11-07" and cs["familyShort"] == "Computer Science"
     assert cs["years"][2]["n"] == 25 and cs["years"][2]["nat"] == [60000, 80000, 100000]
     assert all(p["e"][2] is None or p["e"][2] > 0 for p in programs)
+    law = next(f for f in fields if f["cip"] == "2201")
+    assert law["id"] == "2201-7" and law["slug"] == "law-22-01-professional" and law["degree"] == "Professional"
+    assert any(p["c"] == "2201-7" and p["s"] == 1003 for p in programs)
 
 
 def test_slugify():

@@ -6,7 +6,7 @@ import Rails, { type RailRow } from '../../../components/charts/Rails.astro';
 import FieldStrip from '../../../components/islands/FieldStrip';
 import IncomePicker from '../../../components/islands/IncomePicker';
 import Layout from '../../../layouts/Layout.astro';
-import { YEARS, field, fieldPath, pagePrograms, programPath, rankingPath, school, schoolPath, yearIndex } from '../../../lib/data';
+import { YEARS, degreeLabel, field, fieldPath, pagePrograms, programPath, rankingPath, school, schoolPath, yearIndex } from '../../../lib/data';
 import { INCOME_BRACKETS, control, money, number, percentile, premium, rank, ratio, topShare, yearsOut } from '../../../lib/format';
 import { fieldNote, headlineYear, nationalMedian, similarPrograms, topMajors } from '../../../lib/insights';
 import type { Program } from '../../../lib/types';
@@ -43,12 +43,13 @@ const rails: RailRow[] = YEARS.map((y, i) => {
   };
 });
 
-const others = topMajors(s, hy).filter((o) => o.c !== p.c).slice(0, 8);
+const others = topMajors(s, hy, f.cred).filter((o) => o.c !== p.c).slice(0, 8);
+const grad = f.cred !== 3;
 const peers = similarPrograms(s, p.c).map((o) => ({ program: o, school: school(o.s) }));
 const debtToEarnings = p.debt != null && p.e[0] != null ? p.debt / p.e[0] : null;
 const compareIds = [s.id, ...peers.slice(0, 3).map((x) => x.school.id)].join(',');
 
-const title = `${f.name} at ${s.display}`;
+const title = `${degreeLabel(f)} at ${s.display}`;
 const description =
   value != null
     ? `${f.name} graduates from ${s.display} earn a median ${money(value)} ${yearsOut(hy, true)}, ${
@@ -84,9 +85,9 @@ const jsonLd = {
   '@graph': [
     {
       '@type': 'EducationalOccupationalProgram',
-      name: `${f.name} (Bachelor's)`,
+      name: `${f.name} (${f.degree})`,
       provider: { '@type': 'CollegeOrUniversity', name: s.name, url: s.url ?? undefined },
-      educationalCredentialAwarded: "Bachelor's degree",
+      educationalCredentialAwarded: `${f.degree} degree`,
     },
     {
       '@type': 'FAQPage',
@@ -98,7 +99,7 @@ const jsonLd = {
 
 <Layout title={title} description={description} jsonLd={jsonLd} ogImage={`/og/schools/${s.id}.png`}>
   <div class="mx-auto max-w-6xl px-4 pt-8">
-    <Breadcrumbs items={[{ label: 'Schools', href: '/schools/' }, { label: s.display, href: schoolPath(s) }, { label: f.name }]} />
+    <Breadcrumbs items={[{ label: 'Schools', href: '/schools/' }, { label: s.display, href: schoolPath(s) }, { label: degreeLabel(f) }]} />
 
     <header class="mt-6 max-w-3xl">
       <h1 class="text-4xl sm:text-5xl">
@@ -107,7 +108,7 @@ const jsonLd = {
         <a href={schoolPath(s)} class="hover:underline decoration-2 underline-offset-4">{s.display}</a>
       </h1>
       <p class="mt-3 text-ink-2">
-        Bachelor's degree. {s.city}, {s.state}. {control(s.control)}.{' '}
+        {f.degree} degree. {s.city}, {s.state}. {control(s.control)}.{' '}
         {p.grads != null && <>About {number(p.grads)} graduates a year.</>}
       </p>
     </header>
@@ -150,7 +151,7 @@ const jsonLd = {
           title={`Where it ranks among ${number(n)} ${f.name} programs`}
           lede="Each dot is one college's program, placed by its graduates' median earnings. Hover a dot to see the school, or click it to open that program."
         >
-          <FieldStrip client:visible cip={f.cip} highlight={p.s} year={hy} />
+          <FieldStrip client:visible fieldId={f.id} highlight={p.s} year={hy} />
           <p class="mt-3 text-sm"><a class="link" href={rankingPath(f)}>See the full {f.name} ranking</a></p>
         </Section>
 
@@ -161,10 +162,28 @@ const jsonLd = {
           <Rails rows={rails} ariaLabel={`${f.name} at ${s.display} compared with all programs at each year`} dotLabel={s.display} bandLabel="Middle half of programs" />
         </Section>
 
-        <Section title="Cost and debt" lede={`What students paid at ${s.display} and what this program's graduates borrowed.`}>
-          <IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={p.debt} firstYearPay={p.e[0]} />
+        <Section
+          title="Cost and debt"
+          lede={grad ? `What this program's graduates borrowed in federal loans, including Grad PLUS.` : `What students paid at ${s.display} and what this program's graduates borrowed.`}
+        >
           {
-            s.netByIncome.some((v) => v != null) && (
+            grad ? (
+              <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                <div>
+                  <dt class="text-sm text-ink-2">Median federal debt, this program</dt>
+                  <dd class="text-2xl font-semibold">{money(p.debt)}</dd>
+                </div>
+                <div>
+                  <dt class="text-sm text-ink-2">Debt to first-year pay</dt>
+                  <dd class="text-2xl font-semibold">{ratio(debtToEarnings)}</dd>
+                </div>
+              </dl>
+            ) : (
+              <IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={p.debt} firstYearPay={p.e[0]} />
+            )
+          }
+          {
+            !grad && s.netByIncome.some((v) => v != null) && (
               <div class="mt-8">
                 <h3 class="text-lg font-sans font-semibold text-ink">Net price by family income</h3>
                 <p class="text-sm text-ink-2 mb-4">Average yearly cost after grants for students who received federal aid.</p>
@@ -232,7 +251,7 @@ const jsonLd = {
         {
           others.length > 0 && (
             <div>
-              <h2 class="font-sans text-base font-semibold text-ink">Other majors at {s.display}</h2>
+              <h2 class="font-sans text-base font-semibold text-ink">Other {grad ? `${f.degree.toLowerCase()} programs` : 'majors'} at {s.display}</h2>
               <p class="text-sm text-ink-2 mb-3">Median earnings {yearsOut(hy)}</p>
               <ul class="divide-y divide-line">
                 {others.map((o) => (

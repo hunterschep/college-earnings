@@ -5,24 +5,24 @@ import Rails, { type RailRow } from '../components/charts/Rails.astro';
 import HeroDemo from '../components/islands/HeroDemo';
 import HeroSearch from '../components/islands/HeroSearch';
 import Layout from '../layouts/Layout.astro';
-import { families, field, fieldPath, fields, meta, programsByField, rankingPath, schoolPath, schools } from '../lib/data';
+import { degreeLabel, families, field, fieldPath, fields, meta, programsByField, rankingPath, schoolPath, schools } from '../lib/data';
 import { money, number, ordinal } from '../lib/format';
 import { SITE_NAME, TAGLINE } from '../lib/site';
 
 const demo = [
-  { cip: '1107', pick: 164924 },
-  { cip: '5138', pick: 204796 },
-  { cip: '5202', pick: 170976 },
-  { cip: '1419', pick: 228723 },
-  { cip: '4201', pick: 110635 },
+  { id: '1107', pick: 164924 },
+  { id: '5138', pick: 204796 },
+  { id: '5202', pick: 170976 },
+  { id: '1419', pick: 228723 },
+  { id: '4201', pick: 110635 },
 ].map((d) => {
-  const f = field(d.cip);
-  const has = (programsByField.get(d.cip) ?? []).some((p) => p.s === d.pick && p.e[2] != null);
-  return { cip: d.cip, name: f.name.replace(/,.*$/, ''), url: rankingPath(f), pick: has ? d.pick : 0 };
+  const f = field(d.id);
+  const has = (programsByField.get(d.id) ?? []).some((p) => p.s === d.pick && p.e[2] != null);
+  return { id: d.id, name: f.name.replace(/,.*$/, ''), url: rankingPath(f), pick: has ? d.pick : 0 };
 });
 
 const common = fields
-  .filter((f) => f.years[2].n >= 100 && f.years[2].q)
+  .filter((f) => f.cred === 3 && f.years[2].n >= 100 && f.years[2].q)
   .sort((a, b) => b.years[2].n - a.years[2].n)
   .slice(0, 12)
   .sort((a, b) => (b.years[2].q as number[])[10] - (a.years[2].q as number[])[10]);
@@ -40,9 +40,13 @@ const spreadRows: RailRow[] = common.map((f) => {
 });
 
 const topMajors = fields
-  .filter((f) => f.years[2].n >= 20 && f.years[2].nat)
+  .filter((f) => f.cred === 3 && f.years[2].n >= 20 && f.years[2].nat)
   .sort((a, b) => (b.years[2].nat as number[])[1] - (a.years[2].nat as number[])[1])
   .slice(0, 10);
+const topGrad = fields
+  .filter((f) => f.cred !== 3 && f.years[2].n >= 20 && f.years[2].nat)
+  .sort((a, b) => (b.years[2].nat as number[])[1] - (a.years[2].nat as number[])[1])
+  .slice(0, 8);
 const topSchools = schools.filter((s) => s.rank5 != null && s.peerGroup !== 'special').sort((a, b) => (a.rank5 as number) - (b.rank5 as number)).slice(0, 8);
 const topMix = schools.filter((s) => s.mixRank != null).sort((a, b) => (a.mixRank as number) - (b.mixRank as number)).slice(0, 8);
 ---
@@ -123,6 +127,14 @@ const topMix = schools.filter((s) => s.mixRank != null).sort((a, b) => (a.mixRan
         </Section>
       </div>
     </div>
+
+    <Section
+      title="Graduate and professional degrees"
+      lede="Master's, doctoral and professional programs, ranked the same way. Typical graduate five years after finishing."
+    >
+      <Bars ariaLabel="Top-paying graduate degrees" bars={topGrad.map((f) => ({ label: degreeLabel(f), href: rankingPath(f), value: (f.years[2].nat as number[])[1] }))} />
+      <a class="mt-5 inline-block link text-sm" href="/majors/#degree-5">All graduate degrees</a>
+    </Section>
 
     <section class="panel p-8 sm:p-12 grid gap-6 lg:grid-cols-[1.4fr_1fr] items-center">
       <div>

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import type { SearchDoc } from '../components/islands/Search';
-import { fieldPath, fields, pageSchools, schoolPath, statePath, states } from '../lib/data';
+import { degreeLabel, fieldPath, fields, pageSchools, schoolPath, statePath, states } from '../lib/data';
 import { control } from '../lib/format';
 
 const initials = (name: string) => {
@@ -20,13 +20,13 @@ export const GET: APIRoute = () => {
       w: 1 + Math.log10((s.size ?? 100) + 10) / 4,
     })),
     ...fields.map((f) => ({
-      id: `f${f.cip}`,
+      id: `f${f.id}`,
       kind: 'major' as const,
-      name: f.name,
-      sub: `${f.programs.toLocaleString('en-US')} programs, ${f.familyShort}`,
+      name: degreeLabel(f),
+      sub: `${f.degree} degree, ${f.programs.toLocaleString('en-US')} programs`,
       alias: initials(f.name),
       url: fieldPath(f),
-      w: 1.2 + Math.log10(f.programs + 1) / 3,
+      w: (f.cred === 3 ? 1.2 : 1) + Math.log10(f.programs + 1) / 3,
     })),
     ...states.map((s) => ({
       id: `st${s.code}`,

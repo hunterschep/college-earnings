@@ -19,7 +19,7 @@ const system = s.system != null ? schoolById.get(s.system) ?? null : null;
 const programs = schoolPrograms(s);
 const majors: MajorRow[] = programs.map((p) => {
   const f = field(p.c);
-  return { name: f.name, url: programPath(p), e: p.e, p: p.p, r: p.r, of: f.years.map((y) => y.n), debt: p.debt };
+  return { name: f.name, cred: f.cred, degree: f.degree, url: programPath(p), e: p.e, p: p.p, r: p.r, of: f.years.map((y) => y.n), debt: p.debt };
 });
 const similar = s.similar.map((id) => school(id));
 const headline = s.earn[2] ?? s.earn[1] ?? s.earn[3] ?? s.earn[0];

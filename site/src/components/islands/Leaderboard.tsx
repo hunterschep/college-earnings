@@ -46,12 +46,12 @@ function writeFilters(f: Filters) {
 }
 
 interface Props {
-  cip: string;
+  fieldId: string;
   fieldName: string;
   initial: ProgramRow[];
 }
 
-export default function Leaderboard({ cip, fieldName, initial }: Props) {
+export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
   const [rows, setRows] = useState<ProgramRow[]>(initial);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,14 +60,14 @@ export default function Leaderboard({ cip, fieldName, initial }: Props) {
 
   useEffect(() => {
     setF(readFilters());
-    loadField(cip).then(
+    loadField(fieldId).then(
       (d) => {
         setRows(d.rows);
         setLoaded(true);
       },
       (e: Error) => setError(e.message),
     );
-  }, [cip]);
+  }, [fieldId]);
 
   useEffect(() => {
     if (loaded) writeFilters(f);

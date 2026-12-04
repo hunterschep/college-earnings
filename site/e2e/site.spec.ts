@@ -103,3 +103,14 @@ test('family income choice carries from a program page to compare', async ({ pag
   await expect(page.getByLabel('Family income for net price')).toHaveValue('2');
   await expect(page.getByText('Net price, income $48-75K')).toBeVisible();
 });
+
+test('graduate programs have their own pages and degree tabs', async ({ page }) => {
+  await page.goto('/schools/boston-college-164924/law-22-01-professional/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Law');
+  await expect(page.getByText(/Professional degree\./)).toBeVisible();
+  await page.goto(SCHOOL);
+  await page.getByRole('table').scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="MajorsTable"]:not([ssr])').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: "Master's" }).click();
+  await expect(page.getByRole('table').getByRole('button', { name: /Program/ })).toBeVisible();
+});

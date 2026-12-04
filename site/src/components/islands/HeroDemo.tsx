@@ -6,19 +6,19 @@ import type { ProgramRow } from '../../lib/rows';
 import FieldStrip, { loadField } from './FieldStrip';
 
 interface Props {
-  options: { cip: string; name: string; url: string; pick: number }[];
+  options: { id: string; name: string; url: string; pick: number }[];
 }
 
 export default function HeroDemo({ options }: Props) {
-  const [cip, setCip] = useState(options[0].cip);
+  const [fieldId, setFieldId] = useState(options[0].id);
   const [rows, setRows] = useState<ProgramRow[]>([]);
   const [highlight, setHighlight] = useState<number>(options[0].pick);
   const [query, setQuery] = useState('');
-  const option = options.find((o) => o.cip === cip) ?? options[0];
+  const option = options.find((o) => o.id === fieldId) ?? options[0];
 
   useEffect(() => {
-    loadField(cip).then((d) => setRows(d.rows), () => setRows([]));
-  }, [cip]);
+    loadField(fieldId).then((d) => setRows(d.rows), () => setRows([]));
+  }, [fieldId]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,9 +35,9 @@ export default function HeroDemo({ options }: Props) {
           {options.map((o) => (
             <button
               type="button"
-              aria-pressed={o.cip === cip}
+              aria-pressed={o.id === fieldId}
               onClick={() => {
-                setCip(o.cip);
+                setFieldId(o.id);
                 setHighlight(o.pick);
                 setQuery('');
               }}
@@ -75,7 +75,7 @@ export default function HeroDemo({ options }: Props) {
         </div>
       </div>
       <div class="mt-4">
-        <FieldStrip cip={cip} highlight={highlight} showYears={false} height={210} />
+        <FieldStrip fieldId={fieldId} highlight={highlight} showYears={false} height={210} />
       </div>
       <p class="mt-2 min-h-[2.75rem] text-sm text-ink-2" aria-live="polite">
         {hi ? (

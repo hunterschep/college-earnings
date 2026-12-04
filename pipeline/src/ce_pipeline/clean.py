@@ -11,7 +11,7 @@ from pathlib import Path
 import duckdb
 
 YEARS = (1, 4, 5, 7)  # years after completion reported in the Field of Study file
-CREDENTIALS = (3,)  # 3 = bachelor's. Grad levels (5, 6, 7) come later.
+CREDENTIALS = (3, 5, 6, 7)  # bachelor's, master's, doctoral, first professional
 
 MACROS = """
 create or replace macro num(x) as try_cast(nullif(nullif(trim(x), 'PS'), 'NULL') as double);

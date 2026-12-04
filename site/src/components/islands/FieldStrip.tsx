@@ -10,35 +10,35 @@ import type { FieldYear } from '../../lib/types';
 const YEARS = [1, 4, 5, 7];
 
 interface FieldData {
-  cip: string;
+  id: string;
   name: string;
   years: FieldYear[];
   rows: ProgramRow[];
 }
 
 const cache = new Map<string, Promise<FieldData>>();
-export function loadField(cip: string): Promise<FieldData> {
-  if (!cache.has(cip)) {
+export function loadField(id: string): Promise<FieldData> {
+  if (!cache.has(id)) {
     cache.set(
-      cip,
-      fetch(`/data/fields/${cip}.json`).then((r) => {
-        if (!r.ok) throw new Error(`Could not load field ${cip} (${r.status})`);
+      id,
+      fetch(`/data/fields/${id}.json`).then((r) => {
+        if (!r.ok) throw new Error(`Could not load field ${id} (${r.status})`);
         return r.json() as Promise<FieldData>;
       }),
     );
   }
-  return cache.get(cip)!;
+  return cache.get(id)!;
 }
 
 interface Props {
-  cip: string;
+  fieldId: string;
   highlight?: number | null;
   year?: number;
   showYears?: boolean;
   height?: number;
 }
 
-export default function FieldStrip({ cip, highlight = null, year: initialYear = 5, showYears = true, height = 190 }: Props) {
+export default function FieldStrip({ fieldId, highlight = null, year: initialYear = 5, showYears = true, height = 190 }: Props) {
   const [data, setData] = useState<FieldData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState(initialYear);
@@ -47,8 +47,8 @@ export default function FieldStrip({ cip, highlight = null, year: initialYear = 
 
   useEffect(() => {
     setData(null);
-    loadField(cip).then(setData, (e: Error) => setError(e.message));
-  }, [cip]);
+    loadField(fieldId).then(setData, (e: Error) => setError(e.message));
+  }, [fieldId]);
 
   useEffect(() => {
     if (!box.current) return;

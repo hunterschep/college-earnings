@@ -62,8 +62,7 @@ export interface School {
 
 export interface Program {
   s: number; // school id
-  c: string; // 4-digit CIP code
-  cred: number;
+  c: string; // field id: the CIP code for bachelor's, CIP-credential for other degrees
   e: YearTuple<Maybe<number>>; // median earnings
   n: YearTuple<Maybe<number>>; // graduates in the earnings cohort
   r: YearTuple<Maybe<number>>; // rank within field (1 = highest)
@@ -85,8 +84,10 @@ export interface FieldYear {
 }
 
 export interface Field {
+  id: string; // CIP for bachelor's, CIP-credential otherwise (Program.c)
   cip: string;
   cred: number;
+  degree: string;
   slug: string;
   name: string;
   family: string;

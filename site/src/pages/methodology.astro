@@ -19,8 +19,8 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
     <p>
       Two Scorecard files: the Field of Study file (released {date(meta.fosReleased)}) for earnings and debt by major, and the Institution
       file (released {date(meta.instReleased)}) for college-wide earnings, cost, admissions and students. This build covers
-      {' '}{number(meta.counts.programs)} bachelor's programs with reported earnings at {number(meta.counts.schools)} colleges, across
-      {' '}{number(meta.counts.fields)} majors.
+      {' '}{number(meta.counts.programs)} bachelor's, master's, doctoral and professional programs with reported earnings at
+      {' '}{number(meta.counts.schools)} colleges.
     </p>
     <p>
       Earnings come from federal tax records linked to federal student aid records, so they describe graduates who received federal grants or
@@ -30,7 +30,8 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
 
     <h2>What counts as a program</h2>
     <p>
-      A program is one college's bachelor's degree in one major, using the federal 4-digit Classification of Instructional Programs (CIP). Some
+      A program is one college's degree at one level (bachelor's, master's, doctoral or professional) in one subject, using the federal
+      4-digit Classification of Instructional Programs (CIP). Programs are only ranked against the same subject at the same level. Some
       colleges file the same subject under neighboring codes, such as Computer Science and Computer and Information Sciences, General, so it can
       be worth checking both.
     </p>
@@ -70,8 +71,14 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
 
     <h2>Cost, debt and earnings after starting college</h2>
     <ul>
-      <li><strong>Net price</strong> is the average yearly cost after grants for students with federal aid, overall and by family income.</li>
-      <li><strong>Median debt</strong> is federal loan debt borrowed at the college. It leaves out private loans and Parent PLUS loans.</li>
+      <li>
+        <strong>Net price</strong> is the average yearly cost after grants for undergraduates with federal aid, overall and by family income.
+        The Scorecard has no equivalent for graduate programs, so their pages show debt instead.
+      </li>
+      <li>
+        <strong>Median debt</strong> is federal loan debt borrowed at the college, including Grad PLUS for graduate programs. It leaves out
+        private loans and Parent PLUS loans.
+      </li>
       <li>
         <strong>Earnings after starting college</strong> follow everyone who started at the college with federal aid, 6, 8 and 10 years
         later, including students who transferred or didn't finish. We show the median and the middle half. The 2026 release's 10th and 90th

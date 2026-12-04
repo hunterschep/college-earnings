@@ -13,7 +13,7 @@ const { st } = Astro.props as { st: (typeof states)[number] };
 const list = [...st.schools].sort((a, b) => (b.earn[2] ?? -1) - (a.earn[2] ?? -1));
 const topPrograms = st.schools
   .flatMap((s) => programsBySchool.get(s.id) ?? [])
-  .filter((p) => p.e[2] != null)
+  .filter((p) => p.e[2] != null && field(p.c).cred === 3)
   .sort((a, b) => (b.e[2] as number) - (a.e[2] as number))
   .slice(0, 12);
 const schoolName = new Map(st.schools.map((s) => [s.id, s.display]));

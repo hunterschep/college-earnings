@@ -6,6 +6,7 @@ import type { Program } from './types';
 export interface ProgramRow {
   s: number;
   c: string;
+  cred: number;
   name: string;
   major: string;
   st: string;
@@ -27,6 +28,7 @@ export function toRow(p: Program): ProgramRow {
   return {
     s: p.s,
     c: p.c,
+    cred: f.cred,
     name: s.display,
     major: f.name,
     st: s.state,

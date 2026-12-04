@@ -47,6 +47,9 @@ CIP_FAMILIES: dict[str, tuple[str, str]] = {
 
 CONTROL = {"1": "public", "2": "private", "3": "forprofit"}
 
+# Scorecard CREDLEV: (label, URL suffix). Bachelor's keeps bare URLs.
+DEGREES = {3: ("Bachelor's", ""), 5: ("Master's", "masters"), 6: ("Doctoral", "doctorate"), 7: ("Professional", "professional")}
+
 LOCALE = {"1": "City", "2": "Suburb", "3": "Town", "4": "Rural"}
 
 

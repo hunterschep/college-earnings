@@ -1,6 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { families, rankingPath } from '../../lib/data';
+import { families, gradDegrees, rankingPath } from '../../lib/data';
 import { money } from '../../lib/format';
 ---
 
@@ -23,6 +23,23 @@ import { money } from '../../lib/format';
             <ul class="mt-2">
               {fam.fields
                 .filter((f) => f.years.some((y) => y.n > 0))
+                .map((f) => (
+                  <li class="flex justify-between gap-3 border-b border-line py-2 text-sm">
+                    <a class="link" href={rankingPath(f)}>{f.name}</a>
+                    <span class="text-ink-2 tnum whitespace-nowrap">{money(f.years[2].nat?.[1] ?? null, true)}</span>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))
+      }
+      {
+        gradDegrees.map((g) => (
+          <section>
+            <h2 class="text-xl sm:text-2xl">{g.degree} degrees</h2>
+            <ul class="mt-2">
+              {g.fields
+                .filter((f) => f.years.some((y) => y.n >= 5))
                 .map((f) => (
                   <li class="flex justify-between gap-3 border-b border-line py-2 text-sm">
                     <a class="link" href={rankingPath(f)}>{f.name}</a>

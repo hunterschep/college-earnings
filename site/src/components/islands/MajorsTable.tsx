@@ -7,6 +7,8 @@ const YEARS = [1, 4, 5, 7];
 
 export interface MajorRow {
   name: string;
+  cred: number;
+  degree: string;
   url: string;
   e: (number | null)[];
   p: (number | null)[];
@@ -17,7 +19,10 @@ export interface MajorRow {
 
 type SortKey = 'name' | 'earn' | 'pct' | 'debt';
 
-export default function MajorsTable({ rows, year: initialYear = 5 }: { rows: MajorRow[]; year?: number }) {
+export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { rows: MajorRow[]; year?: number }) {
+  const degrees = [...new Map(allRows.map((r) => [r.cred, r.degree])).entries()].sort((a, b) => (a[0] === 3 ? -1 : b[0] === 3 ? 1 : a[0] - b[0]));
+  const [cred, setCred] = useState(degrees[0]?.[0] ?? 3);
+  const rows = useMemo(() => allRows.filter((r) => r.cred === cred), [allRows, cred]);
   const [year, setYear] = useState(initialYear);
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'earn', desc: true });
   const yi = YEARS.indexOf(year);
@@ -60,13 +65,22 @@ export default function MajorsTable({ rows, year: initialYear = 5 }: { rows: Maj
             </button>
           ))}
         </div>
-        <p class="text-sm text-ink-2">{rows.length} majors with reported earnings</p>
+        {degrees.length > 1 && (
+          <div class="seg" role="group" aria-label="Degree level">
+            {degrees.map(([c, label]) => (
+              <button type="button" aria-pressed={c === cred} onClick={() => setCred(c)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <p class="text-sm text-ink-2">{rows.length} {cred === 3 ? 'majors' : 'programs'} with reported earnings</p>
       </div>
       <div class="panel overflow-x-auto">
         <table class="w-full text-sm">
           <thead class="text-left text-ink-2 border-b border-line">
             <tr>
-              {header('name', 'Major', 'text-left')}
+              {header('name', cred === 3 ? 'Major' : 'Program', 'text-left')}
               {header('earn', 'Median earnings')}
               {header('pct', 'Among peers')}
               {header('debt', 'Median debt')}

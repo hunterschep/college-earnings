@@ -1,13 +1,13 @@
 # College Earnings
 
-What every major at every college pays, ranked. Earnings, debt and cost for about 30,500 bachelor's programs at 2,373 colleges, from the U.S. Department of Education's College Scorecard. Every program is ranked against the same major at every other college.
+What every major at every college pays, ranked. Earnings, debt and cost for about 45,600 bachelor's, master's, doctoral and professional programs at 2,442 colleges, from the U.S. Department of Education's College Scorecard. Every program is ranked against the same subject and degree at every other college.
 
 ## Layout
 
 ```
 pipeline/   Python + DuckDB: Scorecard zips -> data/build/*.json (with validation)
 data/build/ Pipeline output the site reads (tracked in git)
-site/       Astro static site: ~33,600 prebuilt pages plus small Preact islands
+site/       Astro static site: ~49,700 prebuilt pages plus small Preact islands
 infra/      CloudFormation for a private S3 bucket behind CloudFront
 scripts/    deploy.sh
 PLAN.md     Product and technical plan
@@ -39,7 +39,7 @@ cd site && npm run check && npm test
 cd site && npm run build:sample && npm run e2e   # Playwright against the built site
 ```
 
-`npm run build:sample` builds a few hundred representative pages in seconds. `npm run build` builds everything (about 20 seconds).
+`npm run build:sample` builds a few hundred representative pages in seconds. `npm run build` builds everything, share images included (about 2.5 minutes).
 
 ## New Scorecard release
 

@@ -36,11 +36,11 @@ export const getStaticPaths = (() => {
   for (const f of fields) {
     const nat = f.years[2].nat?.[1] ?? null;
     paths.push({
-      params: { slug: `majors/${f.cip}` },
+      params: { slug: `majors/${f.id}` },
       props: {
         card: {
           title: f.name,
-          subtitle: `${number(f.programs)} college programs ranked`,
+          subtitle: `${f.cred === 3 ? '' : `${f.degree} degree. `}${number(f.programs)} college programs ranked`,
           value: nat != null ? money(nat) : undefined,
           valueLabel: nat != null ? 'typical graduate, 5 years after graduating' : undefined,
         },

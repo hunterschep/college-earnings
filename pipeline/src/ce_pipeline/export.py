@@ -8,13 +8,18 @@ from pathlib import Path
 import duckdb
 
 from .clean import YEARS
-from .labels import CIP_FAMILIES, CONTROL, LOCALE, STATES, carnegie
+from .labels import CIP_FAMILIES, CONTROL, DEGREES, LOCALE, STATES, carnegie
 from .metrics import MIN_PEERS, QUANTILES
 
 
 def slugify(text: str) -> str:
     text = text.lower().replace("&", " and ").replace("'", "")
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+
+
+def field_id(cip: str, cred: int) -> str:
+    """Bachelor's fields use the bare CIP code; other degrees append the credential level."""
+    return cip if cred == 3 else f"{cip}-{cred}"
 
 
 def _rows(con: duckdb.DuckDBPyConnection, sql: str) -> list[dict]:
@@ -63,10 +68,13 @@ def _fields(con) -> list[dict]:
             else None
         )
         short, full = CIP_FAMILIES.get(f["family"], ("Other", "Other"))
+        degree, suffix = DEGREES[f["cred"]]
         out.append({
+            "id": field_id(f["cip"], f["cred"]),
             "cip": f["cip"],
             "cred": f["cred"],
-            "slug": f"{slugify(f['name'])}-{f['cip'][:2]}-{f['cip'][2:]}",
+            "degree": degree,
+            "slug": "-".join(x for x in (slugify(f["name"]), f["cip"][:2], f["cip"][2:], suffix) if x),
             "name": f["name"],
             "family": f["family"],
             "familyShort": short,
@@ -84,12 +92,11 @@ def _programs(con) -> list[dict]:
     for r in _rows(con, "select * from program_ranks"):
         ranks.setdefault((r["unitid"], r["cip"], r["cred"]), {})[r["year"]] = r
     out = []
-    for p in _rows(con, "select * from programs where coalesce(e1, e4, e5, e7) is not null order by unitid, cip"):
+    for p in _rows(con, "select * from programs where coalesce(e1, e4, e5, e7) is not null order by unitid, cred, cip"):
         rk = ranks.get((p["unitid"], p["cip"], p["cred"]), {})
         out.append({
             "s": p["unitid"],
-            "c": p["cip"],
-            "cred": p["cred"],
+            "c": field_id(p["cip"], p["cred"]),
             "e": [_int(p[f"e{y}"]) for y in YEARS],
             "n": [_int(p[f"n{y}"]) for y in YEARS],
             "r": [rk[y]["r"] if y in rk else None for y in YEARS],

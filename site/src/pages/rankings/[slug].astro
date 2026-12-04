@@ -2,7 +2,7 @@
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Leaderboard from '../../components/islands/Leaderboard';
 import Layout from '../../layouts/Layout.astro';
-import { fieldPath, fields, ranked, school } from '../../lib/data';
+import { degreeLabel, fieldPath, fields, ranked, school } from '../../lib/data';
 import { money, number } from '../../lib/format';
 import { toRow } from '../../lib/rows';
 import type { Field } from '../../lib/types';
@@ -12,7 +12,7 @@ export function getStaticPaths() {
 }
 
 const { field: f } = Astro.props as { field: Field };
-const top = ranked(f.cip, 5);
+const top = ranked(f.id, 5);
 const initial = top.slice(0, 25).map(toRow);
 const leader = top[0];
 const description = leader
@@ -20,18 +20,18 @@ const description = leader
   : `Every ${f.name} program ranked by graduates' earnings.`;
 ---
 
-<Layout title={`Best-paying ${f.name} programs`} description={description} ogImage={`/og/majors/${f.cip}.png`}>
+<Layout title={`Best-paying ${degreeLabel(f)} programs`} description={description} ogImage={`/og/majors/${f.id}.png`}>
   <div class="mx-auto max-w-6xl px-4 pt-8">
-    <Breadcrumbs items={[{ label: 'Rankings', href: '/rankings/' }, { label: f.name }]} />
+    <Breadcrumbs items={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]} />
     <header class="mt-6 mb-8 max-w-3xl">
-      <h1 class="text-4xl sm:text-5xl">Best-paying {f.name} programs</h1>
+      <h1 class="text-4xl sm:text-5xl">Best-paying {degreeLabel(f)} programs</h1>
       <p class="mt-3 text-ink-2">
         {number(f.years[2].n)} colleges ranked by their graduates' median earnings, from federal tax records. Filter by state, type and
         size. "Nationally" shows each program's percentile among all {f.name} programs. "Measured" is how many graduates the median covers.{' '}
         <a class="link" href={fieldPath(f)}>About this major</a>
       </p>
     </header>
-    <Leaderboard client:load cip={f.cip} fieldName={f.name} initial={initial} />
+    <Leaderboard client:load fieldId={f.id} fieldName={f.name} initial={initial} />
     <p class="mt-8 text-sm text-ink-2 max-w-2xl">
       Rankings describe graduates, not the effect of the school. Colleges admit different students, so higher earnings partly reflect who
       enrolls. <a class="link" href="/methodology/#limits">What this data can't tell you</a>

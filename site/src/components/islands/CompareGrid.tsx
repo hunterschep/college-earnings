@@ -58,6 +58,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const [year, setYear] = useState(5);
   const [income, setIncome] = useState(-1);
   const [sharedOnly, setSharedOnly] = useState(false);
+  const [cred, setCred] = useState(3);
   const [query, setQuery] = useState('');
   const { results } = useSearch(query, ['school']);
 
@@ -87,6 +88,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
     const byCip = new Map<string, { name: string; url: string; cells: Map<number, ProgramRow> }>();
     for (const s of schools) {
       for (const p of s.programs) {
+        if (p.cred !== cred) continue;
         if (!byCip.has(p.c)) byCip.set(p.c, { name: p.major, url: p.majorUrl, cells: new Map() });
         byCip.get(p.c)!.cells.set(s.id, p);
       }
@@ -103,7 +105,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
     return [...fam.entries()]
       .map(([k, list]) => ({ family: families[k] ?? 'Other', rows: list.sort((a, b) => b.best - a.best) }))
       .sort((a, b) => b.rows.length - a.rows.length);
-  }, [schools, yi, sharedOnly, families]);
+  }, [schools, yi, sharedOnly, families, cred]);
 
   const values = groups.flatMap((g) => g.rows.flatMap((r) => [...r.cells.values()].map((p) => p.e[yi]))).filter((v): v is number => v != null);
   const lo = values.length ? Math.min(...values) : 0;
@@ -165,6 +167,17 @@ export default function CompareGrid({ families }: { families: Record<string, str
           {INCOME_BRACKETS.map((b, i) => (
             <option value={String(i)}>Family income {b}</option>
           ))}
+        </select>
+        <select
+          class="h-9 rounded-lg border border-line bg-surface px-2.5 text-sm"
+          aria-label="Degree level"
+          value={String(cred)}
+          onChange={(e) => setCred(Number((e.target as HTMLSelectElement).value))}
+        >
+          <option value="3">Bachelor's majors</option>
+          <option value="5">Master's programs</option>
+          <option value="7">Professional programs</option>
+          <option value="6">Doctoral programs</option>
         </select>
         <label class="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" checked={sharedOnly} onChange={(e) => setSharedOnly((e.target as HTMLInputElement).checked)} />
