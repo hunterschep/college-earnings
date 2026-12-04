@@ -14,7 +14,11 @@ const EXAMPLES = [
 ];
 
 export default function HeroSearch() {
-  const [query, setQuery] = useState('');
+  // Start from whatever was typed into the server-rendered box before this hydrated,
+  // so early typing on a slow load isn't wiped.
+  const [query, setQuery] = useState(() =>
+    typeof document === 'undefined' ? '' : ((document.getElementById('hero-search') as HTMLInputElement | null)?.value ?? ''),
+  );
   const [active, setActive] = useState(0);
   const { results } = useSearch(query, undefined, 7);
   const open = query.trim().length >= 2;
@@ -38,7 +42,7 @@ export default function HeroSearch() {
       <label class="sr-only" for="hero-search">
         Search for a college, major or state
       </label>
-      <div class="pane flex h-14 items-center gap-3 rounded-xl bg-white/85 pl-4 pr-2.5 transition-shadow focus-within:shadow-[0_0_0_4px_rgb(28_25_23/0.08),0_30px_60px_-30px_rgb(80_40_15/0.45)]">
+      <div class="pane flex h-14 items-center gap-3 rounded-xl bg-white/85 pl-4 pr-2.5 transition-shadow focus-within:shadow-[0_0_0_4px_rgb(28_25_23/0.08),0_30px_60px_-30px_rgb(20_40_75/0.4)]">
         <Icon name="search" size={18} class="text-ink-3" />
         <input
           id="hero-search"

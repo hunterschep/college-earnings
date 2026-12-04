@@ -156,3 +156,14 @@ test('no page scrolls sideways on a phone', async ({ page, isMobile }) => {
     expect(scroll, path).toBeLessThanOrEqual(viewport);
   }
 });
+
+test('typing before the search box loads is kept', async ({ page }) => {
+  // Hold the island's script back so the visitor types into the server-rendered box first.
+  await page.route('**/_astro/HeroSearch*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await page.getByLabel('Search for a college, major or state').fill('boston college');
+  await expect(page.getByRole('option').filter({ hasText: 'Boston College' }).first()).toBeVisible({ timeout: 10000 });
+});
