@@ -9,7 +9,7 @@ This file is the product plan: status, strategy, the data and its caveats, and d
 **Live**
 - Every college, major, program (bachelor's, master's, doctoral and professional), state and ranking has a prebuilt page: about 55,000 pages from the 2026 College Scorecard.
 - Tools: command-palette search, rankings with filters, a compare grid for up to four colleges, an explorer for all programs, head-to-head pages for similar colleges, My list saved in the browser, net price at your family income, and an embeddable program chart.
-- Design: light glass on paper and sky blue, navy actions, a green-to-red money scale, real college logos for 1,861 colleges, and a mark built from the earnings distribution.
+- Design: light glass on paper and sky blue, navy actions, a green-to-red money scale, real college logos for 1,911 colleges, and a mark built from the earnings distribution.
 - Growth: share images for every college and major and for the 3,500 largest programs, breadcrumb and ranking structured data, sitemap.
 - Quality: Lighthouse 94 to 100 on key pages, strict types, unused-code checks, unit and pipeline tests, 30 Playwright tests on desktop and mobile, CI on every pull request, a content security policy at the CDN.
 

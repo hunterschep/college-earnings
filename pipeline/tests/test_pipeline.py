@@ -8,7 +8,7 @@ import pytest
 from ce_pipeline import clean, metrics, validate
 from ce_pipeline.cli import build
 from ce_pipeline.export import slugify
-from ce_pipeline.logos import domain_url, drop_shared
+from ce_pipeline.logos import domain_url, drop_shared, to_mark
 
 YEARS = (1, 4, 5, 7)
 
@@ -185,3 +185,24 @@ def test_drop_shared_removes_generic_icons_only(tmp_path):
             (tmp_path / f"{i}.png").write_bytes(data)
     assert drop_shared(tmp_path, schools) == 3
     assert sorted(int(p.stem) for p in tmp_path.glob("*.png")) == [1, 2, 3, 4, 5]
+
+
+def _png(size: tuple[int, int], background: tuple[int, int, int, int], mark: bool = True) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGBA", size, background)
+    if mark:
+        w, h = size
+        ImageDraw.Draw(image).ellipse((w * 0.1, h * 0.1, w * 0.9, h * 0.9), fill=(120, 20, 30, 255))
+    out = BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
+def test_to_mark_keeps_seals_and_drops_wordmarks_and_photos():
+    assert to_mark(_png((192, 192), (0, 0, 0, 0))) is not None  # seal on transparent
+    assert to_mark(_png((192, 170), (255, 255, 255, 255))) is not None  # near-square logo on white
+    assert to_mark(_png((192, 60), (255, 255, 255, 255))) is None  # wide wordmark
+    assert to_mark(_png((192, 192), (90, 130, 60, 255))) is None  # photo: colored corners
