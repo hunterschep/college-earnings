@@ -148,9 +148,9 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
                 <th scope="col" class="w-16">Rank</th>
                 <th scope="col">College</th>
                 <th scope="col" data-num>Median earnings</th>
-                <th scope="col" data-num class="hidden sm:table-cell">Nationally</th>
+                <th scope="col" data-num class="hidden sm:table-cell">Percentile</th>
                 <th scope="col" data-num class="hidden md:table-cell">Median debt</th>
-                <th scope="col" data-num class="hidden md:table-cell">Measured</th>
+                <th scope="col" data-num class="hidden md:table-cell">Graduates</th>
               </tr>
             </thead>
             <tbody>

@@ -26,7 +26,7 @@ const description = leader
   <PageHeader
     title={`Best-paying ${degreeLabel(f)} programs`}
     crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]}
-    lede={`${number(f.years[2].n)} colleges ranked by their graduates' median earnings, from federal tax records. "Nationally" is each program's percentile among all ${f.name} programs. "Measured" is how many graduates the median covers.`}
+    lede={`${number(f.years[2].n)} colleges ranked by graduates' median earnings, from federal tax records.`}
   >
     <Fragment slot="actions">
       <SaveButton client:idle item={{ key: `major:${f.id}`, kind: 'major', name: degreeLabel(f), sub: `${number(f.programs)} programs`, url: fieldPath(f) }} />

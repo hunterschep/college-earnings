@@ -12,7 +12,7 @@ const options = families.map((f) => ({ id: f.family, name: f.short })).sort((a, 
   <PageHeader
     title="Explore every program"
     eyebrow="Explore"
-    lede={`All ${number(meta.counts.programs)} programs with reported earnings. Filter and sort, and look for the ones that pay well without heavy debt or cost: the upper left of the chart.`}
+    lede={`All ${number(meta.counts.programs)} programs with reported earnings. The best value sits top left: high pay, low debt.`}
   />
   <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
     <Explorer client:load families={options} />
