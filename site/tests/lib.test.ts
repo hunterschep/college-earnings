@@ -58,6 +58,7 @@ describe('names', () => {
   it('shortens college names to the ones people use', () => {
     expect(shortSchool('University of California-Los Angeles')).toBe('UCLA');
     expect(shortSchool('University of California-Berkeley')).toBe('UC Berkeley');
+    expect(shortSchool('University of Southern California')).toBe('USC');
     expect(shortSchool('The University of Texas at Austin')).toBe('UT Austin');
     expect(shortSchool('Columbia University in the City of New York')).toBe('Columbia University');
     expect(shortSchool('University of Michigan-Ann Arbor')).toBe('University of Michigan');

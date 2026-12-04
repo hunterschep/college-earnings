@@ -19,6 +19,21 @@ test('home search finds a college and opens it', async ({ page }) => {
   await expect(page).toHaveURL(SCHOOL);
 });
 
+test('home tour switches between product views', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('tabpanel', { name: 'Rankings' })).toContainText('Carnegie Mellon');
+  await page.getByRole('tab', { name: 'Compare' }).click();
+  const compare = page.getByRole('tabpanel', { name: 'Compare' });
+  await expect(compare).toBeVisible();
+  await expect(compare.getByText('USC').first()).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: 'Rankings' })).toBeHidden();
+});
+
+test('states page has the college map', async ({ page }) => {
+  await page.goto('/states/');
+  await expect(page.getByRole('heading', { name: 'Where graduates earn the most' })).toBeVisible();
+});
+
 test('header search opens with the keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'keyboard shortcut is desktop only');
   await page.goto('/majors/');
