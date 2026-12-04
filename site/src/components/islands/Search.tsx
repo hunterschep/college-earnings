@@ -274,7 +274,7 @@ export default function Search() {
               return row(
                 i,
                 <>
-                  <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface text-ink-2" aria-hidden="true">
+                  <span class="icon-chip" aria-hidden="true">
                     <Icon name={j.icon} size={15} />
                   </span>
                   <span class="min-w-0 flex-1">

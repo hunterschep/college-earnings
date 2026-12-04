@@ -8,17 +8,18 @@ A static site that ranks every U.S. college program by graduate earnings, built 
 
 ## Layout
 
-- `pipeline/src/ce_pipeline/`: `ingest` (checksums, unzip), `clean` (DuckDB tables, branch campus collapse), `metrics` (ranks, percentiles, field distributions, school and mix ranks, similar schools), `validate` (build fails on any broken check), `export` (JSON), `labels` (code labels), `cli`.
-- `data/build/`: pipeline output, committed. The site reads only these four JSON files. `data/raw/` (gitignored) holds the Scorecard zips listed in `pipeline/releases.toml`.
-- `site/src/lib/`: `data.ts` (build-time loading, indexes, URL helpers), `format.ts`, `scale.ts`, `insights.ts`, `rows.ts` (shapes sent to islands), `og.ts` (share images), `tooltip.ts`.
-- `site/src/pages/`: file routes. Dynamic routes live in `[bracket]` folders. `pages/data/*.json.ts` are build-time JSON endpoints used by islands.
-- `site/src/components/islands/`: Preact components that run in the browser. `charts/` holds server-rendered chart components.
+- `pipeline/src/ce_pipeline/`: `ingest` (checksums, unzip), `clean` (DuckDB tables, branch campus collapse), `metrics` (ranks, percentiles, field distributions, school and mix ranks, similar schools), `validate` (build fails on any broken check), `export` (JSON), `labels` (code labels), `cli`, `logos` (college website icons).
+- `data/build/`: pipeline output, committed. The site reads only these four JSON files. `data/logos/`: 64px college icons from `ce-logos`, committed and served at `/logos/{id}.png`. `data/raw/` (gitignored) holds the Scorecard zips listed in `pipeline/releases.toml`.
+- `site/src/lib/`: `data.ts` (build-time loading, indexes, URL helpers, logo ids), `format.ts`, `scale.ts` (scales, swarm, quantile density), `colors.ts` (the money scale), `insights.ts`, `rows.ts` (shapes sent to islands), `brand.ts` (the mark), `icons.ts` (Lucide paths), `avatar.ts` (college marks), `saved.ts` (My list), `page.ts` (menu, share, tabs, section nav), `og.ts`, `tooltip.ts`.
+- `site/src/pages/`: file routes. Dynamic routes live in `[bracket]` folders. `pages/data/*.json.ts` are build-time JSON endpoints used by islands; favicons, app icons, the manifest and logos are endpoints too.
+- `site/src/components/`: `ui/` (page header, section, stat, avatar, icon, logo, doc page), `layout/` (header, footer), `charts/` (server-rendered SVG), `islands/` (Preact, with shared primitives in `islands/ui.tsx`).
 - `infra/site.yaml`: CloudFormation (private S3, CloudFront, URL rewrite function, header policies). `scripts/deploy.sh`: build, sync, invalidate.
 
 ## Commands
 
 ```sh
 cd pipeline && uv run ce-pipeline     # rebuild data/build (about 3s)
+cd pipeline && uv run ce-logos        # fetch missing college icons into data/logos (about 15s)
 cd pipeline && uv run pytest
 cd site && npm run dev                # http://localhost:4321
 cd site && npm run check && npm test  # astro check + vitest
@@ -42,8 +43,9 @@ Node 22 (`site/.nvmrc`), Python 3.12 with uv. Astro is pinned to 7.4.1 because l
 ## Conventions
 
 - Follow the existing structure: pipeline logic in SQL inside the module that owns it, page data shaping in `lib/`, and islands only where the browser must do work.
-- Copy style is plain and specific: sentence case, no em dashes, no all-caps labels, no arrows in buttons. Use "Not reported" for missing values, never `$0`.
-- Colors come from the CSS variables in `site/src/styles/global.css`: green for earnings, violet for cost and debt, and yellow highlighter only behind text. The chart pairs were checked for color-blind safety. Keep text contrast at 4.5:1 or better.
+- Copy style is plain and specific: sentence case, no em dashes, no arrows in buttons, no slogans. Small uppercase eyebrows (`.eyebrow`) and table headers are the only all-caps text. Use "Not reported" for missing values, never `$0`.
+- Design: light only, warm paper with stone neutrals, navy for primary actions and the mark. Money uses the scale in `lib/colors.ts` (brick red for the lowest values through sand to dark green); single-series earnings are green, cost and debt steel blue, and "this one" in charts is ink. Print the value wherever color carries meaning. Keep text contrast at 4.5:1 or better.
+- Surfaces: `.card` on the page, `.glass` for overlays (menus, dialogs, tooltips), `.pane` for frosted panels on the warm `.backdrop`. Corners stay at 8 to 16px. Icons only where they do something (search, close, save, menu), never as decoration. College marks always go through `Avatar` or `SchoolLogo`, which fall back to initials.
 - Client data fetches append `?v=${__BUILD_ID__}` so a deploy never serves stale browser caches. Keep that on any new fetch.
 - Commit in small scoped batches on a feature branch. Never attribute work to an AI or agent.
 
@@ -53,7 +55,10 @@ Node 22 (`site/.nvmrc`), Python 3.12 with uv. Astro is pinned to 7.4.1 because l
 - **Astro in agent sessions:** Astro 7 backgrounds `astro dev` and `astro preview` when it detects an agent. Use `npx astro dev stop`, `npx astro dev status` and `npx astro dev logs`. Playwright starts preview with `--ignore-lock` to keep it in the foreground.
 - **Restart dev after new data:** the dev server caches `data/build` at startup, so restart it after re-running the pipeline.
 - **Share images:** they render on worker threads (`renderAsync`, `build.concurrency: 8`, `UV_THREADPOOL_SIZE=8`). They are most of the full build time.
-- **Lighthouse:** the site scores 98 to 100. Islands that load data reserve their height (`min-h-*`) and the rank strip measures its container before drawing. Keep both, or layout shift returns.
+- **Nested glass:** an element with `backdrop-filter` can't blur through a parent that also has one. Containers whose children float their own glass (the header, the section nav) use `.glass-bg`, which puts the frost on a pseudo-element.
+- **getStaticPaths scope:** it runs outside the page's frontmatter, so data it needs must be defined inside it or imported. Dev mode doesn't catch this; the full build does.
+- **Lazy logos:** logos load lazily, so full-page screenshots need a scroll first or they show empty tiles.
+- **Lighthouse:** the site scored 98 to 100 before the redesign; recheck after visual changes. Islands that load data reserve their height (`min-h-*`) and the rank strip measures its container before drawing. Keep both, or layout shift returns.
 
 ## Deploy
 

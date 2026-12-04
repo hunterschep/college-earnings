@@ -13,13 +13,15 @@ This plan covers the product, the data, the architecture and the build order. Ph
 - Graduate degrees: master's, doctoral and professional programs (law, medicine, MBA-type) with their own pages, rankings, degree tabs on school pages and degree filters in compare and explore (Phase 4).
 - Growth: head-to-head pages for each college and its closest matches (e.g. Boston College vs Notre Dame), and an embeddable program chart with copyable iframe code; CloudFront lets only /embed/ be framed (Phase 5).
 - Personal cost: a family income picker on school and program pages, remembered in the browser and used by the compare grid (Phase 3).
-- Quality: type checks, unit tests, 23 Playwright tests on desktop and mobile, CI workflow. The full build makes 49,712 pages plus share images in about 2.5 minutes.
+- Redesign (frontend phases 1 to 3): a warm, light glass design system (Geist, stone and paper palette, navy actions, a green-to-red money scale), the CE monogram with favicons and app icons, real college logos from `ce-logos`, a floating glass header with mega menus, a command palette, My list (saved in the browser), a home page with an earnings landscape and a college map, consistent data tables, and audience, pricing, docs, changelog and security pages. Paid plans are shown as in development.
+- Quality: type checks, unit tests, 25 Playwright tests on desktop and mobile, CI workflow. The full build makes 54,896 pages plus share images in about 3.5 minutes.
 - Infra: CloudFormation stack `college-earnings` (us-east-1, personal account) with S3 + CloudFront, deployed on 2026-12-03. Every page load fetches data with a build id, so deploys never leave stale data in browsers.
 
 **Next**
 1. Pick a name and domain, then attach it with the stack's DomainName and CertificateArn parameters.
-2. Pull the historical Scorecard archive for trends and a yearly release report (rest of Phase 5).
-3. Start the counselor plan from the revenue section once traffic arrives.
+2. Set `PUBLIC_CONTACT_EMAIL` at build time so pricing and audience pages show "Request early access", and confirm the plan prices on `/pricing/`.
+3. Accounts, workspaces and billing (product phases 4 to 6) are on hold until the owner lifts the revenue hold.
+4. Pull the historical Scorecard archive for trends and a yearly release report (rest of Phase 5).
 
 **Changed from the plan**
 - Charts are hand-built SVG and positioned HTML instead of Observable Plot. They render on the server with no chart library in the browser, and the rank strip is a small Preact island that shares one JSON file per major.

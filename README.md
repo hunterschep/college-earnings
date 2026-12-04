@@ -7,7 +7,8 @@ What every major at every college pays, ranked. Earnings, debt and cost for abou
 ```
 pipeline/   Python + DuckDB: Scorecard zips -> data/build/*.json (with validation)
 data/build/ Pipeline output the site reads (tracked in git)
-site/       Astro static site: ~49,700 prebuilt pages plus small Preact islands
+data/logos/ College website icons, 64px PNGs (tracked in git)
+site/       Astro static site: ~55,000 prebuilt pages plus small Preact islands
 infra/      CloudFormation for a private S3 bucket behind CloudFront
 scripts/    deploy.sh
 PLAN.md     Product and technical plan
@@ -29,6 +30,7 @@ Rebuild the data from a Scorecard release (zips go in `data/raw/`, listed in `pi
 ```sh
 cd pipeline
 uv run ce-pipeline     # writes data/build/ and prints the validation report
+uv run ce-logos        # fetches icons for new colleges into data/logos/
 ```
 
 ## Tests
@@ -45,7 +47,7 @@ cd site && npm run build:sample && npm run e2e   # Playwright against the built 
 
 1. Download the Most Recent Cohorts Field of Study and Institution zips from https://collegescorecard.ed.gov/data/ into `data/raw/`.
 2. Add an entry with their file names, sha256 and release dates to `pipeline/releases.toml`.
-3. Run `uv run ce-pipeline`. It refuses to write output if a validation check fails.
+3. Run `uv run ce-pipeline`. It refuses to write output if a validation check fails. Then `uv run ce-logos` for any new colleges.
 4. Review the change in `data/build/`, run the tests, and commit.
 
 ## Deploy
