@@ -1,0 +1,110 @@
+---
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Section from '../../components/Section.astro';
+import Layout from '../../layouts/Layout.astro';
+import { comparePairs, field, programPath, schoolPath, schoolPrograms } from '../../lib/data';
+import { money, ordinal, share } from '../../lib/format';
+import type { School } from '../../lib/types';
+
+export function getStaticPaths() {
+  return comparePairs.map(([a, b]) => ({ params: { pair: `${a.slug}-vs-${b.slug}` }, props: { a, b } }));
+}
+
+const { a, b } = Astro.props as { a: School; b: School };
+const bachelors = (s: School) => new Map(schoolPrograms(s).filter((p) => field(p.c).cred === 3 && p.e[2] != null).map((p) => [p.c, p]));
+const pa = bachelors(a);
+const pb = bachelors(b);
+const shared = [...pa.keys()]
+  .filter((c) => pb.has(c))
+  .map((c) => ({ f: field(c), x: pa.get(c)!, y: pb.get(c)! }))
+  .sort((m, n) => Math.max(n.x.e[2]!, n.y.e[2]!) - Math.max(m.x.e[2]!, m.y.e[2]!));
+const aWins = shared.filter((r) => r.x.e[2]! > r.y.e[2]!).length;
+const bWins = shared.filter((r) => r.y.e[2]! > r.x.e[2]!).length;
+const title = `${a.display} vs ${b.display}`;
+const lead =
+  shared.length === 0
+    ? `${a.display} and ${b.display} share no majors with reported earnings.`
+    : aWins === bWins
+      ? `Across ${shared.length} shared majors, each pays more in ${aWins}.`
+      : `${aWins > bWins ? a.display : b.display} graduates earn more in ${Math.max(aWins, bWins)} of ${shared.length} shared majors.`;
+const rows = [
+  { label: 'Median earnings, 5 years out', v: (s: School) => money(s.earn[2]) },
+  { label: 'Average net price per year', v: (s: School) => money(s.netPrice) },
+  { label: 'Median debt', v: (s: School) => money(s.debt) },
+  { label: 'Admission rate', v: (s: School) => share(s.admit) },
+  { label: 'Graduation rate', v: (s: School) => share(s.completion) },
+  { label: 'Majors average', v: (s: School) => (s.mixPct != null ? `${ordinal(s.mixPct)} percentile` : 'Not ranked') },
+];
+---
+
+<Layout title={`${title}: earnings by major`} description={`${title} compared major by major: graduate earnings, cost, debt and admission. ${lead}`}>
+  <div class="mx-auto max-w-5xl px-4 pt-8">
+    <Breadcrumbs items={[{ label: 'Compare', href: '/compare/' }, { label: title }]} />
+    <h1 class="mt-6 text-4xl sm:text-5xl">
+      <a class="hover:underline" href={schoolPath(a)}>{a.display}</a>
+      <span class="text-ink-2 font-normal"> vs </span>
+      <a class="hover:underline" href={schoolPath(b)}>{b.display}</a>
+    </h1>
+    <p class="mt-4 text-lg text-ink-2 max-w-2xl">{lead}</p>
+    <a class="mt-6 btn" href={`/compare/?s=${a.id},${b.id}`}>Open in the comparison tool</a>
+
+    <div class="mt-12 space-y-14">
+      <Section title="At a glance">
+        <div class="panel overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-left text-ink-2 border-b border-line">
+              <tr>
+                <th scope="col" class="py-2.5 px-4"><span class="sr-only">Measure</span></th>
+                <th scope="col" class="py-2.5 px-4 font-semibold">{a.display}</th>
+                <th scope="col" class="py-2.5 px-4 font-semibold">{b.display}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                rows.map((r) => (
+                  <tr class="border-b border-line last:border-0">
+                    <th scope="row" class="py-2.5 px-4 text-left font-normal text-ink-2">{r.label}</th>
+                    <td class="py-2.5 px-4 font-semibold">{r.v(a)}</td>
+                    <td class="py-2.5 px-4 font-semibold">{r.v(b)}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      {
+        shared.length > 0 && (
+          <Section title="Major by major" lede="Median earnings five years after graduating. The higher figure in each row is marked.">
+            <div class="panel overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-ink-2 border-b border-line">
+                  <tr>
+                    <th scope="col" class="py-2.5 px-4 font-semibold">Major</th>
+                    <th scope="col" class="py-2.5 px-4 font-semibold text-right">{a.display}</th>
+                    <th scope="col" class="py-2.5 px-4 font-semibold text-right">{b.display}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shared.map(({ f, x, y }) => (
+                    <tr class="border-b border-line last:border-0">
+                      <td class="py-2.5 px-4">{f.name}</td>
+                      {[x, y].map((p) => (
+                        <td class="py-2.5 px-4 text-right tnum">
+                          <a class:list={['link font-semibold', p.e[2] === Math.max(x.e[2]!, y.e[2]!) && 'hl']} href={programPath(p)}>
+                            {money(p.e[2])}
+                          </a>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+        )
+      }
+    </div>
+  </div>
+</Layout>

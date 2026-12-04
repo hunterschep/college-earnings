@@ -114,3 +114,12 @@ test('graduate programs have their own pages and degree tabs', async ({ page }) 
   await page.getByRole('button', { name: "Master's" }).click();
   await expect(page.getByRole('table').getByRole('button', { name: /Program/ })).toBeVisible();
 });
+
+test('head-to-head page and embed render', async ({ page }) => {
+  await page.goto('/compare/boston-college-164924-vs-university-of-notre-dame-152080/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Boston College vs University of Notre Dame');
+  await expect(page.getByText(/shared majors/).first()).toBeVisible();
+  await page.goto('/embed/?p=164924:1107');
+  await expect(page.getByText('$170,866')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Source:/ })).toHaveAttribute('href', /computer-science-11-07/);
+});

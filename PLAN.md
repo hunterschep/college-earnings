@@ -2,7 +2,7 @@
 
 The goal is levels.fyi, but for college outcomes. Pick a school, a major, or both, and see what graduates earn and how that compares with every other program in the country. Rank, compare and explore it, with charts that look great.
 
-This plan covers the product, the data, the architecture and the build order. Phases 0 to 4 are built (see Status below); deploy needs a domain and an OK on the AWS account.
+This plan covers the product, the data, the architecture and the build order. Phases 0 to 5 are built (see Status below); deploy needs a domain and an OK on the AWS account.
 
 ## Status (2026-12-03)
 
@@ -11,13 +11,15 @@ This plan covers the product, the data, the architecture and the build order. Ph
 - Site: home with search and a live major chart, school, major, program, leaderboard, college ranking, state, compare grid, explore (scatter and table), methodology, 404, share images, sitemap, robots, JSON-LD.
 - Lighthouse on the built site: performance 98 to 99 and accessibility, best practices and SEO 100 on the home, program, school, major, ranking, compare and explore pages.
 - Graduate degrees: master's, doctoral and professional programs (law, medicine, MBA-type) with their own pages, rankings, degree tabs on school pages and degree filters in compare and explore (Phase 4).
+- Growth: head-to-head pages for each college and its closest matches (e.g. Boston College vs Notre Dame), and an embeddable program chart with copyable iframe code; CloudFront lets only /embed/ be framed (Phase 5).
 - Personal cost: a family income picker on school and program pages, remembered in the browser and used by the compare grid (Phase 3).
-- Quality: type checks, unit tests, 21 Playwright tests on desktop and mobile, CI workflow. The full build makes 49,712 pages plus share images in about 2.5 minutes.
+- Quality: type checks, unit tests, 23 Playwright tests on desktop and mobile, CI workflow. The full build makes 49,712 pages plus share images in about 2.5 minutes.
 - Infra: CloudFormation for S3 + CloudFront and a deploy script. Not deployed yet.
 
 **Next**
 1. Pick a name and domain, then deploy (Phase 1 exit).
-2. Embeds and pre-rendered popular comparisons (Phase 5).
+2. Pull the historical Scorecard archive for trends and a yearly release report (rest of Phase 5).
+3. Start the counselor plan from the revenue section once traffic arrives.
 
 **Changed from the plan**
 - Charts are hand-built SVG and positioned HTML instead of Observable Plot. They render on the server with no chart library in the browser, and the rank strip is a small Preact island that shares one JSON file per major.

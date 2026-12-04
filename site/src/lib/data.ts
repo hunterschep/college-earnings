@@ -108,3 +108,23 @@ export function ranked(fieldId: string, year: Year = DEFAULT_YEAR): Program[] {
     .filter((p) => p.e[i] != null)
     .sort((a, b) => (b.e[i] as number) - (a.e[i] as number));
 }
+
+/** Head-to-head pages: each college against its closest matches, one page per pair. */
+const pairs = new Map<string, [School, School]>();
+{
+  const included = new Set(pageSchools.map((s) => s.id));
+  for (const s of pageSchools) {
+    for (const id of s.similar.slice(0, 3)) {
+      if (!included.has(id)) continue;
+      const [a, b] = [s, school(id)].sort((x, y) => x.name.localeCompare(y.name));
+      pairs.set(`${a.id}-${b.id}`, [a, b]);
+    }
+  }
+}
+export const comparePairs = [...pairs.values()];
+
+/** URL of the head-to-head page for two colleges, or null when none is built. */
+export function pairPath(a: School, b: School): string | null {
+  const [x, y] = [a, b].sort((p, q) => p.name.localeCompare(q.name));
+  return pairs.has(`${x.id}-${y.id}`) ? `/compare/${x.slug}-vs-${y.slug}/` : null;
+}

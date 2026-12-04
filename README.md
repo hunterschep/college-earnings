@@ -39,7 +39,7 @@ cd site && npm run check && npm test
 cd site && npm run build:sample && npm run e2e   # Playwright against the built site
 ```
 
-`npm run build:sample` builds a few hundred representative pages in seconds. `npm run build` builds everything, share images included (about 2.5 minutes).
+`npm run build:sample` builds a representative subset in under a minute. `npm run build` builds everything, share images included (about 2.5 minutes).
 
 ## New Scorecard release
 

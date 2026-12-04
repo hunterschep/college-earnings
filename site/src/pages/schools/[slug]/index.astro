@@ -6,7 +6,7 @@ import Rails from '../../../components/charts/Rails.astro';
 import IncomePicker from '../../../components/islands/IncomePicker';
 import MajorsTable, { type MajorRow } from '../../../components/islands/MajorsTable';
 import Layout from '../../../layouts/Layout.astro';
-import { YEARS, field, pageSchools, programPath, school, schoolById, schoolPath, schoolPrograms, statePath } from '../../../lib/data';
+import { YEARS, field, pageSchools, pairPath, programPath, school, schoolById, schoolPath, schoolPrograms, statePath } from '../../../lib/data';
 import { INCOME_BRACKETS, control, money, number, ordinal, rank, share, topShare, yearsOut } from '../../../lib/format';
 import type { School } from '../../../lib/types';
 
@@ -191,7 +191,11 @@ const jsonLd = {
                   </div>
                   <div class="text-right shrink-0">
                     <div class="font-semibold tnum">{money(o.earn[2], true)}</div>
-                    <div class="text-xs text-ink-2">5 years out</div>
+                    {pairPath(s, o) ? (
+                      <a class="text-xs link text-ink-2" href={pairPath(s, o)}>Compare</a>
+                    ) : (
+                      <div class="text-xs text-ink-2">5 years out</div>
+                    )}
                   </div>
                 </li>
               ))}
