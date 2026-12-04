@@ -9,20 +9,20 @@ pipeline/   Python + DuckDB: Scorecard zips -> data/build/*.json (with validatio
 data/build/ Pipeline output the site reads (tracked in git)
 data/logos/ College website icons, 64px PNGs (tracked in git)
 site/       Astro static site: ~55,000 prebuilt pages plus small Preact islands
-infra/      CloudFormation for a private S3 bucket behind CloudFront
-scripts/    deploy.sh
+infra/      CloudFormation: private, versioned S3 bucket behind CloudFront with security headers
+scripts/    deploy.sh (build and publish) and s3_sync.py (upload only changed files)
 PLAN.md     Product plan: status, strategy, data caveats, decisions
 AGENTS.md   How the code is organized and how to work in it
 ```
 
 ## Run it locally
 
-Requires Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node 22.
+Requires Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node 22.23.4 or later (`site/.nvmrc`).
 
 ```sh
 # site, using the committed data
 cd site
-npm install
+npm ci
 npm run dev            # http://localhost:4321
 ```
 
@@ -37,10 +37,13 @@ uv run ce-logos        # fetches icons for new colleges into data/logos/
 ## Tests
 
 ```sh
-cd pipeline && uv run pytest
-cd site && npm run check && npm test
-cd site && npm run build:sample && npm run e2e   # Playwright against the built site
+cd pipeline && uv run ruff check .. && uv run ruff format --check ..   # all Python
+cd pipeline && uv run pytest tests ../scripts
+cd site && npm run check && npm run knip && npm test                     # types, unused code, unit and data-contract tests
+cd site && npm run build:sample && npm run e2e                           # Playwright against the built site
 ```
+
+CI runs all of these on every pull request, plus CodeQL and a workflow audit, and `main` only accepts changes that pass.
 
 `npm run build:sample` builds a representative subset in under a minute. `npm run build` builds everything, share images included (about 6 minutes).
 
@@ -59,7 +62,7 @@ One-time: create the stack (optionally with a custom domain and a us-east-1 ACM 
 aws cloudformation deploy --region us-east-1 --stack-name college-earnings --template-file infra/site.yaml
 ```
 
-Then build and publish:
+Then build and publish. The script builds a clean checkout of `origin/main` and uploads only files whose content changed:
 
 ```sh
 STACK=college-earnings SITE_URL=https://your-domain scripts/deploy.sh
