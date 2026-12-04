@@ -35,7 +35,7 @@ export default function CollegeMap() {
   const [hover, setHover] = useState<Dot | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const height = Math.round(width * 0.6);
+  const height = Math.round(width * 0.6); // matches the container's 5:3 aspect ratio
 
   useEffect(() => {
     fetch(`/data/schools.json?v=${__BUILD_ID__}`)
@@ -110,8 +110,8 @@ export default function CollegeMap() {
   };
 
   return (
-    <div ref={box} class="relative w-full" style={{ height: `${height || 360}px` }}>
-      {dots.length === 0 && <div class="absolute inset-0 animate-pulse rounded-lg bg-sunken" aria-label="Loading map" />}
+    <div ref={box} class="relative aspect-[5/3] w-full">
+      {dots.length === 0 && <div class="absolute inset-0 animate-pulse rounded-lg bg-sunken" role="status" aria-label="Loading map" />}
       <canvas
         ref={canvas}
         class="absolute inset-0 cursor-pointer"

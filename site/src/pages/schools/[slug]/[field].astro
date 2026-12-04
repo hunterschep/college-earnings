@@ -143,11 +143,13 @@ const sections = [
   </PageHeader>
 
   <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
-    <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
       <div class="card grid items-center gap-6 p-6 sm:col-span-2 sm:grid-cols-[1fr_auto] lg:col-span-1 lg:row-span-2">
         <div>
-          <dt class="text-sm text-ink-2">Median earnings {yearsOut(hy, true)}</dt>
-          <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(value)}</dd>
+          <dl>
+            <dt class="text-sm text-ink-2">Median earnings {yearsOut(hy, true)}</dt>
+            <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(value)}</dd>
+          </dl>
           {note ? <p class="mt-3 max-w-sm text-xs leading-relaxed text-ink-3">{note}</p> : nat != null && <p class="mt-3 text-sm text-ink-2">Typical {f.name} graduate nationally: <span class="font-medium text-ink tnum">{money(nat)}</span></p>}
         </div>
         {pct != null && <Gauge value={pct} label={`among ${number(n)} programs`} />}
@@ -156,7 +158,7 @@ const sections = [
       <Stat label="7 years out" value={money(p.e[3])} sub={p.r[3] != null ? rank(p.r[3], f.years[3].n) : undefined} />
       <Stat label="Median debt" value={money(p.debt)} tone="debt" />
       <Stat label="Debt to first-year pay" value={ratio(debtToEarnings)} sub="Lower is better" />
-    </dl>
+    </div>
   </div>
 
   <SectionNav items={sections} />
@@ -202,10 +204,10 @@ const sections = [
       >
         {
           grad ? (
-            <dl class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-3 sm:grid-cols-2">
               <Stat label="Median federal debt, this program" value={money(p.debt)} tone="debt" />
               <Stat label="Debt to first-year pay" value={ratio(debtToEarnings)} />
-            </dl>
+            </div>
           ) : (
             <div class="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
               <IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={p.debt} firstYearPay={p.e[0]} />

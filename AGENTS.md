@@ -63,7 +63,7 @@ Node 22 (`site/.nvmrc`), Python 3.12 with uv. Astro is pinned to 7.4.1 because l
 ## Deploy
 
 - **Stack:** `college-earnings` in us-east-1, AWS account 168217059920 (`personal` profile, which defaults to us-west-1, so pass the region). Bucket `college-earnings-sitebucket-q9fr4voom2yb`, distribution `E4QAKGNZCBFXW`.
-- **Deploying:** `STACK=college-earnings SITE_URL=https://d1o04v0rucpp07.cloudfront.net scripts/deploy.sh`. `SITE_URL` sets canonical links, the sitemap and embed code. Uploading about 61,000 files takes about 3 minutes. Confirm the account with the owner before any AWS change.
+- **Deploying:** `STACK=college-earnings SITE_URL=https://d1o04v0rucpp07.cloudfront.net scripts/deploy.sh`. `SITE_URL` sets canonical links, the sitemap and embed code. Export `PUBLIC_CONTACT_EMAIL` too, or the early-access buttons stay hidden. Uploading about 61,000 files takes about 3 minutes. Confirm the account with the owner before any AWS change.
 - **Not done yet:** no custom domain is attached, and the distribution is on pay-as-you-go pricing rather than the CloudFront Free flat-rate plan. Both are the owner's decision.
 
 ## Open work

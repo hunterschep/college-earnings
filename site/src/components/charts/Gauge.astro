@@ -15,7 +15,7 @@ const kx = 64 + r * Math.cos(angle);
 const ky = 64 - r * Math.sin(angle);
 ---
 
-<figure class="shrink-0 text-center" style={`width:${size}px`} role="img" aria-label={`${label}: ${value}th percentile`}>
+<div class="shrink-0 text-center" style={`width:${size}px`} role="img" aria-label={`${value}th percentile ${label}`}>
   <div class="relative">
   <svg viewBox="0 0 128 74" width={size} height={size * 0.578}>
     <defs>
@@ -30,5 +30,5 @@ const ky = 64 - r * Math.sin(angle);
   </svg>
   <span class="absolute inset-x-0 bottom-0 block text-[1.65rem] font-semibold leading-none tracking-tight tnum">{value}<span class="align-top text-sm">th</span></span>
   </div>
-  <figcaption class="mt-2 text-[0.6875rem] leading-tight text-ink-3">Percentile {label}</figcaption>
-</figure>
+  <p class="mt-2 text-[0.6875rem] leading-tight text-ink-3" aria-hidden="true">Percentile {label}</p>
+</div>

@@ -107,11 +107,13 @@ const sections = [
         </p>
       )
     }
-    <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
       <div class="card grid items-center gap-6 p-6 sm:col-span-2 sm:grid-cols-[1fr_auto] lg:col-span-1 lg:row-span-2">
         <div>
-          <dt class="text-sm text-ink-2">Median earnings {yearsOut(headlineYear, true)}, all majors</dt>
-          <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(headline)}</dd>
+          <dl>
+            <dt class="text-sm text-ink-2">Median earnings {yearsOut(headlineYear, true)}, all majors</dt>
+            <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(headline)}</dd>
+          </dl>
           {s.rank5 != null && <p class="mt-3 text-sm text-ink-2">{rank(s.rank5, s.rank5Of)} among colleges with reported earnings</p>}
         </div>
         {
@@ -126,7 +128,7 @@ const sections = [
       <Stat label="Average SAT" value={s.sat != null ? number(s.sat) : 'Not reported'} />
       <Stat label="Average net price" value={money(s.netPrice)} tone="debt" sub="Per year, after grants" />
       <Stat label="Graduation rate" value={share(s.completion)} />
-    </dl>
+    </div>
   </div>
 
   <SectionNav items={sections} />
@@ -188,12 +190,12 @@ const sections = [
 
     <Section id="students" title="Who goes here" lede="Undergraduate students.">
       <div class="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-        <dl class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3">
           <Stat label="Receive Pell Grants" value={share(s.pellShare)} />
           <Stat label="First generation" value={share(s.firstGen)} />
           <Stat label="Median family income" value={money(s.famIncome)} />
           <Stat label="Return for second year" value={share(s.retention)} />
-        </dl>
+        </div>
         {
           race.length > 0 && (
             <div class="card p-5 sm:p-6">

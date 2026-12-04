@@ -25,7 +25,7 @@ export default function EmbedCard({ siteName }: { siteName: string }) {
     );
   }, []);
 
-  if (!state) return <div class="m-5 h-48 animate-pulse rounded-lg bg-sunken" aria-label="Loading" />;
+  if (!state) return <div class="m-5 h-48 animate-pulse rounded-lg bg-sunken" role="status" aria-label="Loading" />;
   if ('error' in state) return <p class="p-6 text-sm text-ink-2">{state.error}</p>;
   const { row, fieldId, n, field } = state;
   return (
