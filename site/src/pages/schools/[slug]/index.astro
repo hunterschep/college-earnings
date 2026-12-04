@@ -3,6 +3,7 @@ import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Section from '../../../components/Section.astro';
 import Bars from '../../../components/charts/Bars.astro';
 import Rails from '../../../components/charts/Rails.astro';
+import IncomePicker from '../../../components/islands/IncomePicker';
 import MajorsTable, { type MajorRow } from '../../../components/islands/MajorsTable';
 import Layout from '../../../layouts/Layout.astro';
 import { YEARS, field, pageSchools, programPath, school, schoolById, schoolPath, schoolPrograms, statePath } from '../../../lib/data';
@@ -151,6 +152,7 @@ const jsonLd = {
 
       <div class="grid gap-14 lg:grid-cols-2">
         <Section title="What it costs" lede="Average yearly net price after grants, by family income, for students with federal aid.">
+          <div class="mb-6"><IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={s.debt} firstYearPay={s.earn[0]} /></div>
           {
             s.netByIncome.some((v) => v != null) ? (
               <Bars tone="debt" ariaLabel="Net price by family income" bars={INCOME_BRACKETS.map((label, i) => ({ label, value: s.netByIncome[i] }))} />

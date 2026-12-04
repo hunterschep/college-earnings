@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { INCOME_BRACKETS, money, ordinal, share, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
+import { savedIncome } from './IncomePicker';
 import { useSearch } from './Search';
 
 const YEARS = [1, 4, 5, 7];
@@ -60,7 +61,10 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const [query, setQuery] = useState('');
   const { results } = useSearch(query, ['school']);
 
-  useEffect(() => setIds(idsFromUrl()), []);
+  useEffect(() => {
+    setIds(idsFromUrl());
+    setIncome(savedIncome());
+  }, []);
 
   useEffect(() => {
     history.replaceState(null, '', ids.length ? `?s=${ids.join(',')}` : window.location.pathname);

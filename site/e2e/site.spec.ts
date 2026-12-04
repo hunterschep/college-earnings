@@ -91,3 +91,15 @@ test('theme toggle switches to dark and remembers it', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('family income choice carries from a program page to compare', async ({ page }) => {
+  await page.goto(PROGRAM);
+  const picker = page.getByLabel('Your family income');
+  await picker.scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="IncomePicker"]:not([ssr])').waitFor({ state: 'attached' });
+  await picker.selectOption('2');
+  await expect(page.getByText('Your net price per year')).toBeVisible();
+  await page.goto('/compare/?s=164924');
+  await expect(page.getByLabel('Family income for net price')).toHaveValue('2');
+  await expect(page.getByText('Net price, income $48-75K')).toBeVisible();
+});

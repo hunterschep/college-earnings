@@ -4,6 +4,7 @@ import Section from '../../../components/Section.astro';
 import Bars from '../../../components/charts/Bars.astro';
 import Rails, { type RailRow } from '../../../components/charts/Rails.astro';
 import FieldStrip from '../../../components/islands/FieldStrip';
+import IncomePicker from '../../../components/islands/IncomePicker';
 import Layout from '../../../layouts/Layout.astro';
 import { YEARS, field, fieldPath, pagePrograms, programPath, rankingPath, school, schoolPath, yearIndex } from '../../../lib/data';
 import { INCOME_BRACKETS, control, money, number, percentile, premium, rank, ratio, topShare, yearsOut } from '../../../lib/format';
@@ -45,7 +46,6 @@ const rails: RailRow[] = YEARS.map((y, i) => {
 const others = topMajors(s, hy).filter((o) => o.c !== p.c).slice(0, 8);
 const peers = similarPrograms(s, p.c).map((o) => ({ program: o, school: school(o.s) }));
 const debtToEarnings = p.debt != null && p.e[0] != null ? p.debt / p.e[0] : null;
-const fourYearCost = s.netPrice != null ? s.netPrice * 4 : null;
 const compareIds = [s.id, ...peers.slice(0, 3).map((x) => x.school.id)].join(',');
 
 const title = `${f.name} at ${s.display}`;
@@ -162,20 +162,7 @@ const jsonLd = {
         </Section>
 
         <Section title="Cost and debt" lede={`What students paid at ${s.display} and what this program's graduates borrowed.`}>
-          <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-3">
-            <div>
-              <dt class="text-sm text-ink-2">Average net price per year</dt>
-              <dd class="text-2xl font-semibold">{money(s.netPrice)}</dd>
-            </div>
-            <div>
-              <dt class="text-sm text-ink-2">Four years at net price</dt>
-              <dd class="text-2xl font-semibold">{money(fourYearCost)}</dd>
-            </div>
-            <div>
-              <dt class="text-sm text-ink-2">Median federal debt, this major</dt>
-              <dd class="text-2xl font-semibold">{money(p.debt)}</dd>
-            </div>
-          </dl>
+          <IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={p.debt} firstYearPay={p.e[0]} />
           {
             s.netByIncome.some((v) => v != null) && (
               <div class="mt-8">

@@ -2,21 +2,21 @@
 
 The goal is levels.fyi, but for college outcomes. Pick a school, a major, or both, and see what graduates earn and how that compares with every other program in the country. Rank, compare and explore it, with charts that look great.
 
-This plan covers the product, the data, the architecture and the build order. Phases 0 to 2 are built (see Status below); deploy needs a domain and an OK on the AWS account.
+This plan covers the product, the data, the architecture and the build order. Phases 0 to 3 are built (see Status below); deploy needs a domain and an OK on the AWS account.
 
 ## Status (2026-12-03)
 
 **Built**
 - Pipeline: ingest with checksums, cleaning, branch campus collapse, peer ranks, field distributions, school and mix-adjusted ranks, similar schools, validation, tests. Builds in about 3 seconds.
 - Site: home with search and a live major chart, school, major, program, leaderboard, college ranking, state, compare grid, explore (scatter and table), methodology, 404, share images, sitemap, robots, JSON-LD.
-- Quality: type checks, unit tests, 17 Playwright tests on desktop and mobile, CI workflow. The full build makes 33,603 pages in about 20 seconds.
+- Personal cost: a family income picker on school and program pages, remembered in the browser and used by the compare grid (Phase 3).
+- Quality: type checks, unit tests, 19 Playwright tests on desktop and mobile, CI workflow. The full build makes 33,602 pages and 2,700 share images in about 2.5 minutes.
 - Infra: CloudFormation for S3 + CloudFront and a deploy script. Not deployed yet.
 
 **Next**
 1. Pick a name and domain, then deploy (Phase 1 exit).
-2. Personal cost view: carry the family income choice across pages (Phase 3).
-3. Grad degrees: key programs by CIP + credential through the site (Phase 4).
-4. Embeds and pre-rendered popular comparisons (Phase 5).
+2. Grad degrees: key programs by CIP + credential through the site (Phase 4).
+3. Embeds and pre-rendered popular comparisons (Phase 5).
 
 **Changed from the plan**
 - Charts are hand-built SVG and positioned HTML instead of Observable Plot. They render on the server with no chart library in the browser, and the rank strip is a small Preact island that shares one JSON file per major.
