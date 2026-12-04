@@ -16,8 +16,8 @@ const SAMPLE = process.env.CE_SAMPLE === '1';
 
 // Well-known schools plus edge cases (branch campuses, duplicate names) for sample builds.
 const SAMPLE_IDS = new Set([
-  164924, 166683, 129020, 436818, 167358, 166027, 204796, 166629, 139755, 243744, 170976, 228723, 230038,
-  131520, 140553, 150136, 217882, 110635, 190150, 199120, 190415, 152080, 221999, 236948, 126614,
+  164924, 166683, 129020, 436818, 167358, 166027, 204796, 166629, 139755, 243744, 170976, 228723, 230038, 131520, 140553, 150136, 217882, 110635,
+  190150, 199120, 190415, 152080, 221999, 236948, 126614,
 ]);
 
 function read<T>(name: string): T {
@@ -77,9 +77,7 @@ export function schoolPrograms(s: School): Program[] {
   return programsBySchool.get(s.system ?? s.id) ?? [];
 }
 
-export const pageSchools = SAMPLE
-  ? schools.filter((s, i) => SAMPLE_IDS.has(s.id) || i % 40 === 0)
-  : schools;
+export const pageSchools = SAMPLE ? schools.filter((s, i) => SAMPLE_IDS.has(s.id) || i % 40 === 0) : schools;
 const pageSchoolIds = new Set(pageSchools.map((s) => s.id));
 export const pagePrograms = programs.filter((p) => pageSchoolIds.has(p.s));
 
@@ -89,15 +87,19 @@ export const programPath = (p: Program) => `/schools/${school(p.s).slug}/${field
  * the rest share their college's image. Images for all 45,000 would add half an hour of build. */
 export const ogPrograms = pagePrograms.filter((p) => p.e[2] != null && (p.grads ?? 0) >= 150);
 const ogProgramKeys = new Set(ogPrograms.map((p) => `${p.s}-${p.c}`));
-export const programOgPath = (p: Program) =>
-  ogProgramKeys.has(`${p.s}-${p.c}`) ? `/og/programs/${p.s}-${p.c}.png` : `/og/schools/${p.s}.png`;
+export const programOgPath = (p: Program) => (ogProgramKeys.has(`${p.s}-${p.c}`) ? `/og/programs/${p.s}-${p.c}.png` : `/og/schools/${p.s}.png`);
 export const schoolPath = (s: School) => `/schools/${s.slug}/`;
 export const fieldPath = (f: Field) => `/majors/${f.slug}/`;
 export const rankingPath = (f: Field) => `/rankings/${f.slug}/`;
 export const statePath = (code: string) => `/states/${code.toLowerCase()}/`;
 
 /** Bachelor's field families with their fields, largest first. */
-export const families = [...groupBy(fields.filter((f) => f.cred === 3), (f) => f.family)]
+export const families = [
+  ...groupBy(
+    fields.filter((f) => f.cred === 3),
+    (f) => f.family,
+  ),
+]
   .map(([family, list]) => ({
     family,
     short: list[0].familyShort,
@@ -122,9 +124,7 @@ export const states = [...groupBy(schools, (s) => s.state)]
 /** Programs in a field with earnings at the given year, highest first. */
 export function ranked(fieldId: string, year: Year = DEFAULT_YEAR): Program[] {
   const i = yearIndex(year);
-  return (programsByField.get(fieldId) ?? [])
-    .filter((p) => p.e[i] != null)
-    .sort((a, b) => (b.e[i] as number) - (a.e[i] as number));
+  return (programsByField.get(fieldId) ?? []).filter((p) => p.e[i] != null).sort((a, b) => (b.e[i] as number) - (a.e[i] as number));
 }
 
 /** Head-to-head pages: each college against its closest matches, one page per pair. */

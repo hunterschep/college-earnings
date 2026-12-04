@@ -9,9 +9,7 @@ export const GET: APIRoute = () => {
   const body = {
     schools: schools.map((s) => [s.display, s.state, s.control, schoolPath(s), s.netPrice]),
     fields: fields.map((f) => [f.name, f.slug, f.family, f.cred]),
-    rows: programs
-      .filter((p) => fieldIndex.has(p.c))
-      .map((p) => [schoolIndex.get(p.s), fieldIndex.get(p.c), ...p.e, p.p[2], p.debt, p.n[2]]),
+    rows: programs.filter((p) => fieldIndex.has(p.c)).map((p) => [schoolIndex.get(p.s), fieldIndex.get(p.c), ...p.e, p.p[2], p.debt, p.n[2]]),
   };
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
 };

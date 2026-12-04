@@ -23,7 +23,8 @@ cd pipeline && uv run ce-logos        # fetch missing college icons into data/lo
 cd pipeline && uv run pytest tests ../scripts
 cd pipeline && uv run ruff check .. && uv run ruff format --check ..   # all Python: pipeline and scripts/
 cd site && npm run dev                # http://localhost:4321
-cd site && npm run check && npm run knip && npm test  # types, unused code and deps, unit tests
+cd site && npm run check && npm run knip && npm run format:check && npm test  # types, unused code, formatting, unit and data-contract tests
+cd site && npm run format             # Prettier for .ts, .tsx and .css (.astro files are formatted by hand)
 cd site && npm run build:sample       # representative subset, under a minute
 cd site && npm run build              # full build, about 6 minutes
 cd site && npm run e2e                # Playwright against the built site (run a build first)

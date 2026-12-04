@@ -83,11 +83,7 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
       rows
         .filter(
           (r) =>
-            r.e[yi] != null &&
-            (!f.state || r.st === f.state) &&
-            (!f.ctl || r.ctl === f.ctl) &&
-            sizeTest(r.size) &&
-            (r.n[yi] ?? 0) >= f.minCohort,
+            r.e[yi] != null && (!f.state || r.st === f.state) && (!f.ctl || r.ctl === f.ctl) && sizeTest(r.size) && (r.n[yi] ?? 0) >= f.minCohort,
         )
         .sort((a, b) => (b.e[yi] as number) - (a.e[yi] as number)),
     [rows, f, yi],
@@ -99,7 +95,12 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
   return (
     <div class="card overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-        <Seg label="Years after graduating" value={f.year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={(y) => set({ year: y })} />
+        <Seg
+          label="Years after graduating"
+          value={f.year}
+          options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))}
+          onChange={(y) => set({ year: y })}
+        />
         <StateSelect value={f.state} states={states} onChange={(v) => set({ state: v })} />
         <ControlSelect value={f.ctl} onChange={(v) => set({ ctl: v })} />
         <SelectField label="School size" value={f.size} onChange={(v) => set({ size: v })}>
@@ -135,12 +136,22 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
           <table class="dt">
             <thead>
               <tr>
-                <th scope="col" class="w-16">Rank</th>
+                <th scope="col" class="w-16">
+                  Rank
+                </th>
                 <th scope="col">College</th>
-                <th scope="col" data-num>Median earnings</th>
-                <th scope="col" data-num class="hidden sm:table-cell">Percentile</th>
-                <th scope="col" data-num class="hidden md:table-cell">Median debt</th>
-                <th scope="col" data-num class="hidden md:table-cell">Graduates</th>
+                <th scope="col" data-num>
+                  Median earnings
+                </th>
+                <th scope="col" data-num class="hidden sm:table-cell">
+                  Percentile
+                </th>
+                <th scope="col" data-num class="hidden md:table-cell">
+                  Median debt
+                </th>
+                <th scope="col" data-num class="hidden md:table-cell">
+                  Graduates
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -158,11 +169,7 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
                       {money(r.e[yi])}
                     </td>
                     <td data-num class="hidden sm:table-cell">
-                      {r.p[yi] != null ? (
-                        <Percentile value={r.p[yi] as number} />
-                      ) : (
-                        <span class="text-xs text-ink-3 tnum">#{r.r[yi]}</span>
-                      )}
+                      {r.p[yi] != null ? <Percentile value={r.p[yi] as number} /> : <span class="text-xs text-ink-3 tnum">#{r.r[yi]}</span>}
                     </td>
                     <td data-num class="hidden tnum text-ink-2 md:table-cell">
                       {r.debt != null ? money(r.debt) : '-'}

@@ -21,25 +21,93 @@ const maybeStr = ['string', 'null'] as Kind[];
 const arr = ['array'] as Kind[];
 
 const SCHOOL: Shape = {
-  id: num, slug: str, name: str, display: str, aliases: arr, city: str, state: str, stateName: str, url: maybeStr,
-  lat: maybeNum, lon: maybeNum, control: maybeStr, carnegie: str, peerGroup: str, locale: maybeStr, hbcu: ['boolean'],
-  admit: maybeNum, sat: maybeNum, size: maybeNum, cost: maybeNum, tuitionIn: maybeNum, tuitionOut: maybeNum,
-  netPrice: maybeNum, netByIncome: arr, debt: maybeNum, completion: maybeNum, retention: maybeNum, pellShare: maybeNum,
-  firstGen: maybeNum, famIncome: maybeNum, women: maybeNum, race: ['object'], earn: arr, entry: arr, aboveHs: arr,
-  pellE5: arr, rank5: maybeNum, rank5Of: maybeNum, pct5: maybeNum, mixPct: maybeNum, mixCoverage: maybeNum,
-  mixRank: maybeNum, mixRankOf: maybeNum, programCount: num, system: maybeNum, similar: arr,
+  id: num,
+  slug: str,
+  name: str,
+  display: str,
+  aliases: arr,
+  city: str,
+  state: str,
+  stateName: str,
+  url: maybeStr,
+  lat: maybeNum,
+  lon: maybeNum,
+  control: maybeStr,
+  carnegie: str,
+  peerGroup: str,
+  locale: maybeStr,
+  hbcu: ['boolean'],
+  admit: maybeNum,
+  sat: maybeNum,
+  size: maybeNum,
+  cost: maybeNum,
+  tuitionIn: maybeNum,
+  tuitionOut: maybeNum,
+  netPrice: maybeNum,
+  netByIncome: arr,
+  debt: maybeNum,
+  completion: maybeNum,
+  retention: maybeNum,
+  pellShare: maybeNum,
+  firstGen: maybeNum,
+  famIncome: maybeNum,
+  women: maybeNum,
+  race: ['object'],
+  earn: arr,
+  entry: arr,
+  aboveHs: arr,
+  pellE5: arr,
+  rank5: maybeNum,
+  rank5Of: maybeNum,
+  pct5: maybeNum,
+  mixPct: maybeNum,
+  mixCoverage: maybeNum,
+  mixRank: maybeNum,
+  mixRankOf: maybeNum,
+  programCount: num,
+  system: maybeNum,
+  similar: arr,
 };
 const PROGRAM: Shape = {
-  s: num, c: str, e: arr, n: arr, r: arr, p: arr, debt: maybeNum, grads: maybeNum, pell: arr, sex: arr,
-  inState: maybeNum, aboveHs: maybeNum, branches: arr,
+  s: num,
+  c: str,
+  e: arr,
+  n: arr,
+  r: arr,
+  p: arr,
+  debt: maybeNum,
+  grads: maybeNum,
+  pell: arr,
+  sex: arr,
+  inState: maybeNum,
+  aboveHs: maybeNum,
+  branches: arr,
 };
 const FIELD: Shape = {
-  id: str, cip: str, cred: num, degree: str, slug: str, name: str, family: str, familyShort: str, familyName: str,
-  programs: num, grads: maybeNum, years: arr, spread5: maybeNum,
+  id: str,
+  cip: str,
+  cred: num,
+  degree: str,
+  slug: str,
+  name: str,
+  family: str,
+  familyShort: str,
+  familyName: str,
+  programs: num,
+  grads: maybeNum,
+  years: arr,
+  spread5: maybeNum,
 };
 const FIELD_YEAR: Shape = { year: num, n: num, q: ['array', 'null'], nat: ['array', 'null'] };
 const META: Shape = {
-  release: str, fosReleased: str, instReleased: str, years: arr, minPeers: num, quantiles: arr, counts: ['object'], validation: arr,
+  release: str,
+  fosReleased: str,
+  instReleased: str,
+  years: arr,
+  minPeers: num,
+  quantiles: arr,
+  counts: ['object'],
+  validation: arr,
 };
 
 /** Problems with one record against a shape: missing, unexpected or wrongly typed keys. */
@@ -78,7 +146,12 @@ describe('pipeline output matches the site types', () => {
   });
   it('fields and their years', () => {
     expect(check(fields, FIELD)).toEqual([]);
-    expect(check(fields.flatMap((f) => f.years as Record<string, unknown>[]), FIELD_YEAR)).toEqual([]);
+    expect(
+      check(
+        fields.flatMap((f) => f.years as Record<string, unknown>[]),
+        FIELD_YEAR,
+      ),
+    ).toEqual([]);
   });
   it('meta', () => {
     expect(problems(read('meta') as Record<string, unknown>, META)).toEqual([]);

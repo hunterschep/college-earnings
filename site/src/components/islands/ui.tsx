@@ -28,7 +28,11 @@ export function Icon({ name, size = 16, class: className = '' }: { name: IconNam
 export function SchoolLogo({ id, name, logo, size = 'md' }: { id: number; name: string; logo: boolean; size?: MarkSize }) {
   return (
     <span class={`${MARK_BASE} ${MARK_SIZES[size]} ${logo ? MARK_LOGO : MARK_INITIALS}`} aria-hidden="true">
-      {logo ? <img src={logoUrl(id)} alt="" width={64} height={64} loading="lazy" decoding="async" class="size-[78%] object-contain" /> : initials(name)}
+      {logo ? (
+        <img src={logoUrl(id)} alt="" width={64} height={64} loading="lazy" decoding="async" class="size-[78%] object-contain" />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }
@@ -144,7 +148,21 @@ export function Percentile({ value, title }: { value: number; title?: string }) 
 }
 
 /** The college column of ranking tables: logo, linked name, state and control. */
-export function CollegeCell({ id, name, logo, url, st, ctl }: { id: number; name: string; logo: boolean; url: string; st: string; ctl: string | null }) {
+export function CollegeCell({
+  id,
+  name,
+  logo,
+  url,
+  st,
+  ctl,
+}: {
+  id: number;
+  name: string;
+  logo: boolean;
+  url: string;
+  st: string;
+  ctl: string | null;
+}) {
   return (
     <div class="flex items-center gap-3">
       <SchoolLogo id={id} name={name} logo={logo} />

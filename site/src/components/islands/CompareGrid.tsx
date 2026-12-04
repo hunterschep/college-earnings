@@ -53,7 +53,14 @@ function step(v: number, lo: number, hi: number): number {
 
 function idsFromUrl(): number[] {
   const raw = new URLSearchParams(window.location.search).get('s') ?? '';
-  return [...new Set(raw.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, MAX);
+  return [
+    ...new Set(
+      raw
+        .split(',')
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0),
+    ),
+  ].slice(0, MAX);
 }
 
 export default function CompareGrid({ families }: { families: Record<string, string> }) {
@@ -138,7 +145,10 @@ export default function CompareGrid({ families }: { families: Record<string, str
 
   const summary: { label: string; render: (s: SchoolData) => string }[] = [
     { label: `Median earnings, ${yearsOut(year)}`, render: (s) => money(s.earn[yi]) },
-    { label: income < 0 ? 'Average net price' : `Net price, income ${INCOME_BRACKETS[income]}`, render: (s) => money(income < 0 ? s.netPrice : s.netByIncome[income]) },
+    {
+      label: income < 0 ? 'Average net price' : `Net price, income ${INCOME_BRACKETS[income]}`,
+      render: (s) => money(income < 0 ? s.netPrice : s.netByIncome[income]),
+    },
     { label: 'Median debt', render: (s) => money(s.debt) },
     { label: 'Admission rate', render: (s) => share(s.admit) },
     { label: 'Graduation rate', render: (s) => share(s.completion) },
@@ -162,7 +172,11 @@ export default function CompareGrid({ families }: { families: Record<string, str
             <ul class="glass absolute z-30 mt-1.5 w-full rounded-xl p-1">
               {results.map((r) => (
                 <li>
-                  <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-sunken" onClick={() => add(Number(r.id.slice(1)))}>
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-sunken"
+                    onClick={() => add(Number(r.id.slice(1)))}
+                  >
                     <ResultIcon r={r} />
                     <span class="min-w-0">
                       <span class="block truncate text-sm font-medium">{r.name}</span>
@@ -213,8 +227,8 @@ export default function CompareGrid({ families }: { families: Record<string, str
           {leader && contested.length > 0 && (
             <div class="card flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
               <p class="text-sm">
-                <span class="font-semibold">{leader.name}</span> pays the most in {wins.get(leader.id)} of {contested.length} majors offered by more than one of
-                these colleges, {yearsOut(year, true)}.
+                <span class="font-semibold">{leader.name}</span> pays the most in {wins.get(leader.id)} of {contested.length} majors offered by more
+                than one of these colleges, {yearsOut(year, true)}.
               </p>
               <div class="ml-auto flex flex-wrap gap-3">
                 {schools.map((s) => (
@@ -230,7 +244,9 @@ export default function CompareGrid({ families }: { families: Record<string, str
           <div class="card max-h-[calc(100vh-8rem)] overflow-auto">
             <div class="min-w-fit">
               <div class="sticky top-0 z-20 grid border-b border-line bg-[var(--glass)] backdrop-blur-xl" style={{ gridTemplateColumns: cols }}>
-                <div class="sticky left-0 bg-surface/80 p-4 text-xs text-ink-3 backdrop-blur-xl">{schools.length} of {MAX} colleges</div>
+                <div class="sticky left-0 bg-surface/80 p-4 text-xs text-ink-3 backdrop-blur-xl">
+                  {schools.length} of {MAX} colleges
+                </div>
                 {ids.map((id) => {
                   const s = data.get(id);
                   return (

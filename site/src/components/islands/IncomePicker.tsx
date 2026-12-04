@@ -62,11 +62,15 @@ export default function IncomePicker({ netByIncome, netPrice, debt, firstYearPay
         </div>
         <div>
           <dt class="text-xs text-ink-3">Four years vs first-year pay</dt>
-          <dd class="mt-1 text-xl font-semibold tracking-tight tnum">{four != null && firstYearPay ? `${(four / firstYearPay).toFixed(1)}x` : 'Not reported'}</dd>
+          <dd class="mt-1 text-xl font-semibold tracking-tight tnum">
+            {four != null && firstYearPay ? `${(four / firstYearPay).toFixed(1)}x` : 'Not reported'}
+          </dd>
         </div>
       </dl>
       {debt != null && <p class="mt-4 text-sm text-ink-2">Graduates typically leave with {money(debt)} in federal loans.</p>}
-      <p class="mt-1.5 text-xs text-ink-3">Net price is the average cost after grants for students with federal aid. Your choice is saved in this browser only.</p>
+      <p class="mt-1.5 text-xs text-ink-3">
+        Net price is the average cost after grants for students with federal aid. Your choice is saved in this browser only.
+      </p>
     </div>
   );
 }

@@ -10,7 +10,9 @@
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check --minimumFailingSeverity hint",
     "test": "vitest run --dir tests",
     "e2e": "playwright test",
-    "knip": "knip"
+    "knip": "knip",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"tests/**/*.ts\" \"*.{ts,mjs}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"tests/**/*.ts\" \"*.{ts,mjs}\""
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
@@ -30,6 +32,7 @@
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
     "knip": "^6.51.1",
+    "prettier": "^3.10.2",
     "topojson-client": "^3.1.0",
     "typescript": "^6.0.3",
     "us-atlas": "^3.0.1",
@@ -47,5 +50,9 @@
       "interface": true,
       "type": true
     }
+  },
+  "prettier": {
+    "printWidth": 150,
+    "singleQuote": true
   }
 }

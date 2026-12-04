@@ -11,7 +11,10 @@ const fontFile = (weight: number) => path.resolve(process.cwd(), 'node_modules/@
 const fonts = ([400, 500, 600] as const).map((weight) => ({ name: 'Geist', weight, data: fs.readFileSync(fontFile(weight)) }));
 const mark = `data:image/svg+xml;base64,${Buffer.from(markSvg()).toString('base64')}`;
 
-type Node = { type: string; props: { style?: Record<string, unknown>; children?: Node | Node[] | string; src?: string; width?: number; height?: number } };
+type Node = {
+  type: string;
+  props: { style?: Record<string, unknown>; children?: Node | Node[] | string; src?: string; width?: number; height?: number };
+};
 const h = (type: string, style: Record<string, unknown>, children?: Node | Node[] | string): Node => ({
   type,
   props: { style: { display: 'flex', ...style }, children },
@@ -51,9 +54,19 @@ export async function renderCard(card: Card): Promise<Uint8Array<ArrayBuffer>> {
       h('div', { marginTop: 48, alignItems: 'center', gap: 28 }, [
         ...(card.logo
           ? [
-              h('div', { width: 96, height: 96, flexShrink: 0, borderRadius: 20, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }, [
-                { type: 'img', props: { src: `data:image/png;base64,${fs.readFileSync(card.logo).toString('base64')}`, width: 72, height: 72 } },
-              ]),
+              h(
+                'div',
+                {
+                  width: 96,
+                  height: 96,
+                  flexShrink: 0,
+                  borderRadius: 20,
+                  backgroundColor: '#ffffff',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                },
+                [{ type: 'img', props: { src: `data:image/png;base64,${fs.readFileSync(card.logo).toString('base64')}`, width: 72, height: 72 } }],
+              ),
             ]
           : []),
         h('div', { fontSize: title.length > 30 ? 60 : 76, fontWeight: 600, lineHeight: 1.04, letterSpacing: -2.4 }, title),
@@ -76,7 +89,11 @@ export async function renderCard(card: Card): Promise<Uint8Array<ArrayBuffer>> {
             h('div', { marginTop: 10, fontSize: 26, color: '#57534e' }, card.valueLabel ?? ''),
           ]),
           card.badge
-            ? h('div', { backgroundColor: BRAND.navy, color: BRAND.paper, borderRadius: 12, padding: '12px 22px', fontSize: 30, fontWeight: 500 }, card.badge)
+            ? h(
+                'div',
+                { backgroundColor: BRAND.navy, color: BRAND.paper, borderRadius: 12, padding: '12px 22px', fontSize: 30, fontWeight: 500 },
+                card.badge,
+              )
             : h('div', {}),
         ],
       ),
