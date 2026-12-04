@@ -10,8 +10,9 @@ export default function EmbedCard({ siteName }: { siteName: string }) {
   const [state, setState] = useState<{ row: ProgramRow; fieldId: string; n: number; field: string } | { error: string } | null>(null);
 
   useEffect(() => {
+    // Only a college id and a field id (CIP, or CIP-credential) may reach the fetch path.
     const [school, fieldId] = (new URLSearchParams(window.location.search).get('p') ?? '').split(':');
-    if (!school || !fieldId) {
+    if (!/^\d+$/.test(school ?? '') || !/^\d{4}(-\d)?$/.test(fieldId ?? '')) {
       setState({ error: 'This embed link is missing a program. Copy the embed code again from the program page.' });
       return;
     }

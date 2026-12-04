@@ -7,6 +7,7 @@ import type { ProgramRow } from '../../lib/rows';
 import { linear, niceDomain, niceTicks, swarm } from '../../lib/scale';
 import type { FieldYear } from '../../lib/types';
 import { Seg } from './ui';
+import { cached, loadJson } from '../../lib/load';
 
 const YEARS = [1, 4, 5, 7];
 
@@ -17,19 +18,8 @@ interface FieldData {
   rows: ProgramRow[];
 }
 
-const cache = new Map<string, Promise<FieldData>>();
-export function loadField(id: string): Promise<FieldData> {
-  if (!cache.has(id)) {
-    cache.set(
-      id,
-      fetch(`/data/fields/${id}.json?v=${__BUILD_ID__}`).then((r) => {
-        if (!r.ok) throw new Error(`Could not load field ${id} (${r.status})`);
-        return r.json() as Promise<FieldData>;
-      }),
-    );
-  }
-  return cache.get(id)!;
-}
+/** A field's distribution and programs; shared with the leaderboard and embed card. */
+export const loadField = cached((id: string) => loadJson<FieldData>(`/data/fields/${encodeURIComponent(id)}.json`, 'Field'));
 
 interface Props {
   fieldId: string;
@@ -100,8 +90,9 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
             width={width}
             height={height + 28}
             onClick={(e) => {
-              const url = (e.target as Element).getAttribute('data-url');
-              if (url) window.location.href = url;
+              // Dots carry their row index; the URL comes from the data, never from the DOM.
+              const i = (e.target as Element).getAttribute('data-i');
+              if (i != null) window.location.href = chart.rows[Number(i)].url;
             }}
             role="img"
             aria-label={`${chart.rows.length} ${data?.name} programs by median earnings ${yearsOut(year, true)}${
@@ -158,7 +149,7 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
                     fill="var(--earn)"
                     fill-opacity="0.42"
                     class="strip-dot"
-                    data-url={row.url}
+                    data-i={i}
                     data-tip={`${row.name}|${money(row.e[yi])}, ${rankLabel(row.r[yi], chart.rows.length)}`}
                   />
                 ),
