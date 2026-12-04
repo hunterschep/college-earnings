@@ -118,7 +118,9 @@ def main() -> None:
     if len(removed) > MAX_DELETE_SHARE * len(remote) and not args.allow_mass_delete:
         sys.exit(f"refusing to delete {len(removed)} of {len(remote)} objects; pass --allow-mass-delete if that is intended")
 
-    print(f"{len(local)} files: {len(changed)} changed, {len(local) - len(changed)} unchanged, {len(removed)} to delete")
+    print(
+        f"{len(local)} files: {len(changed)} changed, {len(local) - len(changed)} unchanged, {len(removed)} to delete", flush=True
+    )
     if args.dry_run:
         return
     if changed:
