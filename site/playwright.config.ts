@@ -19,5 +19,5 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: `npx astro preview --port ${port} --host 127.0.0.1`, port, reuseExistingServer: !process.env.CI },
+    : { command: `npx astro preview --port ${port} --host 127.0.0.1 --ignore-lock`, port, reuseExistingServer: !process.env.CI },
 });

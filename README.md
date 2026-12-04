@@ -1,0 +1,65 @@
+# College Earnings
+
+What every major at every college pays, ranked. Earnings, debt and cost for about 30,500 bachelor's programs at 2,373 colleges, from the U.S. Department of Education's College Scorecard. Every program is ranked against the same major at every other college.
+
+## Layout
+
+```
+pipeline/   Python + DuckDB: Scorecard zips -> data/build/*.json (with validation)
+data/build/ Pipeline output the site reads (tracked in git)
+site/       Astro static site: ~33,600 prebuilt pages plus small Preact islands
+infra/      CloudFormation for a private S3 bucket behind CloudFront
+scripts/    deploy.sh
+PLAN.md     Product and technical plan
+```
+
+## Run it locally
+
+Requires Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node 22.
+
+```sh
+# site, using the committed data
+cd site
+npm install
+npm run dev            # http://localhost:4321
+```
+
+Rebuild the data from a Scorecard release (zips go in `data/raw/`, listed in `pipeline/releases.toml`):
+
+```sh
+cd pipeline
+uv run ce-pipeline     # writes data/build/ and prints the validation report
+```
+
+## Tests
+
+```sh
+cd pipeline && uv run pytest
+cd site && npm run check && npm test
+cd site && npm run build:sample && npm run e2e   # Playwright against the built site
+```
+
+`npm run build:sample` builds a few hundred representative pages in seconds. `npm run build` builds everything (about 20 seconds).
+
+## New Scorecard release
+
+1. Download the Most Recent Cohorts Field of Study and Institution zips from https://collegescorecard.ed.gov/data/ into `data/raw/`.
+2. Add an entry with their file names, sha256 and release dates to `pipeline/releases.toml`.
+3. Run `uv run ce-pipeline`. It refuses to write output if a validation check fails.
+4. Review the change in `data/build/`, run the tests, and commit.
+
+## Deploy
+
+One-time: create the stack (optionally with a custom domain and a us-east-1 ACM certificate).
+
+```sh
+aws cloudformation deploy --stack-name college-earnings --template-file infra/site.yaml
+```
+
+Then build and publish:
+
+```sh
+STACK=college-earnings SITE_URL=https://your-domain scripts/deploy.sh
+```
+
+The CloudFront Free flat-rate plan covers early traffic; pick it on the distribution in the CloudFront console.

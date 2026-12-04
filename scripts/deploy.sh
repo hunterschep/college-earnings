@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Build the site and publish it to the S3 bucket and CloudFront distribution
+# created by infra/site.yaml.
+#
+#   STACK=college-earnings SITE_URL=https://example.com scripts/deploy.sh
+#
+# Uses the AWS CLI with your current AWS_PROFILE. Create the stack first:
+#   aws cloudformation deploy --stack-name college-earnings --template-file infra/site.yaml
+
+set -euo pipefail
+
+STACK="${STACK:?Set STACK to the CloudFormation stack name}"
+: "${SITE_URL:?Set SITE_URL to the public URL, used for canonical links and the sitemap}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+output() {
+  aws cloudformation describe-stacks --stack-name "$STACK" \
+    --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+}
+
+BUCKET="$(output BucketName)"
+DISTRIBUTION="$(output DistributionId)"
+echo "Deploying to s3://$BUCKET (distribution $DISTRIBUTION)"
+
+cd "$ROOT/site"
+npm ci
+SITE_URL="$SITE_URL" npm run build
+
+# Hashed assets never change; pages and data refresh on every deploy.
+aws s3 sync dist/_astro "s3://$BUCKET/_astro" --cache-control "public,max-age=31536000,immutable"
+aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" --cache-control "public,max-age=300,s-maxage=86400"
+
+aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" --query "Invalidation.Id" --output text
+echo "Deployed. CloudFront serves the new version within a few minutes."
