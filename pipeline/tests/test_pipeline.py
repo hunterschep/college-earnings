@@ -8,6 +8,7 @@ import pytest
 from ce_pipeline import clean, metrics, validate
 from ce_pipeline.cli import build
 from ce_pipeline.export import slugify
+from ce_pipeline.logos import domain_url, drop_shared
 
 YEARS = (1, 4, 5, 7)
 
@@ -135,3 +136,26 @@ def test_build_writes_site_files(raw, tmp_path):
 def test_slugify():
     assert slugify("Texas A & M University-College Station") == "texas-a-and-m-university-college-station"
     assert slugify("St. John's University") == "st-johns-university"
+
+
+def test_domain_url_keeps_scheme_and_host():
+    assert domain_url("www.bc.edu/admissions") == "https://www.bc.edu"
+    assert domain_url("http://mit.edu/") == "http://mit.edu"
+
+
+def test_drop_shared_removes_generic_icons_only(tmp_path):
+    schools = [
+        {"id": 1, "name": "Indiana University-Kokomo"},
+        {"id": 2, "name": "Indiana University-Bloomington"},
+        {"id": 3, "name": "Indiana University-Southeast"},
+        {"id": 4, "name": "Bard College"},
+        {"id": 5, "name": "Simon's Rock at Bard College"},
+        {"id": 6, "name": "American Film Institute"},
+        {"id": 7, "name": "Homestead Schools"},
+        {"id": 8, "name": "Rabbinical College of Ohr"},
+    ]
+    for ids, data in (((1, 2, 3), b"system"), ((4, 5), b"merged"), ((6, 7, 8), b"default")):
+        for i in ids:
+            (tmp_path / f"{i}.png").write_bytes(data)
+    assert drop_shared(tmp_path, schools) == 3
+    assert sorted(int(p.stem) for p in tmp_path.glob("*.png")) == [1, 2, 3, 4, 5]

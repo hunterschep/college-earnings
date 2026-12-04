@@ -1,19 +1,24 @@
 """ce-logos: download each college's website icon into data/logos/{unitid}.png.
 
 Icons come from Google's favicon service, keyed by the college's own domain from the
-Scorecard. A college with no icon of at least MIN_SIZE pixels gets none, and the site
-shows its initials instead, as it does for icons that would not show on a white tile.
+Scorecard. When that only has a small icon, the college's own homepage is read for a
+touch icon or a large favicon. A college with no icon of at least MIN_SIZE pixels gets
+none, and the site shows its initials instead, as it does for icons that would not show
+on a white tile.
 Files are resized to SIZE pixels and served from the site,
 so visitors never contact a third party. Run after a new release; existing files are
 kept unless --refresh is given.
 """
 
 import argparse
+import hashlib
 import io
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -31,15 +36,57 @@ def domain_url(url: str) -> str:
     return f"https://{parsed.netloc or parsed.path.split('/')[0]}"
 
 
-def fetch(url: str) -> bytes | None:
-    request = urllib.request.Request(SOURCE.format(url=urllib.parse.quote(domain_url(url), safe="")), headers={"User-Agent": "ce-logos"})
+def get(url: str, limit: int = 2_000_000) -> bytes | None:
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; ce-logos)"})
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
-            return response.read()
+            return response.read(limit)
     except urllib.error.HTTPError as e:
-        if e.code == 404:
+        if e.code in (403, 404, 410):
             return None
         raise
+
+
+def fetch(url: str) -> bytes | None:
+    return get(SOURCE.format(url=urllib.parse.quote(domain_url(url), safe="")))
+
+
+LINK = re.compile(r"<link\b[^>]*>", re.I)
+ATTR = re.compile(r'(\w+)\s*=\s*["\']([^"\']*)["\']')
+
+
+def site_icons(url: str) -> list[str]:
+    """Large icon URLs the college's homepage declares, best first, plus the conventional
+    /apple-touch-icon.png."""
+    base = domain_url(url)
+    page = get(base, 500_000)
+    found: list[tuple[int, str]] = []
+    for tag in LINK.findall(page.decode("utf-8", "ignore") if page else ""):
+        attrs = {k.lower(): v for k, v in ATTR.findall(tag)}
+        rel, href = attrs.get("rel", "").lower(), attrs.get("href", "")
+        if "icon" not in rel or not href or href.endswith(".svg"):
+            continue
+        size = max((int(n) for n in re.findall(r"(\d+)x\d+", attrs.get("sizes", ""))), default=180 if "apple" in rel else 0)
+        if size >= MIN_SIZE:
+            found.append((size, urllib.parse.urljoin(base + "/", href)))
+    return [u for _, u in sorted(found, reverse=True)] + [f"{base}/apple-touch-icon.png"]
+
+
+def find_icon(url: str) -> bytes | None:
+    """The first usable icon: Google's, then the college's own large icons."""
+    data = fetch(url)
+    icon = to_icon(data) if data else None
+    if icon:
+        return icon
+    for candidate in site_icons(url):
+        try:
+            data = get(candidate)
+            icon = to_icon(data) if data else None
+        except (OSError, ValueError, urllib.error.URLError):
+            continue  # a broken or non-image link; try the next one
+        if icon:
+            return icon
+    return None
 
 
 def visible_on_white(image: Image.Image) -> bool:
@@ -65,6 +112,24 @@ def to_icon(data: bytes) -> bytes | None:
     return out.getvalue()
 
 
+def drop_shared(out: Path, schools: list[dict]) -> int:
+    """Delete icons shared by three or more colleges whose names have nothing in common:
+    a site builder's default icon rather than a brand. Campuses of one system or merged
+    colleges keep theirs. Returns how many were deleted."""
+    names = {s["id"]: s["name"] for s in schools}
+    groups: dict[str, list[Path]] = defaultdict(list)
+    for path in out.glob("*.png"):
+        groups[hashlib.sha256(path.read_bytes()).hexdigest()].append(path)
+    dropped = 0
+    for paths in groups.values():
+        first_words = Counter(names.get(int(p.stem), "").split(" ")[0] for p in paths)
+        if len(paths) >= 3 and first_words.most_common(1)[0][1] == 1:
+            for path in paths:
+                path.unlink()
+            dropped += len(paths)
+    return dropped
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--schools", type=Path, default=ROOT / "data" / "build" / "schools.json")
@@ -78,9 +143,8 @@ def main() -> None:
 
     def work(school: dict) -> str:
         try:
-            data = fetch(school["url"])
-            icon = to_icon(data) if data else None
-        except (OSError, urllib.error.URLError) as e:
+            icon = find_icon(school["url"])
+        except (OSError, ValueError, urllib.error.URLError) as e:
             return f"error {school['id']} {school['url']}: {e}"
         target = args.out / f"{school['id']}.png"
         if icon is None:
@@ -91,12 +155,14 @@ def main() -> None:
 
     with ThreadPoolExecutor(max_workers=16) as pool:
         results = list(pool.map(work, todo))
+    dropped = drop_shared(args.out, schools)
     errors = [r for r in results if r.startswith("error")]
     for line in errors[:20]:
         print(line)
     print(
         f"{len(schools)} colleges with websites, {len(todo)} checked: "
-        f"{results.count('ok')} icons saved, {results.count('none')} without a usable icon, {len(errors)} errors. "
+        f"{results.count('ok')} icons saved, {results.count('none')} without a usable icon, {len(errors)} errors, "
+        f"{dropped} shared by unrelated colleges removed. "
         f"{len(list(args.out.glob('*.png')))} icons in {args.out}"
     )
 
