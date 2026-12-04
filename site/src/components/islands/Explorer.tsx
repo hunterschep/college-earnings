@@ -1,10 +1,10 @@
 // Every program in one filterable table, plus a scatter of earnings against debt or price.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { control, money, number, ordinal, yearsOut } from '../../lib/format';
+import { control, money, number, yearsOut } from '../../lib/format';
 import { moneyColor } from '../../lib/colors';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
-import { Empty, Icon, Pager, Seg, SelectField, SkeletonRows } from './ui';
+import { ControlSelect, Empty, Icon, Pager, Percentile, Seg, SelectField, SkeletonRows, SortHeader, StateSelect } from './ui';
 
 const YEARS = [1, 4, 5, 7];
 const PAGE = 50;
@@ -83,12 +83,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
   }, [dump, yi, family, state, ctl, text, sort, cred]);
 
   const th = (key: SortKey, label: string, extra = '') => (
-    <th scope="col" data-num class={extra} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" class="sort" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))}>
-        {label}
-        {sort.key === key && <Icon name="chevronDown" size={12} class={sort.desc ? '' : 'rotate-180'} />}
-      </button>
-    </th>
+    <SortHeader label={label} active={sort.key === key} desc={sort.desc} class={extra} onSort={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))} />
   );
 
   return (
@@ -117,18 +112,8 @@ export default function Explorer({ families }: { families: { id: string; name: s
             <option value={f.id}>{f.name}</option>
           ))}
         </SelectField>
-        <SelectField label="State" value={state} onChange={setState}>
-          <option value="">All states</option>
-          {states.map((s) => (
-            <option value={s}>{s}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Public or private" value={ctl} onChange={setCtl}>
-          <option value="">Public and private</option>
-          <option value="public">Public</option>
-          <option value="private">Private nonprofit</option>
-          <option value="forprofit">For-profit</option>
-        </SelectField>
+        <StateSelect value={state} states={states} onChange={setState} />
+        <ControlSelect value={ctl} onChange={setCtl} />
       </div>
 
       {error && (
@@ -193,12 +178,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
                         {yi === 2 && (
                           <td data-num class="hidden sm:table-cell">
                             {i.pct != null ? (
-                              <span class="pct">
-<i>
-<b style={{ width: `${i.pct}%` }} />
-</i>
-{ordinal(i.pct)}
-</span>
+                              <Percentile value={i.pct} />
                             ) : (
                               <span class="text-ink-3">-</span>
                             )}

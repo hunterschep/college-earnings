@@ -2,8 +2,8 @@
 // LIMIT rows until the reader asks for the rest.
 
 import { useMemo, useState } from 'preact/hooks';
-import { money, ordinal, shortMajor, yearsOut } from '../../lib/format';
-import { Icon, Seg } from './ui';
+import { money, shortMajor, yearsOut } from '../../lib/format';
+import { Icon, Percentile, Seg, SortHeader } from './ui';
 
 const YEARS = [1, 4, 5, 7];
 const LIMIT = 15;
@@ -47,12 +47,14 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
 
   const max = Math.max(1, ...rows.map((r) => r.e[yi] ?? 0));
   const header = (key: SortKey, label: string, num = true, extra = '') => (
-    <th scope="col" data-num={num || undefined} class={extra} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" class="sort" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }))}>
-        {label}
-        {sort.key === key && <Icon name="chevronDown" size={12} class={sort.desc ? '' : 'rotate-180'} />}
-      </button>
-    </th>
+    <SortHeader
+      label={label}
+      active={sort.key === key}
+      desc={sort.desc}
+      num={num}
+      class={extra}
+      onSort={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }))}
+    />
   );
   const reported = rows.filter((r) => r.e[yi] != null).length;
 
@@ -97,12 +99,7 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
                 </td>
                 <td data-num class="whitespace-nowrap">
                   {r.p[yi] != null ? (
-                    <span class="pct" title={`#${r.r[yi]} of ${r.of[yi]} programs`}>
-<i>
-<b style={{ width: `${r.p[yi]}%` }} />
-</i>
-{ordinal(r.p[yi] as number)}
-</span>
+                    <Percentile value={r.p[yi] as number} title={`#${r.r[yi]} of ${r.of[yi]} programs`} />
                   ) : r.r[yi] != null ? (
                     <span class="text-xs text-ink-2 tnum">
                       #{r.r[yi]} of {r.of[yi]}

@@ -105,6 +105,7 @@ export interface Meta {
   instReleased: string;
   years: number[];
   minPeers: number;
+  quantiles: number[]; // percentile levels of FieldYear.q
   counts: { schools: number; programs: number; fields: number };
   validation: string[];
 }

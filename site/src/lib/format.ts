@@ -93,3 +93,9 @@ export function shortSchool(name: string): string {
     .replace(/ in the City of New York$/, '')
     .replace(/-(Main Campus|Ann Arbor)$| Campus Immersion$/, '');
 }
+
+/** JSON safe to place inside a <script> element: "<" is escaped, so data containing
+ * "</script>" can't close the element early. */
+export function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
