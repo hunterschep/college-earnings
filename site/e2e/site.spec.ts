@@ -50,6 +50,10 @@ test('program page shows the headline and the rank strip', async ({ page }) => {
   // the strip hydrates when scrolled into view
   await page.getByRole('group', { name: 'Years after graduating' }).first().scrollIntoViewIfNeeded();
   await expect(page.getByRole('img', { name: /Computer Science programs by median earnings/ })).toBeVisible();
+  // clicking another college's dot opens its program
+  await page.locator('.strip-dot').first().click({ force: true });
+  await expect(page).toHaveURL(/\/schools\/[a-z0-9-]+-\d+\/computer-science-11-07\/$/);
+  await expect(page).not.toHaveURL(PROGRAM);
 });
 
 test('ranking filters update the list and the URL', async ({ page }) => {
@@ -141,6 +145,8 @@ test('head-to-head page and embed render', async ({ page }) => {
   await page.goto('/embed/?p=164924:1107');
   await expect(page.getByText('$170,866')).toBeVisible();
   await expect(page.getByRole('link', { name: /Source:/ })).toHaveAttribute('href', /computer-science-11-07/);
+  await page.goto('/embed/?p=164924:../../search-index');
+  await expect(page.getByText('This embed link is missing a program.')).toBeVisible();
 });
 
 test('compare shows the average net price until an income is picked', async ({ page }) => {
