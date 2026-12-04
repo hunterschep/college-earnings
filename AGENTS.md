@@ -8,7 +8,7 @@ A static site that ranks every U.S. college program by graduate earnings, built 
 
 ## Layout
 
-- `pipeline/src/ce_pipeline/`: `ingest` (checksums, unzip), `clean` (DuckDB tables, branch campus collapse), `metrics` (ranks, percentiles, field distributions, school and mix ranks, similar schools), `validate` (build fails on any broken check), `export` (JSON), `labels` (code labels), `cli`, `logos` (college website icons).
+- `pipeline/src/ce_pipeline/`: `ingest` (checksums, unzip), `clean` (DuckDB tables, branch campus collapse), `metrics` (ranks, percentiles, field distributions, school and mix ranks, similar schools), `validate` (build fails on any broken check), `export` (JSON), `labels` (code labels), `cli`, `logos` (college icons: Google's favicon service, then the college's own touch icon; generic shared icons are dropped).
 - `data/build/`: pipeline output, committed. The site reads only these four JSON files. `data/logos/`: 64px college icons from `ce-logos`, committed and served at `/logos/{id}.png`. `data/raw/` (gitignored) holds the Scorecard zips listed in `pipeline/releases.toml`.
 - `site/src/lib/`: `data.ts` (build-time loading, indexes, URL helpers, logo ids), `format.ts`, `scale.ts` (scales, swarm, quantile density), `colors.ts` (the money scale), `insights.ts`, `rows.ts` (shapes sent to islands), `brand.ts` (the mark), `icons.ts` (Lucide paths), `avatar.ts` (college marks), `saved.ts` (My list), `page.ts` (menu, share, tabs, section nav), `og.ts`, `tooltip.ts`.
 - `site/src/pages/`: file routes. Dynamic routes live in `[bracket]` folders. `pages/data/*.json.ts` are build-time JSON endpoints used by islands; favicons, app icons, the manifest and logos are endpoints too.
@@ -58,6 +58,7 @@ Node 22 (`site/.nvmrc`), Python 3.12 with uv. Astro is pinned to 7.4.1 because l
 - **Nested glass:** an element with `backdrop-filter` can't blur through a parent that also has one. Containers whose children float their own glass (the header, the section nav) use `.glass-bg`, which puts the frost on a pseudo-element.
 - **getStaticPaths scope:** it runs outside the page's frontmatter, so data it needs must be defined inside it or imported. Dev mode doesn't catch this; the full build does.
 - **Lazy logos:** logos load lazily, so full-page screenshots need a scroll first or they show empty tiles.
+- **Content security policy:** CloudFront sends a CSP that allows only this origin (plus Cloudflare Web Analytics). A new third-party script, font, image host or ad network must be added to both policies in `infra/site.yaml`, or browsers will block it.
 - **Lighthouse:** the site scored 98 to 100 before the redesign; recheck after visual changes. Islands that load data reserve their height (`min-h-*`) and the rank strip measures its container before drawing. Keep both, or layout shift returns.
 
 ## Deploy
