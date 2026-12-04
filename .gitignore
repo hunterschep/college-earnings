@@ -1,5 +1,4 @@
 data/raw/
-data/build/
 node_modules/
 site/dist/
 site/.astro/

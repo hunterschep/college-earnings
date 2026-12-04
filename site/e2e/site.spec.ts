@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test';
+
+// These pages exist in sample builds (CE_SAMPLE=1) as well as full builds.
+const SCHOOL = '/schools/boston-college-164924/';
+const PROGRAM = '/schools/boston-college-164924/computer-science-11-07/';
+const RANKING = '/rankings/computer-science-11-07/';
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (err) => {
+    throw err;
+  });
+});
+
+test('home search finds a college and opens it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('What every major');
+  await page.getByLabel('Search for a college, major or state').fill('boston college');
+  await page.getByRole('option').filter({ hasText: 'Boston College' }).first().click();
+  await expect(page).toHaveURL(SCHOOL);
+});
+
+test('header search opens with the keyboard', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard shortcut is desktop only');
+  await page.goto('/majors/');
+  // the search island hydrates when the browser is idle
+  await page.locator('astro-island[component-url*="Search"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await page.keyboard.press('/');
+  await page.getByRole('combobox', { name: 'Search' }).fill('nursing');
+  await expect(page.getByRole('option').first()).toContainText(/Nursing/);
+});
+
+test('school page sorts majors and switches years', async ({ page }) => {
+  await page.goto(SCHOOL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boston College');
+  const table = page.getByRole('table');
+  await table.scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="MajorsTable"]:not([ssr])').waitFor({ state: 'attached' });
+  const first = table.locator('tbody tr').first();
+  await expect(first).toContainText('Computer Science');
+  await page.getByRole('button', { name: '1 year out' }).first().click();
+  await expect(page.getByRole('button', { name: '1 year out' }).first()).toHaveAttribute('aria-pressed', 'true');
+  await table.getByRole('button', { name: /Major/ }).click();
+  await expect(table.locator('tbody tr').first()).not.toContainText('Computer Science');
+});
+
+test('program page shows the headline and the rank strip', async ({ page }) => {
+  await page.goto(PROGRAM);
+  await expect(page.getByText('$170,866').first()).toBeVisible();
+  await expect(page.getByText(/Top \d+% of \d+ Computer Science programs/)).toBeVisible();
+  // the strip hydrates when scrolled into view
+  await page.getByRole('link', { name: /See the full Computer Science ranking/ }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('img', { name: /Computer Science programs by median earnings/ })).toBeVisible();
+});
+
+test('ranking filters update the list and the URL', async ({ page }) => {
+  await page.goto(RANKING);
+  await expect(page.getByText(/of \d+ Computer Science programs/)).toBeVisible();
+  await page.getByLabel('State').selectOption('MA');
+  await expect(page).toHaveURL(/state=MA/);
+  const rows = page.locator('tbody tr');
+  await expect(rows.first()).toContainText('MA');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).not.toHaveURL(/state=/);
+});
+
+test('compare grid loads colleges from the URL and removes one', async ({ page }) => {
+  await page.goto('/compare/?s=164924,166683');
+  await expect(page.getByRole('link', { name: 'Boston College' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Massachusetts Institute of Technology' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Remove' }).first().click();
+  await expect(page).toHaveURL(/s=166683$/);
+});
+
+test('explore filters every program', async ({ page }) => {
+  await page.goto('/explore/');
+  await expect(page.getByText(/^[\d,]+ programs\./)).toBeVisible();
+  await page.getByLabel('Filter by college or major').fill('petroleum');
+  await expect(page.locator('tbody tr').first()).toContainText(/Petroleum/);
+});
+
+test('unknown pages return the not found page', async ({ page }) => {
+  const res = await page.goto('/schools/not-a-real-college-1/');
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page doesn't exist");
+});
+
+test('theme toggle switches to dark and remembers it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Switch color theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
