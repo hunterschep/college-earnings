@@ -84,6 +84,13 @@ const pageSchoolIds = new Set(pageSchools.map((s) => s.id));
 export const pagePrograms = programs.filter((p) => pageSchoolIds.has(p.s));
 
 export const programPath = (p: Program) => `/schools/${school(p.s).slug}/${field(p.c).slug}/`;
+
+/** Programs big enough to get their own share image (150+ graduates a year, about 3,500);
+ * the rest share their college's image. Images for all 45,000 would add half an hour of build. */
+export const ogPrograms = pagePrograms.filter((p) => p.e[2] != null && (p.grads ?? 0) >= 150);
+const ogProgramKeys = new Set(ogPrograms.map((p) => `${p.s}-${p.c}`));
+export const programOgPath = (p: Program) =>
+  ogProgramKeys.has(`${p.s}-${p.c}`) ? `/og/programs/${p.s}-${p.c}.png` : `/og/schools/${p.s}.png`;
 export const schoolPath = (s: School) => `/schools/${s.slug}/`;
 export const fieldPath = (f: Field) => `/majors/${f.slug}/`;
 export const rankingPath = (f: Field) => `/rankings/${f.slug}/`;
