@@ -13,14 +13,14 @@ This plan covers the product, the data, the architecture and the build order. Ph
 - Graduate degrees: master's, doctoral and professional programs (law, medicine, MBA-type) with their own pages, rankings, degree tabs on school pages and degree filters in compare and explore (Phase 4).
 - Growth: head-to-head pages for each college and its closest matches (e.g. Boston College vs Notre Dame), and an embeddable program chart with copyable iframe code; CloudFront lets only /embed/ be framed (Phase 5).
 - Personal cost: a family income picker on school and program pages, remembered in the browser and used by the compare grid (Phase 3).
-- Redesign (frontend phases 1 to 3): a warm, light glass design system (Geist, stone and paper palette, navy actions, a green-to-red money scale), the CE monogram with favicons and app icons, real college logos from `ce-logos`, a floating glass header with mega menus, a command palette, My list (saved in the browser), a home page with an earnings landscape and a college map, consistent data tables, and audience, pricing, docs, changelog and security pages. Paid plans are shown as in development.
+- Redesign (frontend phases 1 to 3): a warm, light glass design system (Geist, stone and paper palette, navy actions, a green-to-red money scale), the CE monogram with favicons and app icons, real college logos from `ce-logos`, a floating glass header with mega menus, a command palette, My list (saved in the browser), a home page with an earnings landscape and a college map over a state basemap, consistent data tables, and docs, changelog and security pages.
 - Quality: type checks, unit tests, 25 Playwright tests on desktop and mobile, CI workflow. The full build makes 54,896 pages plus share images in about 3.5 minutes.
 - Infra: CloudFormation stack `college-earnings` (us-east-1, personal account) with S3 + CloudFront, deployed on 2026-12-03. Every page load fetches data with a build id, so deploys never leave stale data in browsers.
 
 **Next**
 1. Pick a name and domain, then attach it with the stack's DomainName and CertificateArn parameters.
-2. Set `PUBLIC_CONTACT_EMAIL` at build time so pricing and audience pages show "Request early access", and confirm the plan prices on `/pricing/`.
-3. Accounts, workspaces and billing (product phases 4 to 6) are on hold until the owner lifts the revenue hold.
+2. Grow traffic: keep polishing pages, search snippets and share images, since traffic is what ads pay for.
+3. Ads: pick a network once traffic justifies it, then add a privacy policy update, consent banner and `ads.txt` (see Revenue).
 4. Pull the historical Scorecard archive for trends and a yearly release report (rest of Phase 5).
 
 **Changed from the plan**
@@ -361,14 +361,13 @@ Each phase ends with something usable and a clear exit check.
 
 ## 11. Revenue
 
-Free and open stays the core: the pages are the audience engine. Revenue comes from people who need more than a page, in this order:
+Owner's strategy (2026-12-03): a great free site brings traffic, and traffic is the business. No B2B products for counselors or institutions (schools already use Naviance, and districts rarely buy), no paid data or API infrastructure (the Scorecard is free to download), and no spending on new services.
 
-1. **Counselor and advisor plan.** Saved comparisons, printable family reports, and branded share links for high school counselors and independent college advisors. Recurring, low support cost.
-2. **Data and API licensing.** Clean, validated program-level data and the derived metrics (peer percentiles, mix-adjusted ranks) for edtech products, lenders' research teams and journalists. The pipeline already produces it.
-3. **Institutional dashboards.** Colleges' admissions and marketing teams want to see how their programs rank against peers. Sell read-only peer benchmarking, never placement or influence on rankings.
-4. **Sponsored placements, clearly labeled,** only after traffic exists and never inside rankings.
+1. **Display ads** once traffic justifies them, in reserved slots that cause no layout shift and never sit inside rankings or tables.
+2. **Optional accounts later,** for syncing My list across devices, if users ask for it.
+3. **Data from users,** only with clear consent and in line with privacy law. Many visitors are high school students, so children's and student privacy rules (COPPA, state laws) need a legal check before anything is collected or sold.
 
-Rules that protect the product: rankings are never for sale, no lead-gen forms that sell student data, and every paid feature uses the same public numbers.
+Rules that protect the product: rankings are never for sale, ads are labeled and kept out of the data, and every page stays free.
 
 ## 12. Decisions
 

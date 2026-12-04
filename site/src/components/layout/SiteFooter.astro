@@ -6,8 +6,8 @@ import { NAV, REPO_URL, SOURCE } from '../../lib/site';
 
 const released = new Date(`${meta.fosReleased}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const columns = [
-  { title: 'Product', links: [...NAV.product, ...NAV.browse] },
-  { title: 'Solutions', links: [...NAV.solutions, { href: '/pricing/', label: 'Pricing' }] },
+  { title: 'Tools', links: NAV.product },
+  { title: 'Browse', links: NAV.browse },
   { title: 'Resources', links: [...NAV.resources, { href: REPO_URL, label: 'Source code' }] },
 ];
 ---

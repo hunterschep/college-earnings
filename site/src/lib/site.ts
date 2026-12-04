@@ -3,8 +3,6 @@ export const SITE_NAME = 'College Earnings';
 export const TAGLINE = 'What every major at every college pays, ranked.';
 export const SOURCE = 'U.S. Department of Education College Scorecard';
 export const REPO_URL = 'https://github.com/hunterschep/college-earnings';
-/** Sales and support address, set at build time. Contact buttons are hidden without it. */
-export const CONTACT_EMAIL: string | undefined = import.meta.env.PUBLIC_CONTACT_EMAIL || undefined;
 
 /** Site navigation, shared by the header menus, the mobile menu and the footer. */
 export const NAV = {
@@ -17,12 +15,6 @@ export const NAV = {
     { href: '/majors/', label: 'Majors', text: 'National earnings for every field' },
     { href: '/schools/', label: 'Colleges', text: 'Earnings by major at each college' },
     { href: '/states/', label: 'States', text: 'Colleges ranked within each state' },
-  ],
-  solutions: [
-    { href: '/for/families/', label: 'Families', text: 'Cost and earnings at your income' },
-    { href: '/for/counselors/', label: 'Counselors', text: 'Shortlists and comparisons for students' },
-    { href: '/for/institutions/', label: 'Institutions', text: 'Your programs against their peers' },
-    { href: '/for/data-teams/', label: 'Data teams', text: 'Program-level outcomes data' },
   ],
   resources: [
     { href: '/docs/', label: 'Docs', text: 'Every metric, defined' },

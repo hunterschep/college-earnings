@@ -8,7 +8,6 @@ import { NAV, SITE_NAME } from '../../lib/site';
 const current = Astro.url.pathname;
 const menus = [
   { label: 'Product', columns: [{ title: 'Tools', links: NAV.product }, { title: 'Browse', links: NAV.browse }] },
-  { label: 'Solutions', columns: [{ title: 'Built for', links: NAV.solutions }] },
   { label: 'Resources', columns: [{ title: 'Learn', links: NAV.resources }] },
 ];
 const active = (cols: { links: readonly { href: string }[] }[]) => cols.some((c) => c.links.some((l) => current.startsWith(l.href)));
@@ -48,9 +47,6 @@ const active = (cols: { links: readonly { href: string }[] }[]) => cols.some((c)
           </div>
         ))
       }
-      <a href="/pricing/" class:list={['flex h-9 items-center rounded-md px-3 text-sm font-medium transition-colors hover:text-ink', current.startsWith('/pricing') ? 'text-ink' : 'text-ink-2']}>
-        Pricing
-      </a>
     </nav>
 
     <div class="ml-auto flex items-center gap-1.5">
@@ -64,13 +60,12 @@ const active = (cols: { links: readonly { href: string }[] }[]) => cols.some((c)
   </div>
 
   <div id="mobile-menu" class="glass mx-auto mt-2 hidden max-h-[calc(100dvh-5.5rem)] max-w-7xl overflow-y-auto rounded-xl p-4 lg:hidden">
-    <nav class="grid gap-6 sm:grid-cols-2" aria-label="Main mobile">
+    <nav class="grid gap-6 sm:grid-cols-3" aria-label="Main mobile">
       {
         [
           { title: 'Tools', links: NAV.product },
           { title: 'Browse', links: NAV.browse },
-          { title: 'Built for', links: NAV.solutions },
-          { title: 'Learn', links: [...NAV.resources, { href: '/pricing/', label: 'Pricing', text: '' }] },
+          { title: 'Learn', links: NAV.resources },
         ].map((c) => (
           <div>
             <p class="eyebrow mb-1.5 px-2">{c.title}</p>

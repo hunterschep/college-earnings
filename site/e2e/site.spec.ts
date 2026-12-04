@@ -96,9 +96,7 @@ test('my list saves a college and opens it in compare', async ({ page }) => {
 
 test('product pages and brand assets are served', async ({ page, request }) => {
   for (const [path, heading] of [
-    ['/pricing/', /Free for families/],
     ['/docs/', 'Docs'],
-    ['/for/counselors/', /Walk each student/],
     ['/security/', 'Security and privacy'],
     ['/changelog/', 'Changelog'],
   ] as const) {
