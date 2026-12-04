@@ -5,6 +5,7 @@ import { control, money, number, yearsOut } from '../../lib/format';
 import { moneyColor } from '../../lib/colors';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
 import { ControlSelect, Empty, Icon, Pager, Percentile, Seg, SelectField, SkeletonRows, SortHeader, StateSelect } from './ui';
+import { loadJson } from '../../lib/load';
 
 const YEARS = [1, 4, 5, 7];
 const PAGE = 50;
@@ -45,12 +46,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
   const [page, setPage] = useState(0);
 
   useEffect(() => {
-    fetch(`/data/programs.json?v=${__BUILD_ID__}`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`Programs failed to load (${r.status})`);
-        return r.json() as Promise<Dump>;
-      })
-      .then(setDump, (e: Error) => setError(e.message));
+    loadJson<Dump>('/data/programs.json', 'Programs').then(setDump, (e: Error) => setError(e.message));
   }, []);
   useEffect(() => setPage(0), [year, family, state, ctl, text, sort, cred]);
 

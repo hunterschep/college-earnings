@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { initials } from '../src/lib/avatar';
 import { money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
+import { cached } from '../src/lib/load';
 import { compareIds, type SavedItem } from '../src/lib/saved';
 import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
 
@@ -58,6 +59,7 @@ describe('names', () => {
   it('shortens college names to the ones people use', () => {
     expect(shortSchool('University of California-Los Angeles')).toBe('UCLA');
     expect(shortSchool('University of California-Berkeley')).toBe('UC Berkeley');
+    expect(shortSchool('University of Southern California')).toBe('USC');
     expect(shortSchool('The University of Texas at Austin')).toBe('UT Austin');
     expect(shortSchool('Columbia University in the City of New York')).toBe('Columbia University');
     expect(shortSchool('University of Michigan-Ann Arbor')).toBe('University of Michigan');
@@ -103,5 +105,20 @@ describe('scriptJson', () => {
     const out = scriptJson({ name: 'A </script><script>alert(1)</script>' });
     expect(out).not.toContain('</script');
     expect(JSON.parse(out)).toEqual({ name: 'A </script><script>alert(1)</script>' });
+  });
+});
+
+describe('cached', () => {
+  it('shares one request per key and retries after a failure', async () => {
+    let calls = 0;
+    const load = cached(async (key: string) => {
+      calls += 1;
+      if (calls === 1) throw new Error('offline');
+      return key.toUpperCase();
+    });
+    await expect(load('a')).rejects.toThrow('offline');
+    await expect(load('a')).resolves.toBe('A');
+    await expect(load('a')).resolves.toBe('A');
+    expect(calls).toBe(2);
   });
 });
