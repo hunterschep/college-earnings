@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { money } from '../../lib/format';
 import type { IconName } from '../../lib/icons';
 import { Icon, SchoolLogo } from './ui';
+import { loadJson } from '../../lib/load';
 
 export interface SearchDoc {
   id: string;
@@ -26,26 +27,23 @@ type Result = SearchDoc & { id: string };
 let indexPromise: Promise<MiniSearch<SearchDoc>> | null = null;
 
 function loadIndex(): Promise<MiniSearch<SearchDoc>> {
-  indexPromise ??= fetch(`/search-index.json?v=${__BUILD_ID__}`)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Search index failed to load (${r.status})`);
-      return r.json() as Promise<SearchDoc[]>;
-    })
-    .then((docs) => {
-      const ms = new MiniSearch<SearchDoc>({
-        fields: ['name', 'alias', 'sub'],
-        storeFields: ['kind', 'name', 'sub', 'url', 'w', 'v', 'logo'],
-        searchOptions: {
-          prefix: true,
-          fuzzy: 0.15,
-          combineWith: 'AND',
-          boost: { name: 3, alias: 2 },
-          boostDocument: (_id, _term, stored) => (stored?.w as number) ?? 1,
-        },
-      });
-      ms.addAll(docs);
-      return ms;
+  indexPromise ??= loadJson<SearchDoc[]>('/search-index.json', 'Search').then((docs) => {
+    const ms = new MiniSearch<SearchDoc>({
+      fields: ['name', 'alias', 'sub'],
+      storeFields: ['kind', 'name', 'sub', 'url', 'w', 'v', 'logo'],
+      searchOptions: {
+        prefix: true,
+        fuzzy: 0.15,
+        combineWith: 'AND',
+        boost: { name: 3, alias: 2 },
+        boostDocument: (_id, _term, stored) => (stored?.w as number) ?? 1,
+      },
     });
+    ms.addAll(docs);
+    return ms;
+  });
+  // Forget a failed load so the next search retries instead of failing for the whole visit.
+  indexPromise.catch(() => (indexPromise = null));
   return indexPromise;
 }
 

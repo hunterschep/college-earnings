@@ -8,6 +8,7 @@ import { MAP_HEIGHT, MAP_WIDTH, inLower48, project } from '../../lib/geo';
 import { money } from '../../lib/format';
 import type { SchoolRow } from '../../lib/rows';
 import { SchoolLogo } from './ui';
+import { loadJson } from '../../lib/load';
 
 interface Dot {
   s: SchoolRow;
@@ -26,9 +27,8 @@ export default function CollegeMap() {
   const height = Math.round((width * MAP_HEIGHT) / MAP_WIDTH);
 
   useEffect(() => {
-    fetch(`/data/schools.json?v=${__BUILD_ID__}`)
-      .then((r) => (r.ok ? (r.json() as Promise<SchoolRow[]>) : Promise.reject(new Error(String(r.status)))))
-      .then(setRows, () => setRows([]));
+    // The map is decoration behind the home page copy: if it can't load, it stays empty.
+    loadJson<SchoolRow[]>('/data/schools.json', 'Colleges').then(setRows, () => setRows([]));
     if (!box.current) return;
     const ro = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
     ro.observe(box.current);
