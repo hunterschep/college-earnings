@@ -61,7 +61,7 @@ Node 22.23.4 or later (`site/.nvmrc`, `engines` in `package.json`), Python 3.12 
 - **Nested glass:** an element with `backdrop-filter` can't blur through a parent that also has one. Containers whose children float their own glass (the header, the section nav) use `.glass-bg`, which puts the frost on a pseudo-element.
 - **getStaticPaths scope:** it runs outside the page's frontmatter, so data it needs must be defined inside it or imported. Dev mode doesn't catch this; the full build does.
 - **Lazy logos:** logos load lazily, so full-page screenshots need a scroll first or they show empty tiles.
-- **Content security policy:** CloudFront sends a CSP that allows only this origin (plus Cloudflare Web Analytics). A new third-party script, font, image host or ad network must be added to both policies in `infra/site.yaml`, or browsers will block it.
+- **Content security policy:** CloudFront sends a CSP that allows only this origin (plus Cloudflare Web Analytics), with no inline scripts except Astro's four island loaders, allowed by hash. A new third-party script, font, image host or ad network must be added to both policies in `infra/site.yaml`, or browsers will block it. The e2e tests run under that policy and fail on any violation; if an Astro upgrade changes the loaders, the failure prints the new hash: put it in both policies, update the stack, then deploy.
 - **Lighthouse:** the site scored 98 to 100 before the redesign; recheck after visual changes. Islands that load data reserve their height (`min-h-*`) and the rank strip measures its container before drawing. Keep both, or layout shift returns.
 
 ## Deploy
