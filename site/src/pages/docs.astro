@@ -1,0 +1,98 @@
+---
+import DocPage from '../components/ui/DocPage.astro';
+import { meta } from '../lib/data';
+import { INCOME_BRACKETS } from '../lib/format';
+
+const embedExample = `<iframe src="https://<this site>/embed/?p=164924:1107" width="100%" height="340" style="border:0" loading="lazy"></iframe>`;
+---
+
+<DocPage
+  title="Docs"
+  eyebrow="Resources"
+  description="Definitions for every metric on College Earnings, plus how to use search, saved lists, shareable links and embeds."
+  lede="Every figure on the site, defined in one place, and the features that make it faster to use."
+  sections={[
+    { id: 'earnings', label: 'Earnings' },
+    { id: 'ranks', label: 'Ranks and percentiles' },
+    { id: 'cost', label: 'Cost and debt' },
+    { id: 'colleges', label: 'College measures' },
+    { id: 'search', label: 'Search and shortcuts' },
+    { id: 'links', label: 'Shareable links' },
+    { id: 'embeds', label: 'Embeds' },
+  ]}
+>
+  <h2 id="earnings">Earnings</h2>
+  <dl>
+    <dt>Median earnings</dt>
+    <dd>
+      The middle annual earnings of a program's graduates who were working and not enrolled in school, from federal tax records. Measured 1, 4, 5 and 7
+      years after graduating. Each point is a different graduating class.
+    </dd>
+    <dt>Typical graduate nationally</dt>
+    <dd>The Scorecard's national median for everyone who earned that degree, not the median program.</dd>
+    <dt>Middle half</dt>
+    <dd>The 25th to 75th percentile. For programs, the spread of program medians in a major; for national figures, the spread of individual graduates.</dd>
+    <dt>Graduates measured</dt>
+    <dd>How many graduates a median covers. Small cohorts move more from year to year.</dd>
+    <dt>Earnings after starting college</dt>
+    <dd>Everyone who started at a college with federal aid, 6, 8 and 10 years later, including students who transferred or did not finish. Never mixed with the after-graduating figures.</dd>
+  </dl>
+
+  <h2 id="ranks">Ranks and percentiles</h2>
+  <dl>
+    <dt>Rank</dt>
+    <dd>Position among programs in the same major and degree level with reported earnings at the same point. #1 pays the most.</dd>
+    <dt>Percentile</dt>
+    <dd>The share of other programs in the major that a program out-earns. Shown only when at least {meta.minPeers} programs report.</dd>
+    <dt>Top share</dt>
+    <dd>Rank as a share of the field, for example "Top 9% of 299 programs". Never shown as Top 0%.</dd>
+  </dl>
+
+  <h2 id="cost">Cost and debt</h2>
+  <dl>
+    <dt>Net price</dt>
+    <dd>The average yearly cost after grants for undergraduates with federal aid, overall and for five family income brackets: {INCOME_BRACKETS.join(', ')}.</dd>
+    <dt>Four years vs first-year pay</dt>
+    <dd>Four years of net price divided by median earnings one year after graduating.</dd>
+    <dt>Median debt</dt>
+    <dd>Federal loan debt borrowed at the college, including Grad PLUS for graduate programs. Excludes private and Parent PLUS loans.</dd>
+    <dt>Debt to first-year pay</dt>
+    <dd>Median debt divided by median earnings one year after graduating. Lower is better.</dd>
+  </dl>
+
+  <h2 id="colleges">College measures</h2>
+  <dl>
+    <dt>College median</dt>
+    <dd>Median earnings five years after graduating across all of a college's graduates.</dd>
+    <dt>Within each major</dt>
+    <dd>
+      The average percentile of a college's majors against the same major elsewhere, weighted by graduates. Needs at least three ranked majors covering
+      half of the college's graduates.
+    </dd>
+    <dt>Similar colleges</dt>
+    <dd>Nearest matches in the same Carnegie group by admission rate, average SAT, size and earnings.</dd>
+  </dl>
+
+  <h2 id="search">Search and shortcuts</h2>
+  <ul>
+    <li>Press <code>⌘K</code>, <code>Ctrl K</code> or <code>/</code> anywhere to search colleges, majors and states.</li>
+    <li>Use the arrow keys to move through results and Enter to open one. Recent results appear when the box is empty.</li>
+    <li>Save colleges, majors and programs with the Save button. My list, in the header, opens them and compares the saved colleges.</li>
+  </ul>
+
+  <h2 id="links">Shareable links</h2>
+  <p>Every view that you can change is stored in its URL, so a copied link opens the same view.</p>
+  <dl>
+    <dt>Compare</dt>
+    <dd><code>/compare/?s=164924,152080</code> opens the grid with those colleges, by Scorecard unit ID.</dd>
+    <dt>Rankings</dt>
+    <dd><code>?year=7&amp;state=MA&amp;control=public&amp;size=large&amp;cohort=50</code> filters any major's ranking.</dd>
+  </dl>
+
+  <h2 id="embeds">Embeds</h2>
+  <p>
+    Every program page has an "Embed this chart" control under its ranking chart that copies the code. Embeds show the program's earnings, its rank and
+    the chart, and update with each data release.
+  </p>
+  <p><code>{embedExample}</code></p>
+</DocPage>

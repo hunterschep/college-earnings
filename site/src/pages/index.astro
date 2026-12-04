@@ -1,5 +1,5 @@
 ---
-import HeroLines from '../components/charts/HeroLines.astro';
+import HeroRidges from '../components/charts/HeroRidges.astro';
 import Ridgeline, { type Ridge } from '../components/charts/Ridgeline.astro';
 import HeroSearch from '../components/islands/HeroSearch';
 import Avatar from '../components/ui/Avatar.astro';
@@ -10,7 +10,6 @@ import { NAV, SITE_NAME, TAGLINE } from '../lib/site';
 import type { Field } from '../lib/types';
 
 const released = new Date(`${meta.fosReleased}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-const fieldCount = fields.filter((f) => f.years.some((y) => y.n > 0)).length;
 
 // Hero chart: the 14 most common bachelor's majors, lowest-paying at the top.
 const ridges: Ridge[] = fields
@@ -22,12 +21,10 @@ const ridges: Ridge[] = fields
 const gaps = ridges.map((r) => Math.round((r.q[15] / r.q[5] - 1) * 100));
 const typicalGap = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
 
-// College mosaic: well-known colleges, each with its strongest reported major.
-const featured = [166683, 243744, 211440, 170976, 139755, 166027, 110635, 164924, 152080, 243780].map(school);
-const bestMajor = (id: number) =>
-  schoolPrograms(school(id))
-    .filter((p) => p.e[2] != null && field(p.c).cred === 3)
-    .sort((a, b) => (b.e[2] as number) - (a.e[2] as number))[0];
+// Popular colleges, highest median earnings first.
+const featured = [166683, 243744, 211440, 170976, 139755, 166027, 110635, 164924, 152080, 243780]
+  .map(school)
+  .sort((a, b) => (b.earn[2] ?? 0) - (a.earn[2] ?? 0));
 
 // Tool previews, all real rows.
 const csTop = ranked('1107', 5).slice(0, 5);
@@ -102,9 +99,8 @@ const audiences = [
 
 <Layout title={SITE_NAME} description={`${TAGLINE} Earnings for ${number(meta.counts.programs)} programs at ${number(meta.counts.schools)} colleges, from federal tax records.`}>
   <section class="backdrop -mt-[4.25rem] pt-[4.25rem]">
-    <HeroLines />
-    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" aria-hidden="true"></div>
-    <div class="relative mx-auto flex min-h-[min(78vh,760px)] max-w-3xl flex-col items-center justify-center px-4 pb-24 pt-16 text-center sm:px-6">
+    <HeroRidges />
+    <div class="relative mx-auto flex min-h-[min(92vh,880px)] max-w-3xl flex-col items-center px-4 pb-72 pt-20 text-center sm:px-6 sm:pt-24">
       <p class="reveal eyebrow">{released} College Scorecard</p>
       <h1 class="reveal mt-5 text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[4.5rem]" style="animation-delay:60ms">
         What every major at every college pays.
@@ -115,6 +111,7 @@ const audiences = [
       </p>
       <div class="mt-10 w-full max-w-xl text-left"><HeroSearch client:load /></div>
     </div>
+    <p class="absolute bottom-3 left-1/2 hidden -translate-x-1/2 text-[0.6875rem] font-medium text-white/85 lg:block">Each ridge is one major: every college's program, by median earnings</p>
   </section>
 
   <div class="mx-auto max-w-7xl space-y-28 px-4 pt-20 sm:px-6">
@@ -134,44 +131,28 @@ const audiences = [
     </section>
 
     <section>
-      <div class="mx-auto max-w-2xl text-center">
-        <h2 class="text-[1.75rem] font-medium leading-snug tracking-[-0.02em] text-ink sm:text-[2rem]">
-          {number(meta.counts.schools)} colleges and {number(fieldCount)} majors, ranked on <span class="font-semibold">what graduates earn</span>.
-        </h2>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="eyebrow">Popular colleges</p>
+          <h2 class="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-[2.5rem]">Start with a college</h2>
+          <p class="mt-2 text-sm text-ink-2">Median earnings five years after graduating, all majors combined.</p>
+        </div>
+        <a class="btn btn-secondary" href="/schools/">All {number(meta.counts.schools)} colleges</a>
       </div>
-      <ul class="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {
-          featured.map((s, i) => {
-            const best = bestMajor(s.id);
-            const wide = i === 0 || i === 7;
-            return (
-              <li class:list={[wide && 'lg:col-span-2']}>
-                <a href={schoolPath(s)} class:list={['card lift flex h-full gap-4 p-5', wide ? 'items-center' : 'flex-col justify-between']}>
-                  <span class="flex items-start justify-between gap-3">
-                    <Avatar id={s.id} name={s.name} size="lg" />
-                    {!wide && (
-                      <span class="text-right">
-                        <span class="block font-semibold tnum">{money(s.earn[2], true)}</span>
-                        <span class="block text-xs text-ink-3">median, 5 yrs</span>
-                      </span>
-                    )}
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block font-semibold leading-snug">{s.display}</span>
-                    <span class="block text-xs text-ink-3">
-                      {s.city}, {s.state}
-                    </span>
-                  </span>
-                  {wide && best && (
-                    <span class="hidden text-right sm:block">
-                      <span class="block text-xl font-semibold tracking-tight tnum">{money(best.e[2])}</span>
-                      <span class="block text-xs text-ink-3">{shortMajor(field(best.c).name)}, 5 years out</span>
-                    </span>
-                  )}
-                </a>
-              </li>
-            );
-          })
+          featured.map((s) => (
+            <li>
+              <a href={schoolPath(s)} class="card lift flex h-full flex-col p-5">
+                <Avatar id={s.id} name={s.name} size="lg" />
+                <span class="mt-4 line-clamp-2 font-semibold leading-snug">{s.display}</span>
+                <span class="text-xs text-ink-3">
+                  {s.city}, {s.state}
+                </span>
+                <span class="mt-auto pt-4 text-xl font-semibold tracking-tight tnum">{money(s.earn[2])}</span>
+              </a>
+            </li>
+          ))
         }
       </ul>
     </section>

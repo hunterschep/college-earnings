@@ -1,0 +1,61 @@
+---
+// Hero landscape: each ridge is one common major's distribution of program earnings,
+// five years after graduating, colored on the money scale by its median. Lower-paying
+// majors sit at the back in haze; higher-paying ones rise in front. Decorative; the
+// labeled version of this chart is the Ridgeline on the same page.
+import { fields } from '../../lib/data';
+import { quantileDensity } from '../../lib/scale';
+
+const W = 1440;
+const H = 560;
+const AMP = 175;
+const rows = fields
+  .filter((f) => f.cred === 3 && f.years[2].n >= 80 && f.years[2].q)
+  .sort((a, b) => b.years[2].n - a.years[2].n)
+  .slice(0, 22)
+  .sort((a, b) => (a.years[2].q as number[])[10] - (b.years[2].q as number[])[10]);
+const [d0, d1] = [26000, 120000];
+const N = 220;
+const grid = Array.from({ length: N }, (_, i) => d0 + ((d1 - d0) * i) / (N - 1));
+const curves = rows.map((f) => quantileDensity(f.years[2].q as number[], grid, (d1 - d0) * 0.02));
+const peak = Math.max(...curves.flat());
+const step = 15;
+const firstBase = H - step * (rows.length - 1) - 8;
+
+// The money scale from salmon up: the landscape is decorative, so it skips the brick red.
+const STOPS = [
+  [235, 165, 140],
+  [244, 231, 201],
+  [169, 207, 174],
+  [47, 125, 85],
+];
+const medians = rows.map((f) => (f.years[2].q as number[])[10]);
+const [m0, m1] = [Math.min(...medians), Math.max(...medians)];
+const color = (t: number) => {
+  const pos = Math.min(0.9999, Math.max(0, t)) * (STOPS.length - 1);
+  const [a, b] = [STOPS[Math.floor(pos)], STOPS[Math.floor(pos) + 1]];
+  const f = pos - Math.floor(pos);
+  return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(' ')})`;
+};
+const ridges = rows.map((f, i) => {
+  const base = firstBase + i * step;
+  const pts = curves[i].map((d, j) => `${((j / (N - 1)) * W).toFixed(1)},${(base - (d / peak) * AMP).toFixed(1)}`);
+  return {
+    area: `M0,${H} L${pts.join(' L')} L${W},${H} Z`,
+    line: `M${pts.join(' L')}`,
+    fill: color((medians[i] - m0) / (m1 - m0 || 1)),
+    haze: (0.35 + (0.65 * i) / (rows.length - 1)).toFixed(2),
+  };
+});
+---
+
+<svg class="pointer-events-none absolute inset-x-0 bottom-0 -z-[1] h-[min(460px,52%)] w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+  {
+    ridges.map((r) => (
+      <g opacity={r.haze}>
+        <path d={r.area} fill={r.fill} />
+        <path d={r.line} fill="none" stroke="#fffdf9" stroke-width="1.4" stroke-opacity="0.9" vector-effect="non-scaling-stroke" />
+      </g>
+    ))
+  }
+</svg>

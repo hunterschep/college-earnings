@@ -21,11 +21,7 @@ interface Props {
 
 const { bars, tone = 'earn', max, ariaLabel, format = (v: number) => money(v), labelWidth = 'minmax(7rem,36%)' } = Astro.props;
 const top = max ?? Math.max(1, ...bars.map((b) => b.value ?? 0));
-const fills = {
-  earn: 'linear-gradient(90deg, color-mix(in srgb, var(--earn) 45%, transparent), var(--earn))',
-  debt: 'linear-gradient(90deg, color-mix(in srgb, var(--debt) 40%, transparent), var(--debt))',
-  neutral: 'linear-gradient(90deg, color-mix(in srgb, var(--ink-3) 35%, transparent), color-mix(in srgb, var(--ink-2) 80%, transparent))',
-};
+const fills = { earn: 'var(--earn)', debt: 'var(--debt)', neutral: 'var(--ink-3)' };
 ---
 
 <ul class="space-y-2" aria-label={ariaLabel}>
@@ -46,7 +42,7 @@ const fills = {
           {b.value != null ? (
             <>
               <div
-                class:list={['h-[22px] shrink-0 rounded-md shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]', b.highlight && 'ring-2 ring-primary/40']}
+                class:list={['h-5 shrink-0 rounded', b.highlight && 'ring-2 ring-primary/40']}
                 style={`width:max(6px, calc(${((b.value / top) * 100).toFixed(1)}% - 4.75rem));background:${fills[tone]}`}
               />
               <span class="whitespace-nowrap text-[0.8125rem] font-semibold tnum">{format(b.value)}</span>

@@ -1,0 +1,55 @@
+---
+import DocPage from '../components/ui/DocPage.astro';
+import { REPO_URL } from '../lib/site';
+---
+
+<DocPage
+  title="Security and privacy"
+  eyebrow="Resources"
+  description="What College Earnings stores, what it never collects, and how the site is built and served."
+  lede="The short version: no accounts, no cookies, no tracking pixels and no data sales. What you save stays in your browser."
+  sections={[
+    { id: 'collect', label: 'What we collect' },
+    { id: 'browser', label: 'Stored in your browser' },
+    { id: 'serving', label: 'How the site is served' },
+    { id: 'source', label: 'Open source' },
+    { id: 'report', label: 'Reporting an issue' },
+  ]}
+>
+  <h2 id="collect">What we collect</h2>
+  <p>
+    Nothing that identifies you. The site has no accounts, no forms and no advertising. When analytics are turned on they use Cloudflare Web Analytics,
+    which counts page views without cookies and without fingerprinting.
+  </p>
+  <p>
+    College logos are copies of each college's own website icon, stored and served by this site, so showing a logo never contacts the college or a
+    logo service.
+  </p>
+
+  <h2 id="browser">Stored in your browser</h2>
+  <p>A few preferences are kept in your browser's local storage. They never leave your device, and clearing site data removes them.</p>
+  <dl>
+    <dt><code>saved-items</code></dt>
+    <dd>The colleges, majors and programs in My list.</dd>
+    <dt><code>income-bracket</code></dt>
+    <dd>The family income you picked for net price.</dd>
+    <dt><code>recent-searches</code></dt>
+    <dd>Your last five search results, shown when you open search.</dd>
+  </dl>
+
+  <h2 id="serving">How the site is served</h2>
+  <ul>
+    <li>Every page is built ahead of time and served as static files from Amazon S3 through Amazon CloudFront. There is no application server or database to attack.</li>
+    <li>All traffic is HTTPS, with HTTP Strict Transport Security.</li>
+    <li>Pages cannot be framed by other sites, except the embeddable charts under <code>/embed/</code>, which exist to be framed.</li>
+    <li>The storage bucket is private; only CloudFront can read it.</li>
+  </ul>
+
+  <h2 id="source">Open source</h2>
+  <p>
+    The data pipeline and the site are public, so you can see exactly how every number is produced. <a href={REPO_URL} rel="noopener">View the source</a>.
+  </p>
+
+  <h2 id="report">Reporting an issue</h2>
+  <p>If you find a security problem or a wrong number, open an issue on the <a href={`${REPO_URL}/issues`} rel="noopener">project's issue tracker</a>.</p>
+</DocPage>

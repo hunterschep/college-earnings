@@ -59,8 +59,8 @@ const ticks = all.length ? niceTicks(d0, d1, 4) : [];
             {r.whisker && <div class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-earn-soft/70" style={span(...r.whisker)} />}
             {r.band && (
               <div
-                class="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]"
-                style={`${span(...r.band)};background:linear-gradient(90deg, var(--earn-soft), color-mix(in srgb, var(--earn) 60%, var(--earn-soft)))`}
+                class="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-full bg-earn-soft"
+                style={span(...r.band)}
               />
             )}
             {r.mid != null && <div class="absolute top-1/2 h-5 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/70" style={`left:${pos(r.mid)}`} />}

@@ -72,21 +72,30 @@ function initTabs() {
   });
 }
 
-/** [data-spy] nav: marks the link for the section currently in view. */
+/** [data-spy] nav: marks the link for the last section whose top has passed under the header. */
 function initSectionNav() {
   const nav = document.querySelector<HTMLElement>('[data-spy]');
   if (!nav) return;
   const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
-  const sections = links.map((l) => document.getElementById(l.hash.slice(1))).filter((s): s is HTMLElement => s != null);
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (!visible) return;
-      links.forEach((l) => l.toggleAttribute('aria-current', l.hash === `#${visible.target.id}`));
+  const targets = links.map((l) => document.getElementById(l.hash.slice(1)));
+  let queued = false;
+  const update = () => {
+    queued = false;
+    let current = -1;
+    targets.forEach((t, i) => {
+      if (t && t.getBoundingClientRect().top <= 160) current = i;
+    });
+    links.forEach((l, i) => l.toggleAttribute('aria-current', i === current));
+  };
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!queued) requestAnimationFrame(update);
+      queued = true;
     },
-    { rootMargin: '-120px 0px -60% 0px' },
+    { passive: true },
   );
-  sections.forEach((s) => observer.observe(s));
+  update();
 }
 
 export function initPage() {

@@ -168,6 +168,24 @@
     -webkit-backdrop-filter: blur(40px) saturate(180%);
     backdrop-filter: blur(40px) saturate(180%);
   }
+  /* Glass as a background layer, for containers whose children float their own glass
+     (the header and its menus): a frosted element can't blur through a frosted parent. */
+  .glass-bg {
+    position: relative;
+    isolation: isolate;
+  }
+  .glass-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--glass);
+    border: 1px solid var(--glass-rim);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-edge);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
+  }
   /* Liquid glass pane on the warm backdrop: bright frost, lit top edge, soft depth. */
   .pane {
     position: relative;
@@ -612,6 +630,7 @@
 
 /* Glass fallbacks: solid panels when transparency is reduced or blur is unsupported. */
 @media (prefers-reduced-transparency: reduce) {
+  .glass-bg::before,
   .glass,
   .pane,
   .btn-glass,
@@ -622,6 +641,7 @@
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bg::before,
   .glass,
   .pane,
   .btn-glass,
