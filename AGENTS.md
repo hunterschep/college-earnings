@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Working notes for anyone (human or agent) changing this repo. Product context and history are in `PLAN.md`; setup commands are in `README.md`.
+Working notes for anyone (human or agent) changing this repo. Product status, strategy and data caveats are in `PLAN.md`; setup commands are in `README.md`.
 
 ## What this is
 
@@ -25,7 +25,7 @@ cd pipeline && uv run ruff check .. && uv run ruff format --check ..   # all Pyt
 cd site && npm run dev                # http://localhost:4321
 cd site && npm run check && npm run knip && npm test  # types, unused code and deps, unit tests
 cd site && npm run build:sample       # representative subset, under a minute
-cd site && npm run build              # full build, about 3 minutes
+cd site && npm run build              # full build, about 6 minutes
 cd site && npm run e2e                # Playwright against the built site (run a build first)
 E2E_BASE_URL=https://d1o04v0rucpp07.cloudfront.net npx playwright test   # against live
 ```

@@ -11,7 +11,8 @@ data/logos/ College website icons, 64px PNGs (tracked in git)
 site/       Astro static site: ~55,000 prebuilt pages plus small Preact islands
 infra/      CloudFormation for a private S3 bucket behind CloudFront
 scripts/    deploy.sh
-PLAN.md     Product and technical plan
+PLAN.md     Product plan: status, strategy, data caveats, decisions
+AGENTS.md   How the code is organized and how to work in it
 ```
 
 ## Run it locally
@@ -41,7 +42,7 @@ cd site && npm run check && npm test
 cd site && npm run build:sample && npm run e2e   # Playwright against the built site
 ```
 
-`npm run build:sample` builds a representative subset in under a minute. `npm run build` builds everything, share images included (about 2.5 minutes).
+`npm run build:sample` builds a representative subset in under a minute. `npm run build` builds everything, share images included (about 6 minutes).
 
 ## New Scorecard release
 
