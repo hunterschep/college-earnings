@@ -23,7 +23,7 @@ cd pipeline && uv run ce-logos        # fetch missing college icons into data/lo
 cd pipeline && uv run pytest
 cd pipeline && uv run ruff check && uv run ruff format --check
 cd site && npm run dev                # http://localhost:4321
-cd site && npm run check && npm test  # astro check + vitest
+cd site && npm run check && npm run knip && npm test  # types, unused code and deps, unit tests
 cd site && npm run build:sample       # representative subset, under a minute
 cd site && npm run build              # full build, about 3 minutes
 cd site && npm run e2e                # Playwright against the built site (run a build first)

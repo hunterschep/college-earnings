@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { INCOME_BRACKETS, money } from '../../lib/format';
 
-export const INCOME_KEY = 'income-bracket';
+const INCOME_KEY = 'income-bracket';
 
 export function savedIncome(): number {
   const raw = localStorage.getItem(INCOME_KEY);

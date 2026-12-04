@@ -1,7 +1,7 @@
 // The money scale, shared by charts that color by earnings: brick red for the lowest
 // values through sand to dark green for the highest. Matches the --ramp-* tile colors.
 
-export const MONEY_STOPS: [number, number, number][] = [
+const MONEY_STOPS: [number, number, number][] = [
   [180, 80, 58],
   [235, 165, 140],
   [244, 231, 201],
