@@ -20,7 +20,7 @@ const description = leader
   : `Every ${f.name} program ranked by graduates' earnings.`;
 ---
 
-<Layout title={`Best-paying ${f.name} programs`} description={description}>
+<Layout title={`Best-paying ${f.name} programs`} description={description} ogImage={`/og/majors/${f.cip}.png`}>
   <div class="mx-auto max-w-6xl px-4 pt-8">
     <Breadcrumbs items={[{ label: 'Rankings', href: '/rankings/' }, { label: f.name }]} />
     <header class="mt-6 mb-8 max-w-3xl">

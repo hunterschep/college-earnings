@@ -45,7 +45,7 @@ const rails = YEARS.map((y, i) => {
 const description = `${f.name} graduates earn a median ${money(nat?.[1] ?? null)} five years after graduating. See all ${number(f.programs)} college programs ranked, from top to bottom.`;
 ---
 
-<Layout title={`${f.name} salaries by college`} description={description}>
+<Layout title={`${f.name} salaries by college`} description={description} ogImage={`/og/majors/${f.cip}.png`}>
   <div class="mx-auto max-w-6xl px-4 pt-8">
     <Breadcrumbs items={[{ label: 'Majors', href: '/majors/' }, { label: f.familyShort, href: `/majors/#family-${f.family}` }, { label: f.name }]} />
 

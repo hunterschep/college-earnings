@@ -1,0 +1,56 @@
+import type { APIRoute, GetStaticPaths } from 'astro';
+import { fields, meta, pageSchools } from '../../lib/data';
+import { money, number, topShare } from '../../lib/format';
+import { type Card, renderCard } from '../../lib/og';
+import { TAGLINE } from '../../lib/site';
+
+export const getStaticPaths = (() => {
+  const paths: { params: { slug: string }; props: { card: Card } }[] = [
+    {
+      params: { slug: 'default' },
+      props: {
+        card: {
+          title: TAGLINE,
+          subtitle: `${number(meta.counts.programs)} programs at ${number(meta.counts.schools)} colleges`,
+          value: number(meta.counts.programs),
+          valueLabel: 'programs ranked against their peers',
+        },
+      },
+    },
+  ];
+  for (const s of pageSchools) {
+    const value = s.earn[2];
+    paths.push({
+      params: { slug: `schools/${s.id}` },
+      props: {
+        card: {
+          title: s.display,
+          subtitle: `${s.city}, ${s.state}`,
+          value: value != null ? money(value) : undefined,
+          valueLabel: value != null ? 'median earnings 5 years after graduating' : undefined,
+          badge: s.rank5 != null && s.rank5Of != null ? `${topShare(s.rank5, s.rank5Of)} of colleges` : undefined,
+        },
+      },
+    });
+  }
+  for (const f of fields) {
+    const nat = f.years[2].nat?.[1] ?? null;
+    paths.push({
+      params: { slug: `majors/${f.cip}` },
+      props: {
+        card: {
+          title: f.name,
+          subtitle: `${number(f.programs)} college programs ranked`,
+          value: nat != null ? money(nat) : undefined,
+          valueLabel: nat != null ? 'typical graduate, 5 years after graduating' : undefined,
+        },
+      },
+    });
+  }
+  return paths;
+}) satisfies GetStaticPaths;
+
+export const GET: APIRoute = async ({ props }) => {
+  const png = await renderCard((props as { card: Card }).card);
+  return new Response(png, { headers: { 'Content-Type': 'image/png' } });
+};

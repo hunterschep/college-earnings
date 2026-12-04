@@ -96,7 +96,7 @@ const jsonLd = {
 };
 ---
 
-<Layout title={title} description={description} jsonLd={jsonLd}>
+<Layout title={title} description={description} jsonLd={jsonLd} ogImage={`/og/schools/${s.id}.png`}>
   <div class="mx-auto max-w-6xl px-4 pt-8">
     <Breadcrumbs items={[{ label: 'Schools', href: '/schools/' }, { label: s.display, href: schoolPath(s) }, { label: f.name }]} />
 
