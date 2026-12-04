@@ -1,9 +1,10 @@
-// Small Preact building blocks shared by the islands.
+// Small Preact building blocks shared by the islands. They also render statically in
+// Astro pages, so lists and tables look the same with or without JavaScript.
 
 import type { ComponentChildren } from 'preact';
 import { MARK_BASE, MARK_INITIALS, MARK_LOGO, MARK_SIZES, type MarkSize, initials, logoUrl } from '../../lib/avatar';
 import { ICONS, type IconName } from '../../lib/icons';
-import { number } from '../../lib/format';
+import { control, number, ordinal } from '../../lib/format';
 
 export function Icon({ name, size = 16, class: className = '' }: { name: IconName; size?: number; class?: string }) {
   return (
@@ -122,5 +123,89 @@ export function Empty({ title, children }: { title: string; children?: Component
       <p class="font-semibold">{title}</p>
       {children && <p class="mt-1 text-sm text-ink-2">{children}</p>}
     </div>
+  );
+}
+
+/** Position in a ranked list; the top three get podium colors. */
+export function Rank({ n }: { n: number }) {
+  return <span class={n <= 3 ? `rank rank-${n}` : 'rank'}>{n}</span>;
+}
+
+/** A percentile with a small bar, as "92nd". */
+export function Percentile({ value, title }: { value: number; title?: string }) {
+  return (
+    <span class="pct" title={title}>
+      <i>
+        <b style={{ width: `${value}%` }} />
+      </i>
+      {ordinal(value)}
+    </span>
+  );
+}
+
+/** The college column of ranking tables: logo, linked name, state and control. */
+export function CollegeCell({ id, name, logo, url, st, ctl }: { id: number; name: string; logo: boolean; url: string; st: string; ctl: string | null }) {
+  return (
+    <div class="flex items-center gap-3">
+      <SchoolLogo id={id} name={name} logo={logo} />
+      <div class="min-w-0">
+        <a class="row-link block truncate font-medium" href={url}>
+          {name}
+        </a>
+        <div class="text-xs text-ink-3">
+          {st}, {control(ctl)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Column header that sorts its table, with its state announced to assistive tech. */
+export function SortHeader({
+  label,
+  active,
+  desc,
+  onSort,
+  num = true,
+  class: className = '',
+}: {
+  label: string;
+  active: boolean;
+  desc: boolean;
+  onSort: () => void;
+  num?: boolean;
+  class?: string;
+}) {
+  return (
+    <th scope="col" data-num={num || undefined} class={className} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" class="sort" onClick={onSort}>
+        {label}
+        {active && <Icon name="chevronDown" size={12} class={desc ? '' : 'rotate-180'} />}
+      </button>
+    </th>
+  );
+}
+
+/** Filter by state, listing the states present in the data. */
+export function StateSelect({ value, states, onChange }: { value: string; states: string[]; onChange: (v: string) => void }) {
+  return (
+    <SelectField label="State" value={value} onChange={onChange}>
+      <option value="">All states</option>
+      {states.map((s) => (
+        <option value={s}>{s}</option>
+      ))}
+    </SelectField>
+  );
+}
+
+/** Filter by control; values match the rows' ctl field. */
+export function ControlSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <SelectField label="Public or private" value={value} onChange={onChange}>
+      <option value="">Public and private</option>
+      <option value="public">Public</option>
+      <option value="private">Private nonprofit</option>
+      <option value="forprofit">For-profit</option>
+    </SelectField>
   );
 }

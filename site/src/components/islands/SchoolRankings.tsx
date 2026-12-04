@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SchoolRow } from '../../lib/rows';
-import { control, money, number, ordinal, share } from '../../lib/format';
-import { Empty, Pager, SchoolLogo, Seg, SelectField, SkeletonRows } from './ui';
+import { money, number, share } from '../../lib/format';
+import { CollegeCell, ControlSelect, Empty, Pager, Percentile, Rank, Seg, SelectField, SkeletonRows, StateSelect } from './ui';
 
 const GROUPS = [
   { id: '', label: 'All college types' },
@@ -56,18 +56,8 @@ export default function SchoolRankings() {
           ]}
           onChange={setMode}
         />
-        <SelectField label="State" value={state} onChange={setState}>
-          <option value="">All states</option>
-          {states.map((s) => (
-            <option value={s}>{s}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Public or private" value={ctl} onChange={setCtl}>
-          <option value="">Public and private</option>
-          <option value="public">Public</option>
-          <option value="private">Private nonprofit</option>
-          <option value="forprofit">For-profit</option>
-        </SelectField>
+        <StateSelect value={state} states={states} onChange={setState} />
+        <ControlSelect value={ctl} onChange={setCtl} />
         <SelectField label="College type" value={group} onChange={setGroup}>
           {GROUPS.map((g) => (
             <option value={g.id}>{g.label}</option>
@@ -101,32 +91,17 @@ export default function SchoolRankings() {
                 const earn = <span class="font-semibold tnum">{money(r.e[2])}</span>;
                 const mix =
                   r.mix != null ? (
-                    <span class="pct">
-<i>
-<b style={{ width: `${r.mix}%` }} />
-</i>
-{ordinal(r.mix)}
-</span>
+                    <Percentile value={r.mix} />
                   ) : (
                     <span class="text-ink-3">-</span>
                   );
                 return (
                   <tr>
                     <td>
-                      <span class={`rank ${i < 3 ? `rank-${i + 1}` : ''}`}>{i + 1}</span>
+                      <Rank n={i + 1} />
                     </td>
                     <td class="min-w-[15rem]">
-                      <div class="flex items-center gap-3">
-                        <SchoolLogo id={r.id} name={r.name} logo={r.logo} />
-                        <div class="min-w-0">
-                          <a class="row-link block truncate font-medium" href={r.url}>
-                            {r.name}
-                          </a>
-                          <div class="text-xs text-ink-3">
-                            {r.st}, {control(r.ctl)}
-                          </div>
-                        </div>
-                      </div>
+                      <CollegeCell id={r.id} name={r.name} logo={r.logo} url={r.url} st={r.st} ctl={r.ctl} />
                     </td>
                     <td data-num>{mode === 'earn' ? earn : mix}</td>
                     <td data-num class="hidden sm:table-cell">

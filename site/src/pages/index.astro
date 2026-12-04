@@ -3,11 +3,12 @@ import HeroRidges from '../components/charts/HeroRidges.astro';
 import CollegeMap from '../components/islands/CollegeMap';
 import HeroSearch from '../components/islands/HeroSearch';
 import UsBasemap from '../components/charts/UsBasemap.astro';
+import { Percentile, Rank } from '../components/islands/ui';
 import Avatar from '../components/ui/Avatar.astro';
 import Layout from '../layouts/Layout.astro';
 import { field, fields, meta, programs, rankingPath, ranked, school, schoolPath, schoolPrograms, schools } from '../lib/data';
 import { moneyColor } from '../lib/colors';
-import { money, number, ordinal, shortMajor, shortSchool } from '../lib/format';
+import { money, number, shortMajor, shortSchool } from '../lib/format';
 import { SITE_NAME, TAGLINE } from '../lib/site';
 import type { Field } from '../lib/types';
 
@@ -255,7 +256,7 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
                 {b.rows.map((r, ri) => (
                   <li class="border-b border-line last:border-0 md:[&:nth-last-child(2)]:border-0">
                     <a href={r.href} class="group flex items-center gap-3 py-3">
-                      <span class:list={['rank', ri < 3 && `rank-${ri + 1}`]}>{ri + 1}</span>
+                      <Rank n={ri + 1} />
                       {'id' in r && r.id != null && <Avatar id={r.id} name={r.name} size="sm" />}
                       <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm font-medium group-hover:underline">{r.name}</span>
@@ -269,12 +270,7 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
                           <span class="text-sm font-semibold tnum">{money(r.value, true)}</span>
                         </span>
                       ) : (
-                        <span class="pct">
-                          <i>
-                            <b style={`width:${r.pct}%`} />
-                          </i>
-                          {ordinal(r.pct)}
-                        </span>
+                        <Percentile value={r.pct} />
                       )}
                     </a>
                   </li>
