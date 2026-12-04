@@ -1,7 +1,7 @@
 // Up to four colleges side by side: summary rows, then every major any of them offers.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { INCOME_BRACKETS, money, ordinal, share, yearsOut } from '../../lib/format';
+import { INCOME_BRACKETS, money, ordinal, share, shortMajor, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { savedIncome } from './IncomePicker';
 import { ResultIcon, useSearch } from './Search';
@@ -122,7 +122,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const contested = allRows.filter((r) => [...r.cells.values()].filter((p) => p.e[yi] != null).length > 1);
   const wins = new Map(schools.map((s) => [s.id, contested.filter((r) => r.cells.get(s.id)?.e[yi] === r.best).length]));
   const leader = schools.length > 1 ? [...schools].sort((a, b) => (wins.get(b.id) ?? 0) - (wins.get(a.id) ?? 0))[0] : null;
-  const cols = `minmax(12rem, 1.15fr) repeat(${Math.max(schools.length, 1)}, minmax(10rem, 1fr))`;
+  const cols = `minmax(8.5rem, 1.15fr) repeat(${Math.max(schools.length, 1)}, minmax(8.5rem, 1fr))`;
 
   const add = (id: number) => {
     setQuery('');
@@ -234,11 +234,11 @@ export default function CompareGrid({ families }: { families: Record<string, str
                 {ids.map((id) => {
                   const s = data.get(id);
                   return (
-                    <div class="flex items-start gap-2.5 border-l border-line p-4">
+                    <div class="relative flex flex-col gap-2 border-l border-line p-4 sm:flex-row sm:items-start sm:gap-2.5">
                       {s ? (
                         <>
                           <SchoolLogo id={s.id} name={s.name} logo={s.logo} />
-                          <div class="min-w-0 flex-1">
+                          <div class="min-w-0 flex-1 pr-6 [overflow-wrap:anywhere]">
                             <a class="block text-sm font-semibold leading-tight hover:text-ink-2" href={s.url}>
                               {s.name}
                             </a>
@@ -252,7 +252,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
                       )}
                       <button
                         type="button"
-                        class="grid size-7 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink"
+                        class="absolute right-2 top-2 grid size-7 place-items-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink"
                         aria-label={`Remove ${s?.name ?? 'college'}`}
                         onClick={() => setIds((list) => list.filter((x) => x !== id))}
                       >
@@ -286,8 +286,8 @@ export default function CompareGrid({ families }: { families: Record<string, str
                     g.rows.map((r) => (
                       <div class="grid text-sm" style={{ gridTemplateColumns: cols }}>
                         <div class="sticky left-0 bg-surface/90 px-4 py-1.5 leading-tight backdrop-blur">
-                          <a class="text-ink-2 hover:text-ink" href={r.url}>
-                            {r.name}
+                          <a class="text-ink-2 hover:text-ink" href={r.url} title={r.name}>
+                            {shortMajor(r.name)}
                           </a>
                         </div>
                         {schools.map((s) => {

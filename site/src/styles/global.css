@@ -345,8 +345,12 @@
   }
 
   /* Segmented control */
+  /* Never wider than its container: on narrow screens it scrolls instead of overflowing. */
   .seg {
     display: inline-flex;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
     padding: 3px;
     gap: 2px;
     border-radius: 9px;
@@ -354,6 +358,7 @@
   }
   .seg button,
   .seg a {
+    flex-shrink: 0;
     height: 1.85rem;
     padding: 0 0.7rem;
     border-radius: 6px;
@@ -364,6 +369,12 @@
     transition:
       color 0.15s,
       background 0.15s;
+  }
+  @media (max-width: 40rem) {
+    .seg button,
+    .seg a {
+      padding: 0 0.5rem;
+    }
   }
   .seg button:hover,
   .seg a:hover {
