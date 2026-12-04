@@ -1,5 +1,5 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { schoolPath, schoolPrograms, schools, school } from '../../../lib/data';
+import { logoIds, school, schoolPath, schoolPrograms, schools } from '../../../lib/data';
 import { toRow } from '../../../lib/rows';
 
 export const getStaticPaths = (() => schools.map((s) => ({ params: { id: String(s.id) } }))) satisfies GetStaticPaths;
@@ -19,6 +19,7 @@ export const GET: APIRoute = ({ params }) => {
     debt: s.debt,
     admit: s.admit,
     completion: s.completion,
+    logo: logoIds.has(s.id),
     programs: schoolPrograms(s).map(toRow),
   };
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });

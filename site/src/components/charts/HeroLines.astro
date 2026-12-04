@@ -1,0 +1,35 @@
+---
+// Decorative hero background: the earnings distributions of the most common majors,
+// drawn as stacked fine lines that fade toward the center where the copy sits.
+import { fields } from '../../lib/data';
+import { quantileDensity } from '../../lib/scale';
+
+const W = 1440;
+const H = 760;
+const rows = fields
+  .filter((f) => f.cred === 3 && f.years[2].n >= 60 && f.years[2].q)
+  .sort((a, b) => b.years[2].n - a.years[2].n)
+  .slice(0, 34)
+  .sort((a, b) => (a.years[2].q as number[])[10] - (b.years[2].q as number[])[10]);
+const [d0, d1] = [20000, 150000];
+const N = 180;
+const grid = Array.from({ length: N }, (_, i) => d0 + ((d1 - d0) * i) / (N - 1));
+const curves = rows.map((f) => quantileDensity(f.years[2].q as number[], grid, (d1 - d0) * 0.022));
+const peak = Math.max(...curves.flat());
+const step = (H - 220) / rows.length;
+const paths = curves.map((c, i) => {
+  const base = 200 + i * step;
+  return 'M' + c.map((d, j) => `${((j / (N - 1)) * W).toFixed(1)},${(base - (d / peak) * 150).toFixed(1)}`).join(' L');
+});
+---
+
+<svg class="hero-lines pointer-events-none absolute inset-x-0 bottom-0 -z-[1] h-full w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  {paths.map((d, i) => <path d={d} fill="none" stroke="#3a2416" stroke-opacity={(0.07 + (i / paths.length) * 0.13).toFixed(3)} stroke-width="1.1" />)}
+</svg>
+
+<style>
+  .hero-lines {
+    -webkit-mask-image: radial-gradient(ellipse 38% 46% at 50% 42%, transparent 35%, #000 100%);
+    mask-image: radial-gradient(ellipse 38% 46% at 50% 42%, transparent 35%, #000 100%);
+  }
+</style>

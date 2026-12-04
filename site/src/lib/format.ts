@@ -64,3 +64,22 @@ export function premium(value: N, reference: N): string {
 }
 
 export const INCOME_BRACKETS = ['$0-30K', '$30-48K', '$48-75K', '$75-110K', '$110K+'] as const;
+
+/** Shorter major name for tight spaces: drops ", General" and similar tails. */
+const SHORT: Record<string, string> = {
+  'Teacher Education and Professional Development, Specific Levels and Methods': 'Teacher Education',
+  'Sports, Kinesiology, and Physical Education/Fitness': 'Kinesiology and Physical Education',
+  'Business Administration, Management and Operations': 'Business Administration',
+  'Electrical, Electronics, and Communications Engineering': 'Electrical Engineering',
+  'Aerospace, Aeronautical, and Astronautical/Space Engineering': 'Aerospace Engineering',
+  'Pharmacy, Pharmaceutical Sciences, and Administration': 'Pharmacy',
+};
+
+export function shortMajor(name: string): string {
+  if (SHORT[name]) return SHORT[name];
+  return name
+    .replace(/,\s*General$/, '')
+    .replace(/ and Related (Services|Programs|Sciences|Fields)$/, '')
+    .replace(/,\s*Other$/, ' (other)')
+    .replace(/^Registered Nursing, .*$/, 'Registered Nursing');
+}

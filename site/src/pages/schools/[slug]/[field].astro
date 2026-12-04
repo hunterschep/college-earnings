@@ -1,12 +1,18 @@
 ---
-import Breadcrumbs from '../../../components/Breadcrumbs.astro';
-import Section from '../../../components/Section.astro';
 import Bars from '../../../components/charts/Bars.astro';
+import Gauge from '../../../components/charts/Gauge.astro';
 import Rails, { type RailRow } from '../../../components/charts/Rails.astro';
 import FieldStrip from '../../../components/islands/FieldStrip';
 import IncomePicker from '../../../components/islands/IncomePicker';
+import SaveButton from '../../../components/islands/SaveButton';
+import Avatar from '../../../components/ui/Avatar.astro';
+import Icon from '../../../components/ui/Icon.astro';
+import PageHeader from '../../../components/ui/PageHeader.astro';
+import Section from '../../../components/ui/Section.astro';
+import SectionNav from '../../../components/ui/SectionNav.astro';
+import Stat from '../../../components/ui/Stat.astro';
 import Layout from '../../../layouts/Layout.astro';
-import { YEARS, degreeLabel, field, fieldPath, pagePrograms, programPath, rankingPath, school, schoolPath, yearIndex } from '../../../lib/data';
+import { YEARS, logoIds, degreeLabel, field, fieldPath, pagePrograms, programPath, rankingPath, school, schoolPath, yearIndex } from '../../../lib/data';
 import { INCOME_BRACKETS, control, money, number, percentile, premium, rank, ratio, topShare, yearsOut } from '../../../lib/format';
 import { fieldNote, headlineYear, nationalMedian, similarPrograms, topMajors } from '../../../lib/insights';
 import type { Program } from '../../../lib/types';
@@ -27,6 +33,7 @@ const value = p.e[hi];
 const n = f.years[hi].n;
 const nat = nationalMedian(f, hy);
 const note = fieldNote(f);
+const pct = p.p[hi];
 
 const rails: RailRow[] = YEARS.map((y, i) => {
   const fy = f.years[i];
@@ -48,6 +55,12 @@ const grad = f.cred !== 3;
 const peers = similarPrograms(s, p.c).map((o) => ({ program: o, school: school(o.s) }));
 const debtToEarnings = p.debt != null && p.e[0] != null ? p.debt / p.e[0] : null;
 const compareIds = [s.id, ...peers.slice(0, 3).map((x) => x.school.id)].join(',');
+const groups = [
+  { label: 'Received a Pell Grant', value: p.pell[0] },
+  { label: 'No Pell Grant', value: p.pell[1] },
+  { label: 'Men', value: p.sex[0] },
+  { label: 'Women and other', value: p.sex[1] },
+].filter((b) => b.value != null);
 
 const title = `${degreeLabel(f)} at ${s.display}`;
 const description =
@@ -95,207 +108,211 @@ const jsonLd = {
     },
   ],
 };
+const embedCode = `<iframe src="${new URL(`/embed/?p=${p.s}:${f.id}`, Astro.site)}" width="100%" height="340" style="border:0" title="${title} earnings" loading="lazy"></iframe>`;
+const sections = [
+  { id: 'ranking', label: 'Ranking' },
+  { id: 'over-time', label: 'Over time' },
+  { id: 'cost', label: 'Cost and debt' },
+  ...(groups.length ? [{ id: 'groups', label: 'Who earns what' }] : []),
+  { id: 'questions', label: 'Questions' },
+];
 ---
 
 <Layout title={title} description={description} jsonLd={jsonLd} ogImage={`/og/schools/${s.id}.png`}>
-  <div class="mx-auto max-w-6xl px-4 pt-8">
-    <Breadcrumbs items={[{ label: 'Schools', href: '/schools/' }, { label: s.display, href: schoolPath(s) }, { label: degreeLabel(f) }]} />
+  <PageHeader
+    title={title}
+    crumbs={[{ label: 'Colleges', href: '/schools/' }, { label: s.display, href: schoolPath(s) }, { label: degreeLabel(f) }]}
+    lede={`${f.degree} degree. ${s.city}, ${s.state}. ${control(s.control)}.${p.grads != null ? ` About ${number(p.grads)} graduates a year.` : ''}`}
+  >
+    <Avatar slot="avatar" id={s.id} name={s.name} size="xl" />
+    <Fragment slot="title">
+      <a href={fieldPath(f)} class="hover:text-ink-2">{f.name}</a>
+      <span class="font-normal text-ink-3"> at </span>
+      <a href={schoolPath(s)} class="hover:text-ink-2">{s.display}</a>
+    </Fragment>
+    <Fragment slot="meta">
+      <span class="badge">{f.degree}</span>
+      {p.r[hi] != null && <span class="badge badge-earn">{topShare(p.r[hi] as number, n)} of {number(n)} programs</span>}
+      {nat != null && value != null && <span class="badge">{premium(value, nat)} vs the typical {f.name} graduate</span>}
+    </Fragment>
+    <Fragment slot="actions">
+      <SaveButton client:idle item={{ key: `program:${s.id}:${f.id}`, kind: 'program', name: `${f.name} at ${s.display}`, sub: f.degree, url: programPath(p), schoolId: s.id, logo: logoIds.has(s.id) }} />
+      <button type="button" class="btn btn-secondary" data-share><Icon name="share" size={15} /><span data-label>Share</span></button>
+      <a class="btn" href={`/compare/?s=${compareIds}`}><Icon name="compare" size={15} />Compare</a>
+    </Fragment>
+  </PageHeader>
 
-    <header class="mt-6 max-w-3xl">
-      <h1 class="text-4xl sm:text-5xl">
-        <a href={fieldPath(f)} class="hover:underline decoration-2 underline-offset-4">{f.name}</a>
-        <span class="text-ink-2 font-normal"> at </span>
-        <a href={schoolPath(s)} class="hover:underline decoration-2 underline-offset-4">{s.display}</a>
-      </h1>
-      <p class="mt-3 text-ink-2">
-        {f.degree} degree. {s.city}, {s.state}. {control(s.control)}.{' '}
-        {p.grads != null && <>About {number(p.grads)} graduates a year.</>}
-      </p>
-    </header>
-
-    <section class="mt-8 panel p-5 sm:p-8 grid gap-8 lg:grid-cols-[1.3fr_1fr]" aria-label="Headline earnings">
-      <div>
-        <p class="text-sm font-medium text-ink-2">Median earnings {yearsOut(hy, true)}</p>
-        <p class="mt-1 text-6xl sm:text-7xl font-semibold tracking-tight">{money(value)}</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          {p.r[hi] != null && <span class="chip">{topShare(p.r[hi] as number, n)} of {number(n)} {f.name} programs</span>}
-          {nat != null && value != null && (
-            <span class="chip bg-sunken">{premium(value, nat)} vs the typical {f.name} graduate</span>
-          )}
+  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+    <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+      <div class="card grid items-center gap-6 p-6 sm:col-span-2 sm:grid-cols-[1fr_auto] lg:col-span-1 lg:row-span-2">
+        <div>
+          <dt class="text-sm text-ink-2">Median earnings {yearsOut(hy, true)}</dt>
+          <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(value)}</dd>
+          {note ? <p class="mt-3 max-w-sm text-xs leading-relaxed text-ink-3">{note}</p> : nat != null && <p class="mt-3 text-sm text-ink-2">Typical {f.name} graduate nationally: <span class="font-medium text-ink tnum">{money(nat)}</span></p>}
         </div>
-        {note && <p class="mt-4 text-sm text-ink-2 max-w-md">{note}</p>}
+        {pct != null && <Gauge value={pct} label={`among ${number(n)} programs`} />}
       </div>
-      <dl class="grid grid-cols-2 gap-x-6 gap-y-5 self-center">
-        <div>
-          <dt class="text-sm text-ink-2">1 year out</dt>
-          <dd class="text-2xl font-semibold">{money(p.e[0])}</dd>
-        </div>
-        <div>
-          <dt class="text-sm text-ink-2">7 years out</dt>
-          <dd class="text-2xl font-semibold">{money(p.e[3])}</dd>
-        </div>
-        <div>
-          <dt class="text-sm text-ink-2">Median debt</dt>
-          <dd class="text-2xl font-semibold">{money(p.debt)}</dd>
-        </div>
-        <div>
-          <dt class="text-sm text-ink-2">Debt to first-year pay</dt>
-          <dd class="text-2xl font-semibold">{ratio(debtToEarnings)}</dd>
-        </div>
-      </dl>
-    </section>
+      <Stat label="1 year out" value={money(p.e[0])} sub={p.r[0] != null ? rank(p.r[0], f.years[0].n) : undefined} />
+      <Stat label="7 years out" value={money(p.e[3])} sub={p.r[3] != null ? rank(p.r[3], f.years[3].n) : undefined} />
+      <Stat label="Median debt" value={money(p.debt)} tone="debt" />
+      <Stat label="Debt to first-year pay" value={ratio(debtToEarnings)} sub="Lower is better" />
+    </dl>
+  </div>
 
-    <div class="mt-14 grid gap-14 lg:grid-cols-[1fr_20rem] lg:gap-12">
-      <div class="space-y-14 min-w-0">
-        <Section
-          title={`Where it ranks among ${number(n)} ${f.name} programs`}
-          lede="Each dot is one college's program, placed by its graduates' median earnings. Hover a dot to see the school, or click it to open that program."
-        >
+  <SectionNav items={sections} />
+
+  <div class="mx-auto mt-10 grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_20rem]">
+    <div class="min-w-0 space-y-12">
+      <Section
+        id="ranking"
+        title={`Where it ranks among ${number(n)} ${f.name} programs`}
+        lede="Each dot is one college's program, placed by its graduates' median earnings. Hover a dot to see the college, or click it to open that program."
+      >
+        <a slot="actions" class="btn btn-secondary btn-sm" href={rankingPath(f)}>Full ranking</a>
+        <div class="card p-5 sm:p-6">
           <FieldStrip client:visible fieldId={f.id} highlight={p.s} year={hy} />
-          <div class="mt-3 flex flex-wrap items-start gap-x-6 gap-y-2 text-sm">
-            <a class="link" href={rankingPath(f)}>See the full {f.name} ranking</a>
-            <details>
-              <summary class="cursor-pointer link">Embed this chart</summary>
-              <p class="mt-2 text-ink-2">Paste this into your site or article:</p>
-              <textarea
-                readonly
-                rows="3"
-                class="mt-1 w-full sm:w-[34rem] rounded-lg border border-line bg-surface p-2 text-xs"
-                aria-label="Embed code"
-                onfocus="this.select()"
-              >{`<iframe src="${new URL(`/embed/?p=${p.s}:${f.id}`, Astro.site)}" width="100%" height="330" style="border:0" title="${title} earnings" loading="lazy"></iframe>`}</textarea>
-            </details>
+        </div>
+        <details class="group mt-3">
+          <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
+            <Icon name="code" size={14} />Embed this chart
+            <Icon name="chevronDown" size={14} class="transition-transform group-open:rotate-180" />
+          </summary>
+          <div class="card mt-3 p-4">
+            <p class="text-sm text-ink-2">Paste this into a site or article. The chart updates with each data release.</p>
+            <textarea id="embed-code" readonly rows="3" class="field mt-2 h-auto w-full py-2 font-mono text-xs" aria-label="Embed code">{embedCode}</textarea>
+            <button type="button" class="btn btn-secondary btn-sm mt-2" data-copy="embed-code"><Icon name="copy" size={13} /><span data-label>Copy code</span></button>
           </div>
-        </Section>
+        </details>
+      </Section>
 
-        <Section
-          title="At every point after graduating"
-          lede="How this program compares with all programs in the field at 1, 4, 5 and 7 years. Each row measures a different graduating class, so read each one on its own rather than as one class's career."
-        >
+      <Section
+        id="over-time"
+        title="At every point after graduating"
+        lede="How this program compares with all programs in the field at 1, 4, 5 and 7 years. Each row measures a different graduating class, so read each one on its own rather than as one class's career."
+      >
+        <div class="card p-5 sm:p-6">
           <Rails rows={rails} ariaLabel={`${f.name} at ${s.display} compared with all programs at each year`} dotLabel={s.display} bandLabel="Middle half of programs" />
-        </Section>
+        </div>
+      </Section>
 
-        <Section
-          title="Cost and debt"
-          lede={grad ? `What this program's graduates borrowed in federal loans, including Grad PLUS.` : `What students paid at ${s.display} and what this program's graduates borrowed.`}
-        >
-          {
-            grad ? (
-              <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-                <div>
-                  <dt class="text-sm text-ink-2">Median federal debt, this program</dt>
-                  <dd class="text-2xl font-semibold">{money(p.debt)}</dd>
-                </div>
-                <div>
-                  <dt class="text-sm text-ink-2">Debt to first-year pay</dt>
-                  <dd class="text-2xl font-semibold">{ratio(debtToEarnings)}</dd>
-                </div>
-              </dl>
-            ) : (
-              <IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={p.debt} firstYearPay={p.e[0]} />
-            )
-          }
-          {
-            !grad && s.netByIncome.some((v) => v != null) && (
-              <div class="mt-8">
-                <h3 class="text-lg font-sans font-semibold text-ink">Net price by family income</h3>
-                <p class="text-sm text-ink-2 mb-4">Average yearly cost after grants for students who received federal aid.</p>
-                <Bars
-                  tone="debt"
-                  ariaLabel="Net price by family income"
-                  bars={INCOME_BRACKETS.map((label, i) => ({ label, value: s.netByIncome[i] }))}
-                />
-              </div>
-            )
-          }
-        </Section>
-
+      <Section
+        id="cost"
+        title="Cost and debt"
+        lede={grad ? `What this program's graduates borrowed in federal loans, including Grad PLUS.` : `What students paid at ${s.display} and what this program's graduates borrowed.`}
+      >
         {
-          (p.pell.some((v) => v != null) || p.sex.some((v) => v != null)) && (
-            <Section title="Who earns what" lede={`Median earnings ${yearsOut(5, true)} for groups of graduates, when reported.`}>
-              <Bars
-                ariaLabel="Earnings by group"
-                bars={[
-                  { label: 'Received a Pell Grant', value: p.pell[0] },
-                  { label: 'No Pell Grant', value: p.pell[1] },
-                  { label: 'Men', value: p.sex[0] },
-                  { label: 'Women and other', value: p.sex[1] },
-                ].filter((b) => b.value != null)}
-              />
-            </Section>
+          grad ? (
+            <dl class="grid gap-3 sm:grid-cols-2">
+              <Stat label="Median federal debt, this program" value={money(p.debt)} tone="debt" />
+              <Stat label="Debt to first-year pay" value={ratio(debtToEarnings)} />
+            </dl>
+          ) : (
+            <div class="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
+              <IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={p.debt} firstYearPay={p.e[0]} />
+              {s.netByIncome.some((v) => v != null) && (
+                <div class="card p-5 sm:p-6">
+                  <h3 class="text-sm font-semibold">Net price by family income</h3>
+                  <p class="mb-4 mt-0.5 text-xs text-ink-3">Average yearly cost after grants, students with federal aid</p>
+                  <Bars tone="debt" labelWidth="4.75rem" ariaLabel="Net price by family income" bars={INCOME_BRACKETS.map((label, i) => ({ label, value: s.netByIncome[i] }))} />
+                </div>
+              )}
+            </div>
           )
         }
+      </Section>
 
-        <Section title="Questions people ask">
-          <div class="divide-y divide-line border-y border-line">
-            {
-              faq.map((x) => (
-                <details class="group py-4">
-                  <summary class="cursor-pointer list-none font-semibold flex justify-between gap-4">
-                    {x.q}
-                    <span class="text-ink-3 group-open:rotate-45 transition-transform" aria-hidden="true">+</span>
-                  </summary>
-                  <p class="mt-2 text-ink-2 max-w-2xl">{x.a}</p>
-                </details>
-              ))
-            }
-          </div>
-        </Section>
+      {
+        groups.length > 0 && (
+          <Section id="groups" title="Who earns what" lede={`Median earnings ${yearsOut(5, true)} for groups of graduates, when reported.`}>
+            <div class="card p-5 sm:p-6">
+              <Bars ariaLabel="Earnings by group" bars={groups} />
+            </div>
+          </Section>
+        )
+      }
 
-        <section class="text-sm text-ink-2 space-y-2 max-w-2xl" aria-label="About this data">
-          <h2 class="font-sans text-base font-semibold text-ink">About this data</h2>
+      <Section id="questions" title="Questions people ask">
+        <div class="card divide-y divide-line">
+          {
+            faq.map((x) => (
+              <details class="group px-5 py-4">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.9375rem] font-medium">
+                  {x.q}
+                  <Icon name="plus" size={16} class="text-ink-3 transition-transform group-open:rotate-45" />
+                </summary>
+                <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2">{x.a}</p>
+              </details>
+            ))
+          }
+        </div>
+      </Section>
+
+      <section class="flex gap-3 rounded-xl border border-line bg-sunken/60 p-5 text-sm text-ink-2" aria-label="About this data">
+        <Icon name="info" size={16} class="mt-0.5 text-ink-3" />
+        <div class="space-y-1.5">
           <p>
-            Earnings cohort sizes: {YEARS.map((y, i) => `${yearsOut(y)} ${p.n[i] != null ? number(p.n[i]) : 'not reported'}`).join('; ')}.
-            Figures are medians for graduates who were working and not enrolled in school.
+            Graduates measured: {YEARS.map((y, i) => `${yearsOut(y)} ${p.n[i] != null ? number(p.n[i]) : 'not reported'}`).join('; ')}. Figures are medians
+            for graduates who were working and not enrolled in school.
           </p>
           {
             p.branches.length > 0 && (
               <p>
-                The Department of Education reports this program for the whole {s.name} system, including {p.branches.length} other
-                campus{p.branches.length > 1 ? 'es' : ''}.
+                The Department of Education reports this program for the whole {s.name} system, including {p.branches.length} other campus
+                {p.branches.length > 1 ? 'es' : ''}.
               </p>
             )
           }
-          <p><a class="link" href="/methodology/">How we calculate rankings and percentiles</a></p>
-        </section>
-      </div>
-
-      <aside class="space-y-10">
-        {
-          others.length > 0 && (
-            <div>
-              <h2 class="font-sans text-base font-semibold text-ink">Other {grad ? `${f.degree.toLowerCase()} programs` : 'majors'} at {s.display}</h2>
-              <p class="text-sm text-ink-2 mb-3">Median earnings {yearsOut(hy)}</p>
-              <ul class="divide-y divide-line">
-                {others.map((o) => (
-                  <li class="flex justify-between gap-3 py-2 text-sm">
-                    <a class="link" href={programPath(o)}>{field(o.c).name}</a>
-                    <span class="font-semibold tnum">{money(o.e[hi], true)}</span>
-                  </li>
-                ))}
-              </ul>
-              <a class="mt-3 inline-block text-sm link" href={schoolPath(s)}>All majors at {s.display}</a>
-            </div>
-          )
-        }
-        {
-          peers.length > 0 && (
-            <div>
-              <h2 class="font-sans text-base font-semibold text-ink">{f.name} at similar schools</h2>
-              <p class="text-sm text-ink-2 mb-3">Median earnings {yearsOut(hy)}</p>
-              <ul class="divide-y divide-line">
-                {peers.map(({ program: o, school: os }) => (
-                  <li class="flex justify-between gap-3 py-2 text-sm">
-                    <a class="link" href={programPath(o)}>{os.display}</a>
-                    <span class="font-semibold tnum">{money(o.e[hi], true)}</span>
-                  </li>
-                ))}
-              </ul>
-              <a class="mt-4 btn btn-quiet text-sm" href={`/compare/?s=${compareIds}`}>Compare these schools</a>
-            </div>
-          )
-        }
-      </aside>
+          <p><a class="link" href="/methodology/">How rankings and percentiles are calculated</a></p>
+        </div>
+      </section>
     </div>
+
+    <aside class="space-y-4 lg:sticky lg:top-36 lg:self-start">
+      {
+        others.length > 0 && (
+          <div class="card p-5">
+            <h2 class="text-sm font-semibold">
+              Other {grad ? `${f.degree.toLowerCase()} programs` : 'majors'} at {s.display}
+            </h2>
+            <p class="text-xs text-ink-3">Median earnings {yearsOut(hy)}</p>
+            <ul class="mt-3 space-y-0.5">
+              {others.map((o) => (
+                <li>
+                  <a class="flex justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={programPath(o)}>
+                    <span class="min-w-0 truncate">{field(o.c).name}</span>
+                    <span class="font-semibold tnum">{money(o.e[hi], true)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a class="mt-3 inline-flex items-center gap-1 px-2 text-sm font-medium text-ink hover:underline" href={schoolPath(s)}>
+              All majors at {s.display}
+            </a>
+          </div>
+        )
+      }
+      {
+        peers.length > 0 && (
+          <div class="card p-5">
+            <h2 class="text-sm font-semibold">{f.name} at similar colleges</h2>
+            <p class="text-xs text-ink-3">Median earnings {yearsOut(hy)}</p>
+            <ul class="mt-3 space-y-0.5">
+              {peers.map(({ program: o, school: os }) => (
+                <li>
+                  <a class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={programPath(o)}>
+                    <Avatar id={os.id} name={os.name} size="sm" />
+                    <span class="min-w-0 flex-1 truncate">{os.display}</span>
+                    <span class="font-semibold tnum">{money(o.e[hi], true)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a class="btn btn-secondary mt-4 w-full" href={`/compare/?s=${compareIds}`}>
+              Compare these colleges
+            </a>
+          </div>
+        )
+      }
+    </aside>
   </div>
 </Layout>

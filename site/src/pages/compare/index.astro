@@ -1,5 +1,6 @@
 ---
 import CompareGrid from '../../components/islands/CompareGrid';
+import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { families } from '../../lib/data';
 
@@ -7,11 +8,12 @@ const familyNames = Object.fromEntries(families.map((f) => [f.family, f.short]))
 ---
 
 <Layout title="Compare colleges" description="Put up to four colleges side by side and compare earnings for every major, plus cost, debt and admission rates.">
-  <div class="mx-auto max-w-7xl px-4 pt-10">
-    <h1 class="text-4xl sm:text-6xl">Compare colleges</h1>
-    <p class="mt-3 mb-8 max-w-2xl text-ink-2">
-      Every major the colleges offer, side by side. Darker tiles pay more. Switch the year or family income to see how the picture changes.
-    </p>
+  <PageHeader
+    title="Compare colleges"
+    eyebrow="Compare"
+    lede="Every major the colleges offer, side by side. Darker tiles pay more. Switch the year or family income to see how the picture changes. The link always reproduces this view."
+  />
+  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
     <CompareGrid client:load families={familyNames} />
   </div>
 </Layout>

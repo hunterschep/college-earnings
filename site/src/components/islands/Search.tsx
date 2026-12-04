@@ -1,5 +1,11 @@
+// Command palette: search every college, major and state, or jump to a tool. Opens with
+// Cmd/Ctrl+K or "/" from anywhere.
+
 import MiniSearch from 'minisearch';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { money } from '../../lib/format';
+import type { IconName } from '../../lib/icons';
+import { Icon, SchoolLogo } from './ui';
 
 export interface SearchDoc {
   id: string;
@@ -9,9 +15,14 @@ export interface SearchDoc {
   alias: string;
   url: string;
   w: number;
+  /** Median earnings 5 years after graduating, when reported. */
+  v: number | null;
+  /** The college has a website icon at /logos/{id}.png. */
+  logo: boolean;
 }
 
-const KIND_LABEL = { school: 'School', major: 'Major', state: 'State' } as const;
+type Result = SearchDoc & { id: string };
+
 let indexPromise: Promise<MiniSearch<SearchDoc>> | null = null;
 
 export function loadIndex(): Promise<MiniSearch<SearchDoc>> {
@@ -23,7 +34,7 @@ export function loadIndex(): Promise<MiniSearch<SearchDoc>> {
     .then((docs) => {
       const ms = new MiniSearch<SearchDoc>({
         fields: ['name', 'alias', 'sub'],
-        storeFields: ['kind', 'name', 'sub', 'url', 'w'],
+        storeFields: ['kind', 'name', 'sub', 'url', 'w', 'v', 'logo'],
         searchOptions: {
           prefix: true,
           fuzzy: 0.15,
@@ -38,7 +49,7 @@ export function loadIndex(): Promise<MiniSearch<SearchDoc>> {
   return indexPromise;
 }
 
-export function useSearch(query: string, kinds?: SearchDoc['kind'][]) {
+export function useSearch(query: string, kinds?: SearchDoc['kind'][], limit = 8) {
   const [index, setIndex] = useState<MiniSearch<SearchDoc> | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -46,11 +57,46 @@ export function useSearch(query: string, kinds?: SearchDoc['kind'][]) {
   }, []);
   const results = useMemo(() => {
     if (!index || query.trim().length < 2) return [];
-    return index
-      .search(query, kinds ? { filter: (r) => kinds.includes(r.kind) } : undefined)
-      .slice(0, 8) as unknown as (SearchDoc & { id: string })[];
-  }, [index, query, kinds]);
+    return index.search(query, kinds ? { filter: (r) => kinds.includes(r.kind) } : undefined).slice(0, limit) as unknown as Result[];
+  }, [index, query, kinds, limit]);
   return { results, ready: index != null, error };
+}
+
+const GROUPS: { kind: SearchDoc['kind']; label: string }[] = [
+  { kind: 'school', label: 'Colleges' },
+  { kind: 'major', label: 'Majors' },
+  { kind: 'state', label: 'States' },
+];
+
+const JUMPS: { label: string; url: string; icon: IconName; hint: string }[] = [
+  { label: 'Compare colleges', url: '/compare/', icon: 'compare', hint: 'Up to four, major by major' },
+  { label: 'Explore every program', url: '/explore/', icon: 'explore', hint: 'Filter by pay, debt and price' },
+  { label: 'Rankings', url: '/rankings/', icon: 'rankings', hint: 'Every major ranked' },
+  { label: 'College rankings', url: '/rankings/schools/', icon: 'school', hint: 'Overall and within each major' },
+  { label: 'Methodology', url: '/methodology/', icon: 'file', hint: 'How the numbers work' },
+];
+
+const RECENT_KEY = 'recent-searches';
+const loadRecent = (): Result[] => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+};
+const remember = (r: Result) => {
+  const list = [r, ...loadRecent().filter((x) => x.id !== r.id)].slice(0, 5);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+};
+
+export function ResultIcon({ r }: { r: Pick<SearchDoc, 'id' | 'kind' | 'name'> & { logo?: boolean } }) {
+  if (r.kind === 'school') return <SchoolLogo id={Number(r.id.slice(1))} name={r.name} logo={r.logo ?? false} size="md" />;
+  return (
+    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-sunken text-ink" aria-hidden="true">
+      <Icon name={r.kind === 'major' ? 'majors' : 'pin'} size={15} />
+    </span>
+  );
 }
 
 export default function Search() {
@@ -58,9 +104,18 @@ export default function Search() {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const { results, error } = useSearch(query);
+  const [recent, setRecent] = useState<Result[]>([]);
+  const { results, error } = useSearch(query, undefined, 9);
+  const searching = query.trim().length >= 2;
+
+  // Flat list in display order, so arrow keys follow the grouped layout.
+  const grouped = GROUPS.map((g) => ({ ...g, items: results.filter((r) => r.kind === g.kind) })).filter((g) => g.items.length);
+  const flat: { url: string; result?: Result }[] = searching
+    ? grouped.flatMap((g) => g.items.map((r) => ({ url: r.url, result: r })))
+    : [...recent.map((r) => ({ url: r.url, result: r })), ...JUMPS.map((j) => ({ url: j.url }))];
 
   const open = () => {
+    setRecent(loadRecent());
     dialog.current?.showModal();
     input.current?.focus();
     void loadIndex();
@@ -74,88 +129,175 @@ export default function Search() {
         open();
       }
     };
+    const onOpen = () => open();
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('open-search', onOpen);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('open-search', onOpen);
+    };
   }, []);
 
   useEffect(() => setActive(0), [query]);
 
+  const go = (i: number) => {
+    const item = flat[i];
+    if (!item) return;
+    if (item.result) remember(item.result);
+    window.location.href = item.url;
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((a) => Math.min(a + 1, results.length - 1));
+      setActive((a) => Math.min(a + 1, flat.length - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
-    } else if (e.key === 'Enter' && results[active]) {
-      window.location.href = results[active].url;
+    } else if (e.key === 'Enter') {
+      go(active);
     }
   };
 
+  const row = (i: number, body: preact.ComponentChildren, item: { url: string; result?: Result }) => (
+    <li id={`sr-${i}`} role="option" aria-selected={i === active}>
+      <a
+        href={item.url}
+        onClick={() => item.result && remember(item.result)}
+        onMouseMove={() => setActive(i)}
+        class={`flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors ${i === active ? 'bg-sunken' : ''}`}
+      >
+        {body}
+        {i === active && <Icon name="enter" size={14} class="ml-1 text-ink-3" />}
+      </a>
+    </li>
+  );
+
+  let i = -1;
   return (
     <>
       <button
         type="button"
         onClick={open}
-        class="flex items-center gap-2 h-9 rounded-lg border border-line bg-surface pl-3 pr-2 text-sm text-ink-3 hover:border-ink-3 sm:w-64"
-        aria-label="Search schools and majors"
+        class="flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface/80 px-2.5 text-sm text-ink-3 transition-colors hover:border-ink-3 hover:text-ink-2 max-lg:w-9 max-lg:justify-center max-lg:px-0 lg:w-52"
+        aria-label="Search colleges, majors and states"
       >
-        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" stroke-linecap="round" />
-        </svg>
-        <span class="hidden sm:inline">Search schools and majors</span>
-        <kbd class="hidden sm:inline ml-auto rounded border border-line px-1.5 text-[0.7rem] font-sans">⌘K</kbd>
+        <Icon name="search" size={15} />
+        <span class="hidden flex-1 text-left lg:block">Search</span>
+        <kbd class="kbd hidden lg:inline-grid">⌘K</kbd>
       </button>
       <dialog
         ref={dialog}
-        class="m-0 mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/40"
+        class="glass m-0 mx-auto mt-[10vh] w-[min(680px,calc(100vw-1.5rem))] overflow-hidden rounded-xl p-0 text-ink backdrop:bg-[rgb(28_25_23/0.25)] backdrop:backdrop-blur-[2px]"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
         onClose={() => setQuery('')}
       >
         <div class="flex items-center gap-3 border-b border-line px-4">
-          <svg viewBox="0 0 24 24" class="size-5 text-ink-3" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
-          </svg>
+          <Icon name="search" size={18} class="text-ink-3" />
           <input
             ref={input}
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={onKeyDown}
-            placeholder="Boston College, nursing, Ohio..."
-            class="h-14 flex-1 bg-transparent text-lg outline-none placeholder:text-ink-3"
+            placeholder="Search a college, major or state"
+            class="h-14 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-ink-3"
             role="combobox"
-            aria-expanded={results.length > 0}
+            aria-expanded={flat.length > 0}
             aria-controls="search-results"
-            aria-activedescendant={results[active] ? `sr-${results[active].id}` : undefined}
+            aria-activedescendant={flat[active] ? `sr-${active}` : undefined}
             aria-label="Search"
+            autocomplete="off"
+            spellcheck={false}
           />
+          <button type="button" class="kbd hover:text-ink" onClick={() => dialog.current?.close()} aria-label="Close search">
+            esc
+          </button>
         </div>
-        <ul id="search-results" role="listbox" class="max-h-[60vh] overflow-y-auto p-2">
-          {error && <li class="px-3 py-6 text-center text-sm text-ink-2">{error}. Reload the page to try again.</li>}
-          {!error && query.trim().length >= 2 && results.length === 0 && (
-            <li class="px-3 py-6 text-center text-sm text-ink-2">No school, major or state matches "{query}".</li>
+        <ul id="search-results" role="listbox" aria-label="Search results" class="max-h-[min(60vh,520px)] overflow-y-auto p-2">
+          {error && <li class="px-3 py-8 text-center text-sm text-ink-2">{error}. Reload the page to try again.</li>}
+          {!error && searching && results.length === 0 && (
+            <li class="px-3 py-10 text-center text-sm text-ink-2">No college, major or state matches "{query}".</li>
           )}
-          {results.map((r, i) => (
-            <li key={r.id} id={`sr-${r.id}`} role="option" aria-selected={i === active}>
-              <a
-                href={r.url}
-                class={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${i === active ? 'bg-earn-faint' : ''}`}
-                onMouseEnter={() => setActive(i)}
-              >
-                <span class="w-14 shrink-0 text-xs font-semibold text-ink-3">{KIND_LABEL[r.kind]}</span>
-                <span class="min-w-0">
-                  <span class="block truncate font-semibold">{r.name}</span>
-                  <span class="block truncate text-sm text-ink-2">{r.sub}</span>
-                </span>
-              </a>
+          {searching &&
+            grouped.map((g) => (
+              <>
+                <li role="presentation" class="px-2.5 pb-1 pt-2.5 text-xs font-medium text-ink-3">
+                  {g.label}
+                </li>
+                {g.items.map((r) => {
+                  i += 1;
+                  return row(
+                    i,
+                    <>
+                      <ResultIcon r={r} />
+                      <span class="min-w-0 flex-1">
+                        <span class="block truncate text-sm font-medium">{r.name}</span>
+                        <span class="block truncate text-xs text-ink-3">{r.sub}</span>
+                      </span>
+                      {r.v != null && (
+                        <span class="text-right">
+                          <span class="block text-sm font-semibold tnum">{money(r.v, true)}</span>
+                          <span class="block text-[0.6875rem] text-ink-3">5 yrs out</span>
+                        </span>
+                      )}
+                    </>,
+                    { url: r.url, result: r },
+                  );
+                })}
+              </>
+            ))}
+          {!searching && recent.length > 0 && (
+            <li role="presentation" class="px-2.5 pb-1 pt-2.5 text-xs font-medium text-ink-3">
+              Recent
             </li>
-          ))}
-          {query.trim().length < 2 && (
-            <li class="px-3 py-5 text-sm text-ink-2">Type a school, a major or a state.</li>
           )}
+          {!searching &&
+            recent.map((r) => {
+              i += 1;
+              return row(
+                i,
+                <>
+                  <ResultIcon r={r} />
+                  <span class="min-w-0 flex-1 truncate text-sm font-medium">{r.name}</span>
+                </>,
+                { url: r.url, result: r },
+              );
+            })}
+          {!searching && (
+            <li role="presentation" class="px-2.5 pb-1 pt-2.5 text-xs font-medium text-ink-3">
+              Jump to
+            </li>
+          )}
+          {!searching &&
+            JUMPS.map((j) => {
+              i += 1;
+              return row(
+                i,
+                <>
+                  <span class="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface text-ink-2" aria-hidden="true">
+                    <Icon name={j.icon} size={15} />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-medium">{j.label}</span>
+                    <span class="block text-xs text-ink-3">{j.hint}</span>
+                  </span>
+                </>,
+                { url: j.url },
+              );
+            })}
         </ul>
+        <div class="hidden items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-ink-3 sm:flex">
+          <span class="flex items-center gap-1.5">
+            <kbd class="kbd">↑</kbd>
+            <kbd class="kbd">↓</kbd>
+            to move
+          </span>
+          <span class="flex items-center gap-1.5">
+            <kbd class="kbd">↵</kbd>
+            to open
+          </span>
+          <span class="ml-auto">Earnings are medians 5 years after graduating</span>
+        </div>
       </dialog>
     </>
   );

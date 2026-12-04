@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { INCOME_BRACKETS, money } from '../../lib/format';
+import { Icon } from './ui';
 
 export const INCOME_KEY = 'income-bracket';
 
@@ -29,39 +30,48 @@ export default function IncomePicker({ netByIncome, netPrice, debt, firstYearPay
 
   const yearly = income >= 0 ? netByIncome[income] : netPrice;
   const four = yearly != null ? yearly * 4 : null;
+  const options = [{ i: -1, label: 'Average' }, ...INCOME_BRACKETS.map((label, i) => ({ i, label }))];
 
   return (
-    <div class="panel p-5 sm:p-6">
-      <label class="block text-sm font-semibold" for="income-picker">
-        Your family income
-      </label>
-      <select
-        id="income-picker"
-        class="mt-2 h-10 w-full sm:w-72 rounded-lg border border-line bg-surface px-3"
-        value={String(income)}
-        onChange={(e) => choose(Number((e.target as HTMLSelectElement).value))}
-      >
-        <option value="-1">Choose to see your price</option>
-        {INCOME_BRACKETS.map((b, i) => (
-          <option value={String(i)}>{b} a year</option>
+    <div class="card p-5 sm:p-6">
+      <div class="flex items-center gap-2">
+        <span class="grid size-7 place-items-center rounded-lg bg-[color-mix(in_srgb,var(--debt)_12%,transparent)] text-debt-ink">
+          <Icon name="wallet" size={14} />
+        </span>
+        <p class="text-sm font-semibold" id="income-label">
+          Your family income
+        </p>
+      </div>
+      <div class="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-line bg-sunken p-1 sm:grid-cols-6" role="group" aria-labelledby="income-label">
+        {options.map((o) => (
+          <button
+            type="button"
+            aria-pressed={income === o.i}
+            onClick={() => choose(o.i)}
+            class={`h-8 rounded-lg text-xs font-medium tnum transition-colors ${
+              income === o.i ? 'bg-surface text-ink shadow-[var(--shadow-sm)] ring-1 ring-line' : 'text-ink-2 hover:text-ink'
+            }`}
+          >
+            {o.label}
+          </button>
         ))}
-      </select>
-      <dl class="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-3">
+      </div>
+      <dl class="mt-5 grid grid-cols-3 gap-4">
         <div>
-          <dt class="text-sm text-ink-2">{income >= 0 ? 'Your net price per year' : 'Average net price per year'}</dt>
-          <dd class="text-2xl font-semibold">{money(yearly)}</dd>
+          <dt class="text-xs text-ink-3">{income >= 0 ? 'Your net price per year' : 'Average net price per year'}</dt>
+          <dd class="mt-1 text-xl font-semibold tracking-tight tnum">{money(yearly)}</dd>
         </div>
         <div>
-          <dt class="text-sm text-ink-2">Four years</dt>
-          <dd class="text-2xl font-semibold">{money(four)}</dd>
+          <dt class="text-xs text-ink-3">Four years</dt>
+          <dd class="mt-1 text-xl font-semibold tracking-tight tnum">{money(four)}</dd>
         </div>
         <div>
-          <dt class="text-sm text-ink-2">Four years vs first-year pay</dt>
-          <dd class="text-2xl font-semibold">{four != null && firstYearPay ? `${(four / firstYearPay).toFixed(1)}x` : 'Not reported'}</dd>
+          <dt class="text-xs text-ink-3">Four years vs first-year pay</dt>
+          <dd class="mt-1 text-xl font-semibold tracking-tight tnum">{four != null && firstYearPay ? `${(four / firstYearPay).toFixed(1)}x` : 'Not reported'}</dd>
         </div>
       </dl>
       {debt != null && <p class="mt-4 text-sm text-ink-2">Graduates typically leave with {money(debt)} in federal loans.</p>}
-      <p class="mt-2 text-xs text-ink-3">Net price is the average cost after grants for students with federal aid. Your choice is saved in this browser only.</p>
+      <p class="mt-1.5 text-xs text-ink-3">Net price is the average cost after grants for students with federal aid. Your choice is saved in this browser only.</p>
     </div>
   );
 }

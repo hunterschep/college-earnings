@@ -1,6 +1,8 @@
 ---
-import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Leaderboard from '../../components/islands/Leaderboard';
+import SaveButton from '../../components/islands/SaveButton';
+import Icon from '../../components/ui/Icon.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { degreeLabel, fieldPath, fields, ranked, school } from '../../lib/data';
 import { money, number } from '../../lib/format';
@@ -21,20 +23,21 @@ const description = leader
 ---
 
 <Layout title={`Best-paying ${degreeLabel(f)} programs`} description={description} ogImage={`/og/majors/${f.id}.png`}>
-  <div class="mx-auto max-w-6xl px-4 pt-8">
-    <Breadcrumbs items={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]} />
-    <header class="mt-6 mb-8 max-w-3xl">
-      <h1 class="text-4xl sm:text-5xl">Best-paying {degreeLabel(f)} programs</h1>
-      <p class="mt-3 text-ink-2">
-        {number(f.years[2].n)} colleges ranked by their graduates' median earnings, from federal tax records. Filter by state, type and
-        size. "Nationally" shows each program's percentile among all {f.name} programs. "Measured" is how many graduates the median covers.{' '}
-        <a class="link" href={fieldPath(f)}>About this major</a>
-      </p>
-    </header>
-    <Leaderboard client:load fieldId={f.id} fieldName={f.name} initial={initial} />
-    <p class="mt-8 text-sm text-ink-2 max-w-2xl">
-      Rankings describe graduates, not the effect of the school. Colleges admit different students, so higher earnings partly reflect who
-      enrolls. <a class="link" href="/methodology/#limits">What this data can't tell you</a>
+  <PageHeader
+    title={`Best-paying ${degreeLabel(f)} programs`}
+    crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]}
+    lede={`${number(f.years[2].n)} colleges ranked by their graduates' median earnings, from federal tax records. "Nationally" is each program's percentile among all ${f.name} programs. "Measured" is how many graduates the median covers.`}
+  >
+    <Fragment slot="actions">
+      <SaveButton client:idle item={{ key: `major:${f.id}`, kind: 'major', name: degreeLabel(f), sub: `${number(f.programs)} programs`, url: fieldPath(f) }} />
+      <a class="btn btn-secondary" href={fieldPath(f)}><Icon name="majors" size={15} />About this major</a>
+    </Fragment>
+  </PageHeader>
+  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+    <div class="min-h-[40rem]"><Leaderboard client:load fieldId={f.id} fieldName={f.name} initial={initial} /></div>
+    <p class="mt-4 max-w-3xl text-xs text-ink-3">
+      Rankings describe graduates, not the effect of the college. Colleges admit different students, so higher earnings partly reflect who enrolls.
+      <a class="link-quiet underline underline-offset-2" href="/methodology/#limits">What this data can't tell you</a>
     </p>
   </div>
 </Layout>

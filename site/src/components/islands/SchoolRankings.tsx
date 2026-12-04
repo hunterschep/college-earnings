@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SchoolRow } from '../../lib/rows';
 import { control, money, number, ordinal, share } from '../../lib/format';
+import { Empty, Pager, SchoolLogo, Seg, SelectField, SkeletonRows } from './ui';
 
 const GROUPS = [
   { id: '', label: 'All college types' },
@@ -13,7 +14,7 @@ const GROUPS = [
   { id: 'baccalaureate', label: 'Baccalaureate colleges' },
   { id: 'special', label: 'Special focus schools' },
 ];
-const PAGE = 100;
+const PAGE = 50;
 
 export default function SchoolRankings() {
   const [rows, setRows] = useState<SchoolRow[] | null>(null);
@@ -22,7 +23,7 @@ export default function SchoolRankings() {
   const [state, setState] = useState('');
   const [ctl, setCtl] = useState('');
   const [group, setGroup] = useState('');
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     fetch(`/data/schools.json?v=${__BUILD_ID__}`)
@@ -32,7 +33,7 @@ export default function SchoolRankings() {
       })
       .then(setRows, (e: Error) => setError(e.message));
   }, []);
-  useEffect(() => setShown(PAGE), [mode, state, ctl, group]);
+  useEffect(() => setPage(0), [mode, state, ctl, group]);
 
   const states = useMemo(() => [...new Set((rows ?? []).map((r) => r.st))].sort(), [rows]);
   const list = useMemo(() => {
@@ -41,65 +42,102 @@ export default function SchoolRankings() {
       .filter((r) => key(r) != null && (!state || r.st === state) && (!ctl || r.ctl === ctl) && (!group || r.group === group))
       .sort((a, b) => (key(b) as number) - (key(a) as number));
   }, [rows, mode, state, ctl, group]);
-  const select = 'h-9 rounded-lg border border-line bg-surface px-2.5 text-sm';
+  const pageRows = list.slice(page * PAGE, page * PAGE + PAGE);
 
   return (
-    <div>
-      <div class="flex flex-wrap items-center gap-2 mb-5">
-        <div class="seg" role="group" aria-label="Rank by">
-          <button type="button" aria-pressed={mode === 'earn'} onClick={() => setMode('earn')}>Graduate earnings</button>
-          <button type="button" aria-pressed={mode === 'mix'} onClick={() => setMode('mix')}>Within each major</button>
-        </div>
-        <select class={select} aria-label="State" value={state} onChange={(e) => setState((e.target as HTMLSelectElement).value)}>
+    <div class="card overflow-hidden">
+      <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
+        <Seg
+          label="Rank by"
+          value={mode}
+          options={[
+            { value: 'earn', label: 'Graduate earnings' },
+            { value: 'mix', label: 'Within each major' },
+          ]}
+          onChange={setMode}
+        />
+        <SelectField label="State" value={state} onChange={setState}>
           <option value="">All states</option>
-          {states.map((s) => <option value={s}>{s}</option>)}
-        </select>
-        <select class={select} aria-label="Public or private" value={ctl} onChange={(e) => setCtl((e.target as HTMLSelectElement).value)}>
+          {states.map((s) => (
+            <option value={s}>{s}</option>
+          ))}
+        </SelectField>
+        <SelectField label="Public or private" value={ctl} onChange={setCtl}>
           <option value="">Public and private</option>
           <option value="public">Public</option>
           <option value="private">Private nonprofit</option>
           <option value="forprofit">For-profit</option>
-        </select>
-        <select class={select} aria-label="College type" value={group} onChange={(e) => setGroup((e.target as HTMLSelectElement).value)}>
-          {GROUPS.map((g) => <option value={g.id}>{g.label}</option>)}
-        </select>
+        </SelectField>
+        <SelectField label="College type" value={group} onChange={setGroup}>
+          {GROUPS.map((g) => (
+            <option value={g.id}>{g.label}</option>
+          ))}
+        </SelectField>
       </div>
-      <p class="text-sm text-ink-2 mb-3 max-w-2xl" aria-live="polite">
+      <p class="border-b border-line bg-sunken/40 px-4 py-2 text-xs text-ink-3" aria-live="polite">
         {mode === 'earn'
           ? 'Median earnings five years after graduating, all majors combined.'
-          : "Average percentile of each college's majors against the same major at every other college, weighted by graduates. This rewards colleges that pay well within each major rather than ones that mostly offer high-paying majors."}
+          : "Average percentile of each college's majors against the same major at every other college, weighted by graduates."}
         {rows && ` ${number(list.length)} colleges.`}
       </p>
-      {error && <p class="panel p-6 text-ink-2">{error}. Reload the page to try again.</p>}
-      {!rows && !error && <p class="panel p-6 text-ink-2">Loading rankings...</p>}
+      {error && <Empty title="Rankings failed to load">{error}. Reload the page to try again.</Empty>}
+      {!rows && !error && <SkeletonRows rows={12} />}
       {rows && (
-        <div class="panel overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="text-left text-ink-2 border-b border-line">
+        <div class="overflow-x-auto">
+          <table class="dt">
+            <thead>
               <tr>
-                <th scope="col" class="py-2.5 pl-4 pr-2 font-semibold w-14">Rank</th>
-                <th scope="col" class="py-2.5 px-3 font-semibold">College</th>
-                <th scope="col" class="py-2.5 px-3 font-semibold text-right">{mode === 'earn' ? '5 years out' : 'Majors average'}</th>
-                <th scope="col" class="py-2.5 px-3 font-semibold text-right hidden sm:table-cell">{mode === 'earn' ? 'Majors average' : '5 years out'}</th>
-                <th scope="col" class="py-2.5 px-3 font-semibold text-right hidden md:table-cell">Net price</th>
-                <th scope="col" class="py-2.5 pl-3 pr-4 font-semibold text-right hidden md:table-cell">Admission rate</th>
+                <th scope="col" class="w-16">Rank</th>
+                <th scope="col">College</th>
+                <th scope="col" data-num>{mode === 'earn' ? '5 years out' : 'Within each major'}</th>
+                <th scope="col" data-num class="hidden sm:table-cell">{mode === 'earn' ? 'Within each major' : '5 years out'}</th>
+                <th scope="col" data-num class="hidden md:table-cell">Net price</th>
+                <th scope="col" data-num class="hidden md:table-cell">Admission rate</th>
               </tr>
             </thead>
             <tbody>
-              {list.slice(0, shown).map((r, i) => {
-                const earn = money(r.e[2]);
-                const mix = r.mix != null ? `${ordinal(r.mix)} pct` : '-';
+              {pageRows.map((r, idx) => {
+                const i = page * PAGE + idx;
+                const earn = <span class="font-semibold tnum">{money(r.e[2])}</span>;
+                const mix =
+                  r.mix != null ? (
+                    <span class="pct">
+<i>
+<b style={{ width: `${r.mix}%` }} />
+</i>
+{ordinal(r.mix)}
+</span>
+                  ) : (
+                    <span class="text-ink-3">-</span>
+                  );
                 return (
-                  <tr class="border-b border-line last:border-0">
-                    <td class="py-2.5 pl-4 pr-2 font-semibold text-ink-2 tnum">{i + 1}</td>
-                    <td class="py-2.5 px-3 min-w-[14rem]">
-                      <a class="link font-semibold" href={r.url}>{r.name}</a>
-                      <div class="text-xs text-ink-2">{r.st}, {control(r.ctl)}</div>
+                  <tr>
+                    <td>
+                      <span class={`rank ${i < 3 ? `rank-${i + 1}` : ''}`}>{i + 1}</span>
                     </td>
-                    <td class="py-2.5 px-3 text-right font-semibold tnum whitespace-nowrap">{mode === 'earn' ? earn : mix}</td>
-                    <td class="py-2.5 px-3 text-right tnum hidden sm:table-cell whitespace-nowrap">{mode === 'earn' ? mix : earn}</td>
-                    <td class="py-2.5 px-3 text-right tnum hidden md:table-cell">{r.net != null ? money(r.net) : '-'}</td>
-                    <td class="py-2.5 pl-3 pr-4 text-right tnum hidden md:table-cell">{r.admit != null ? share(r.admit) : '-'}</td>
+                    <td class="min-w-[15rem]">
+                      <div class="flex items-center gap-3">
+                        <SchoolLogo id={r.id} name={r.name} logo={r.logo} />
+                        <div class="min-w-0">
+                          <a class="row-link block truncate font-medium" href={r.url}>
+                            {r.name}
+                          </a>
+                          <div class="text-xs text-ink-3">
+                            {r.st}, {control(r.ctl)}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-num>{mode === 'earn' ? earn : mix}</td>
+                    <td data-num class="hidden sm:table-cell">
+                      {mode === 'earn' ? mix : earn}
+                    </td>
+                    <td data-num class="hidden tnum text-ink-2 md:table-cell">
+                      {r.net != null ? money(r.net) : '-'}
+                    </td>
+                    <td data-num class="hidden tnum text-ink-2 md:table-cell">
+                      {r.admit != null ? share(r.admit) : '-'}
+                    </td>
                   </tr>
                 );
               })}
@@ -107,11 +145,7 @@ export default function SchoolRankings() {
           </table>
         </div>
       )}
-      {list.length > shown && (
-        <button type="button" class="mt-4 btn btn-quiet" onClick={() => setShown((n) => n + PAGE * 2)}>
-          Show more ({number(list.length - shown)} left)
-        </button>
-      )}
+      <Pager page={page} size={PAGE} total={list.length} onPage={setPage} noun="colleges" />
     </div>
   );
 }

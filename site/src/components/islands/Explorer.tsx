@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { control, money, number, ordinal, yearsOut } from '../../lib/format';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
+import { Empty, Icon, Pager, Seg, SelectField, SkeletonRows } from './ui';
 
 const YEARS = [1, 4, 5, 7];
-const PAGE = 100;
+const PAGE = 50;
 
 type SchoolTuple = [string, string, string | null, string, number | null];
 type FieldTuple = [string, string, string, number];
@@ -40,7 +41,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
   const [text, setText] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'e', desc: true });
   const [xAxis, setXAxis] = useState<'debt' | 'net'>('debt');
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     fetch(`/data/programs.json?v=${__BUILD_ID__}`)
@@ -50,7 +51,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
       })
       .then(setDump, (e: Error) => setError(e.message));
   }, []);
-  useEffect(() => setShown(PAGE), [year, family, state, ctl, text, sort, cred]);
+  useEffect(() => setPage(0), [year, family, state, ctl, text, sort, cred]);
 
   const yi = YEARS.indexOf(year);
   const states = useMemo(() => (dump ? [...new Set(dump.schools.map((s) => s[1]))].sort() : []), [dump]);
@@ -81,99 +82,140 @@ export default function Explorer({ families }: { families: { id: string; name: s
   }, [dump, yi, family, state, ctl, text, sort, cred]);
 
   const th = (key: SortKey, label: string, extra = '') => (
-    <th scope="col" class={`py-2.5 px-3 font-semibold text-right ${extra}`} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" class="hover:text-ink" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))}>
-        {label} <span class="text-ink-3">{sort.key === key ? (sort.desc ? '↓' : '↑') : ''}</span>
+    <th scope="col" data-num class={extra} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" class="sort" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))}>
+        {label}
+        {sort.key === key && <Icon name="chevronDown" size={12} class={sort.desc ? '' : 'rotate-180'} />}
       </button>
     </th>
   );
-  const select = 'h-9 rounded-lg border border-line bg-surface px-2.5 text-sm';
 
   return (
-    <div class="min-h-[120vh]">
-      <div class="flex flex-wrap items-center gap-2 mb-5">
-        <input
-          value={text}
-          onInput={(e) => setText((e.target as HTMLInputElement).value)}
-          placeholder="Filter by college or major"
-          aria-label="Filter by college or major"
-          class="h-9 w-full sm:w-64 rounded-lg border border-line bg-surface px-3 text-sm outline-none focus:border-earn"
-        />
-        <div class="seg" role="group" aria-label="Years after graduating">
-          {YEARS.map((y) => (
-            <button type="button" aria-pressed={y === year} onClick={() => setYear(y)}>{yearsOut(y)}</button>
-          ))}
+    <div class="min-h-[120vh] space-y-4">
+      <div class="card flex flex-wrap items-center gap-2 p-3">
+        <div class="relative w-full sm:w-64">
+          <Icon name="search" size={14} class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+          <input
+            value={text}
+            onInput={(e) => setText((e.target as HTMLInputElement).value)}
+            placeholder="Filter by college or major"
+            aria-label="Filter by college or major"
+            class="field w-full pl-8"
+          />
         </div>
-        <select class={select} aria-label="Degree level" value={String(cred)} onChange={(e) => setCred(Number((e.target as HTMLSelectElement).value))}>
+        <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
+        <SelectField label="Degree level" value={String(cred)} onChange={(v) => setCred(Number(v))}>
           <option value="3">Bachelor's</option>
           <option value="5">Master's</option>
           <option value="7">Professional</option>
           <option value="6">Doctoral</option>
-        </select>
-        <select class={select} aria-label="Field" value={family} onChange={(e) => setFamily((e.target as HTMLSelectElement).value)}>
+        </SelectField>
+        <SelectField label="Field" value={family} onChange={setFamily}>
           <option value="">All fields</option>
-          {families.map((f) => <option value={f.id}>{f.name}</option>)}
-        </select>
-        <select class={select} aria-label="State" value={state} onChange={(e) => setState((e.target as HTMLSelectElement).value)}>
+          {families.map((f) => (
+            <option value={f.id}>{f.name}</option>
+          ))}
+        </SelectField>
+        <SelectField label="State" value={state} onChange={setState}>
           <option value="">All states</option>
-          {states.map((s) => <option value={s}>{s}</option>)}
-        </select>
-        <select class={select} aria-label="Public or private" value={ctl} onChange={(e) => setCtl((e.target as HTMLSelectElement).value)}>
+          {states.map((s) => (
+            <option value={s}>{s}</option>
+          ))}
+        </SelectField>
+        <SelectField label="Public or private" value={ctl} onChange={setCtl}>
           <option value="">Public and private</option>
           <option value="public">Public</option>
           <option value="private">Private nonprofit</option>
           <option value="forprofit">For-profit</option>
-        </select>
+        </SelectField>
       </div>
 
-      {error && <p class="panel p-6 text-ink-2">{error}. Reload the page to try again.</p>}
-      {!dump && !error && <p class="panel p-6 text-ink-2">Loading every program...</p>}
+      {error && (
+        <div class="card">
+          <Empty title="Programs failed to load">{error}. Reload the page to try again.</Empty>
+        </div>
+      )}
+      {!dump && !error && (
+        <div class="card">
+          <SkeletonRows rows={10} />
+        </div>
+      )}
       {dump && (
         <>
-          <div class="panel p-4 sm:p-6 mb-8">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="card p-4 sm:p-5">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
               <p class="text-sm text-ink-2" aria-live="polite">
-                {number(items.length)} programs. Each dot is one program.
+                <span class="font-semibold text-ink tnum">{number(items.length)}</span> programs. Each dot is one program.
               </p>
-              <div class="seg" role="group" aria-label="Horizontal axis">
-                <button type="button" aria-pressed={xAxis === 'debt'} onClick={() => setXAxis('debt')}>Median debt</button>
-                <button type="button" aria-pressed={xAxis === 'net'} onClick={() => setXAxis('net')}>Net price</button>
-              </div>
+              <Seg
+                label="Horizontal axis"
+                value={xAxis}
+                options={[
+                  { value: 'debt', label: 'Median debt' },
+                  { value: 'net', label: 'Net price' },
+                ]}
+                onChange={setXAxis}
+              />
             </div>
             <Scatter items={items} xKey={xAxis} year={year} />
           </div>
-          <div class="panel overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead class="text-left text-ink-2 border-b border-line">
-                <tr>
-                  <th scope="col" class="py-2.5 px-3 font-semibold">Program</th>
-                  {th('e', 'Median earnings')}
-                  {yi === 2 && th('pct', 'Among peers', 'hidden sm:table-cell')}
-                  {th('debt', 'Median debt', 'hidden md:table-cell')}
-                  {th('net', 'Net price', 'hidden md:table-cell')}
-                </tr>
-              </thead>
-              <tbody>
-                {items.slice(0, shown).map((i) => (
-                  <tr class="border-b border-line last:border-0">
-                    <td class="py-2 px-3 min-w-[16rem]">
-                      <a class="link font-semibold" href={i.url}>{i.field[0]}</a>
-                      <div class="text-xs text-ink-2">{i.school[0]}, {i.school[1]}, {control(i.school[2])}</div>
-                    </td>
-                    <td class="py-2 px-3 text-right font-semibold tnum">{money(i.e)}</td>
-                    {yi === 2 && <td class="py-2 px-3 text-right hidden sm:table-cell">{i.pct != null ? <span class="chip">{ordinal(i.pct)}</span> : '-'}</td>}
-                    <td class="py-2 px-3 text-right tnum hidden md:table-cell">{i.debt != null ? money(i.debt) : '-'}</td>
-                    <td class="py-2 px-3 text-right tnum hidden md:table-cell">{i.net != null ? money(i.net) : '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div class="card overflow-hidden">
+            {items.length === 0 ? (
+              <Empty title="No programs match these filters">Try a different field or state.</Empty>
+            ) : (
+              <div class="overflow-x-auto">
+                <table class="dt">
+                  <thead>
+                    <tr>
+                      <th scope="col">Program</th>
+                      {th('e', 'Median earnings')}
+                      {yi === 2 && th('pct', 'Among peers', 'hidden sm:table-cell')}
+                      {th('debt', 'Median debt', 'hidden md:table-cell')}
+                      {th('net', 'Net price', 'hidden md:table-cell')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.slice(page * PAGE, page * PAGE + PAGE).map((i) => (
+                      <tr>
+                        <td class="min-w-[16rem]">
+                          <a class="row-link block font-medium" href={i.url}>
+                            {i.field[0]}
+                          </a>
+                          <div class="text-xs text-ink-3">
+                            {i.school[0]}, {i.school[1]}, {control(i.school[2])}
+                          </div>
+                        </td>
+                        <td data-num class="font-semibold tnum">
+                          {money(i.e)}
+                        </td>
+                        {yi === 2 && (
+                          <td data-num class="hidden sm:table-cell">
+                            {i.pct != null ? (
+                              <span class="pct">
+<i>
+<b style={{ width: `${i.pct}%` }} />
+</i>
+{ordinal(i.pct)}
+</span>
+                            ) : (
+                              <span class="text-ink-3">-</span>
+                            )}
+                          </td>
+                        )}
+                        <td data-num class="hidden tnum text-ink-2 md:table-cell">
+                          {i.debt != null ? money(i.debt) : '-'}
+                        </td>
+                        <td data-num class="hidden tnum text-ink-2 md:table-cell">
+                          {i.net != null ? money(i.net) : '-'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <Pager page={page} size={PAGE} total={items.length} onPage={setPage} noun="programs" />
           </div>
-          {items.length > shown && (
-            <button type="button" class="mt-4 btn btn-quiet" onClick={() => setShown((n) => n + PAGE * 3)}>
-              Show more ({number(items.length - shown)} left)
-            </button>
-          )}
         </>
       )}
     </div>
@@ -220,10 +262,10 @@ function Scatter({ items, xKey, year }: { items: Item[]; xKey: 'debt' | 'net'; y
     if (!ctx) return;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
-    const color = getComputedStyle(c).getPropertyValue('--earn').trim() || '#12855a';
+    const color = getComputedStyle(c).getPropertyValue('--earn').trim() || '#10b981';
     ctx.fillStyle = color;
-    ctx.globalAlpha = pts.length > 5000 ? 0.25 : pts.length > 1000 ? 0.4 : 0.65;
-    const r = pts.length > 5000 ? 1.6 : 2.6;
+    ctx.globalAlpha = pts.length > 5000 ? 0.22 : pts.length > 1000 ? 0.38 : 0.6;
+    const r = pts.length > 5000 ? 1.7 : 2.6;
     for (const p of pts) {
       ctx.beginPath();
       ctx.arc(geo.x(p[xKey] as number), geo.y(p.e as number), r, 0, Math.PI * 2);
@@ -279,7 +321,7 @@ function Scatter({ items, xKey, year }: { items: Item[]; xKey: 'debt' | 'net'; y
       {hover && (
         <>
           <div
-            class="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-earn"
+            class="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_15%,transparent)]"
             style={{ left: `${hover.x}px`, top: `${hover.y}px` }}
           />
           <div

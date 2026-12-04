@@ -1,4 +1,5 @@
 ---
+import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { statePath, states } from '../../lib/data';
 import { money } from '../../lib/format';
@@ -10,22 +11,25 @@ const rows = states.map((st) => {
 ---
 
 <Layout title="Colleges by state" description="College graduate earnings by state, with every college ranked.">
-  <div class="mx-auto max-w-6xl px-4 pt-10">
-    <h1 class="text-4xl sm:text-6xl">Colleges by state</h1>
-    <ul class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        rows.map((st) => (
-          <li class="panel p-4">
-            <a class="link font-semibold" href={statePath(st.code)}>{st.name}</a>
-            <p class="text-sm text-ink-2">{st.schools.length} colleges</p>
+  <PageHeader title="Colleges by state" eyebrow="Directory" lede="Every college ranked by graduate earnings within its state, with the highest-paying programs in each." />
+  <ul class="mx-auto mt-8 grid max-w-7xl gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4">
+    {
+      rows.map((st) => (
+        <li>
+          <a class="card lift flex h-full flex-col p-5" href={statePath(st.code)}>
+            <span class="flex items-center justify-between">
+              <span class="font-semibold">{st.name}</span>
+              <span class="badge tnum">{st.code}</span>
+            </span>
+            <span class="mt-0.5 text-xs text-ink-3">{st.schools.length} colleges</span>
             {st.top && (
-              <p class="mt-2 text-sm">
-                Highest-earning graduates: {st.top.display}, {money(st.top.earn[2], true)}
-              </p>
+              <span class="mt-4 border-t border-line pt-3 text-xs text-ink-2">
+                Highest earning: <span class="font-medium text-ink">{st.top.display}</span>, <span class="tnum">{money(st.top.earn[2], true)}</span>
+              </span>
             )}
-          </li>
-        ))
-      }
-    </ul>
-  </div>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </Layout>

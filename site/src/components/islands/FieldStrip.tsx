@@ -6,6 +6,7 @@ import { money, rank as rankLabel, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { linear, niceDomain, niceTicks, swarm } from '../../lib/scale';
 import type { FieldYear } from '../../lib/types';
+import { Seg } from './ui';
 
 const YEARS = [1, 4, 5, 7];
 
@@ -79,19 +80,15 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
   return (
     <div>
       {showYears && (
-        <div class="seg mb-3" role="group" aria-label="Years after graduating">
-          {YEARS.map((y) => (
-            <button type="button" aria-pressed={y === year} onClick={() => setYear(y)}>
-              {yearsOut(y)}
-            </button>
-          ))}
+        <div class="mb-4">
+          <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
         </div>
       )}
       <div ref={box} class="relative w-full" style={{ height: `${height + 28}px` }}>
         {error && <p class="py-10 text-center text-sm text-ink-2">{error}</p>}
         {!error && !chart && (
           <div class="absolute inset-0 grid place-items-center text-sm text-ink-3">
-            {data ? `No programs report earnings ${yearsOut(year)}.` : 'Loading programs...'}
+            {data ? `No programs report earnings ${yearsOut(year)}.` : <div class="h-16 w-3/4 animate-pulse rounded-full bg-sunken" aria-label="Loading programs" />}
           </div>
         )}
         {chart && (
@@ -109,7 +106,7 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
           >
             {chart.ticks.map((t, ti) => (
               <g>
-                <line x1={chart.x(t)} x2={chart.x(t)} y1={18} y2={height} stroke="var(--line)" />
+                <line x1={chart.x(t)} x2={chart.x(t)} y1={22} y2={height} stroke="var(--line)" />
                 <text
                   x={chart.x(t)}
                   y={height + 20}
@@ -124,13 +121,14 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
             ))}
             {chart.nat != null && (
               <g>
-                <line x1={chart.x(chart.nat)} x2={chart.x(chart.nat)} y1={18} y2={height} stroke="var(--ink-3)" stroke-width="1.5" />
+                <line x1={chart.x(chart.nat)} x2={chart.x(chart.nat)} y1={20} y2={height} stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="3 3" />
                 <text
                   x={chart.x(chart.nat)}
-                  y={12}
-                  text-anchor={chart.x(chart.nat) > width - 150 ? 'end' : 'start'}
-                  dx={chart.x(chart.nat) > width - 150 ? -4 : 4}
-                  font-size="12"
+                  y={13}
+                  text-anchor={chart.x(chart.nat) > width - 170 ? 'end' : 'start'}
+                  dx={chart.x(chart.nat) > width - 170 ? -6 : 6}
+                  font-size="11.5"
+                  font-weight="500"
                   fill="var(--ink-2)"
                 >
                   Typical graduate nationally {money(chart.nat, true)}
@@ -145,8 +143,9 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
                     cx={chart.x(chart.values[i])}
                     cy={chart.mid + chart.ys[i]}
                     r={chart.r}
-                    fill="var(--earn-soft)"
-                    class="cursor-pointer"
+                    fill="var(--earn)"
+                    fill-opacity="0.42"
+                    class="strip-dot"
                     data-url={row.url}
                     data-tip={`${row.name}|${money(row.e[yi])}, ${rankLabel(row.r[yi], chart.rows.length)}`}
                   />
@@ -155,13 +154,14 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
             </g>
             {hi && (
               <g>
+                <circle cx={chart.x(chart.values[hiIndex])} cy={chart.mid + chart.ys[hiIndex]} r={13} fill="var(--primary)" fill-opacity="0.12" />
                 <circle
                   cx={chart.x(chart.values[hiIndex])}
                   cy={chart.mid + chart.ys[hiIndex]}
                   r={7}
-                  fill="var(--earn)"
+                  fill="var(--primary)"
                   stroke="var(--surface)"
-                  stroke-width="2"
+                  stroke-width="2.5"
                   data-tip={`${hi.name}|${money(hi.e[yi])}, ${rankLabel(hi.r[yi], chart.rows.length)}`}
                 />
                 <HighlightLabel
@@ -180,12 +180,12 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
 }
 
 function HighlightLabel({ x, y, width, text }: { x: number; y: number; width: number; text: string }) {
-  const w = text.length * 7.1 + 14;
+  const w = text.length * 6.9 + 20;
   const left = Math.min(Math.max(4, x - w / 2), width - w - 4);
   return (
     <g>
-      <rect x={left} y={y - 17} width={w} height={22} rx={4} fill="var(--mark)" />
-      <text x={left + w / 2} y={y - 2} text-anchor="middle" font-size="13" font-weight="650" fill="var(--ink)">
+      <rect x={left} y={y - 19} width={w} height={24} rx={12} fill="var(--primary)" />
+      <text x={left + w / 2} y={y - 3} text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--primary-ink)">
         {text}
       </text>
     </g>

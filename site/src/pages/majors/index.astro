@@ -1,26 +1,38 @@
 ---
+import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { families, fieldPath, gradDegrees } from '../../lib/data';
 import { money, number } from '../../lib/format';
+import type { Field } from '../../lib/types';
+
+const groups = [
+  ...families.map((fam) => ({ id: `family-${fam.family}`, nav: fam.short, title: fam.name, fields: fam.fields, unit: 'colleges' })),
+  ...gradDegrees.map((g) => ({ id: `degree-${g.cred}`, nav: `${g.degree} degrees`, title: `${g.degree} degrees`, fields: g.fields, unit: 'programs' })),
+];
+const max = (fields: Field[]) => Math.max(1, ...fields.map((f) => f.years[2].nat?.[1] ?? 0));
 ---
 
 <Layout title="All majors" description="Earnings for every bachelor's major and graduate degree, with every college's program ranked.">
-  <div class="mx-auto max-w-6xl px-4 pt-10">
-    <h1 class="text-4xl sm:text-6xl">All majors</h1>
-    <p class="mt-3 max-w-2xl text-ink-2">
-      Bachelor's majors grouped by field, then graduate and professional degrees. Earnings are for the typical graduate nationally, five years
-      after graduating.
-    </p>
-    <nav class="mt-8 flex flex-wrap gap-2" aria-label="Fields">
-      {families.map((f) => <a class="chip bg-surface border border-line hover:border-earn" href={`#family-${f.family}`}>{f.short}</a>)}
-      {gradDegrees.map((g) => <a class="chip border border-line hover:border-earn" href={`#degree-${g.cred}`}>{g.degree} degrees</a>)}
+  <PageHeader
+    title="All majors"
+    eyebrow="Directory"
+    lede="Bachelor's majors grouped by field, then graduate and professional degrees. Earnings are for the typical graduate nationally, five years after graduating."
+  />
+  <div class="mx-auto mt-8 grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[13rem_1fr]">
+    <nav class="hidden lg:block" aria-label="Fields">
+      <ul class="sticky top-24 max-h-[calc(100vh-7rem)] space-y-0.5 overflow-y-auto pb-6 text-sm">
+        {groups.map((g) => <li><a class="block rounded-lg px-2.5 py-1.5 text-ink-2 hover:bg-sunken hover:text-ink" href={`#${g.id}`}>{g.nav}</a></li>)}
+      </ul>
     </nav>
-    <div class="mt-12 space-y-14">
+    <div class="min-w-0 space-y-6">
+      <nav class="flex flex-wrap gap-1.5 lg:hidden" aria-label="Fields">
+        {groups.map((g) => <a class="badge" href={`#${g.id}`}>{g.nav}</a>)}
+      </nav>
       {
-        families.map((fam) => (
-          <section id={`family-${fam.family}`} class="scroll-mt-24">
-            <h2 class="text-2xl sm:text-3xl">{fam.name}</h2>
-            <table class="mt-4 w-full text-sm">
+        groups.map((g) => (
+          <section id={g.id} class="card scroll-mt-24 overflow-hidden">
+            <h2 class="border-b border-line px-5 py-4 text-base font-semibold">{g.title}</h2>
+            <table class="dt">
               <thead class="sr-only">
                 <tr>
                   <th>Major</th>
@@ -29,35 +41,33 @@ import { money, number } from '../../lib/format';
                 </tr>
               </thead>
               <tbody>
-                {fam.fields.map((f) => (
-                  <tr class="border-b border-line">
-                    <td class="py-2.5 pr-3">
-                      <a class="link font-medium" href={fieldPath(f)}>{f.name}</a>
-                    </td>
-                    <td class="py-2.5 px-3 text-right text-ink-2 tnum whitespace-nowrap">{number(f.programs)} colleges</td>
-                    <td class="py-2.5 pl-3 text-right font-semibold tnum w-28">{f.years[2].nat ? money(f.years[2].nat[1]) : '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        ))
-      }
-      {
-        gradDegrees.map((g) => (
-          <section id={`degree-${g.cred}`} class="scroll-mt-24">
-            <h2 class="text-2xl sm:text-3xl">{g.degree} degrees</h2>
-            <table class="mt-4 w-full text-sm">
-              <tbody>
-                {g.fields.map((f) => (
-                  <tr class="border-b border-line">
-                    <td class="py-2.5 pr-3">
-                      <a class="link font-medium" href={fieldPath(f)}>{f.name}</a>
-                    </td>
-                    <td class="py-2.5 px-3 text-right text-ink-2 tnum whitespace-nowrap">{number(f.programs)} programs</td>
-                    <td class="py-2.5 pl-3 text-right font-semibold tnum w-28">{f.years[2].nat ? money(f.years[2].nat[1]) : '-'}</td>
-                  </tr>
-                ))}
+                {g.fields.map((f) => {
+                  const v = f.years[2].nat?.[1] ?? null;
+                  return (
+                    <tr>
+                      <td>
+                        <a class="row-link font-medium" href={fieldPath(f)}>
+                          {f.name}
+                        </a>
+                      </td>
+                      <td data-num class="hidden whitespace-nowrap text-xs text-ink-3 sm:table-cell">
+                        {number(f.programs)} {g.unit}
+                      </td>
+                      <td data-num class="w-48">
+                        {v != null ? (
+                          <span class="inline-flex w-full items-center justify-end gap-3">
+                            <span class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-sunken sm:block">
+                              <span class="block h-full rounded-full bg-earn" style={`width:${((v / max(g.fields)) * 100).toFixed(1)}%`} />
+                            </span>
+                            <span class="font-semibold tnum">{money(v)}</span>
+                          </span>
+                        ) : (
+                          <span class="text-xs text-ink-3">Not reported</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </section>

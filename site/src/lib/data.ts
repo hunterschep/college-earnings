@@ -40,6 +40,17 @@ function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
 }
 
 export const meta = read<Meta>('meta');
+
+/** Colleges with a website icon in data/logos (see pipeline/src/ce_pipeline/logos.py). */
+export const LOGO_DIR = process.env.CE_LOGO_DIR ?? path.resolve(DATA_DIR, '../logos');
+export const logoIds = new Set(
+  fs.existsSync(LOGO_DIR)
+    ? fs
+        .readdirSync(LOGO_DIR)
+        .filter((f) => f.endsWith('.png'))
+        .map((f) => Number(f.slice(0, -4)))
+    : [],
+);
 export const schools = read<School[]>('schools');
 export const fields = read<Field[]>('fields').filter((f) => f.programs > 0);
 export const programs = read<Program[]>('programs');

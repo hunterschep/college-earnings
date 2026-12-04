@@ -42,3 +42,28 @@ export function swarm(xs: number[], r: number, maxHalf: number): number[] {
   const squeeze = half > maxHalf ? maxHalf / half : 1;
   return slot.map((i) => (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * step * squeeze);
 }
+
+/**
+ * Smoothed density from 21 quantiles (0th, 5th, ... 100th): each 5% step spreads evenly
+ * over its range, then a Gaussian of width sigma smooths the steps.
+ */
+export function quantileDensity(q: number[], grid: number[], sigma: number): number[] {
+  const raw = grid.map((v) => {
+    for (let i = 0; i < 20; i++) if (v >= q[i] && v < q[i + 1]) return 0.05 / Math.max(q[i + 1] - q[i], 1);
+    return 0;
+  });
+  const step = grid[1] - grid[0];
+  const reach = Math.ceil((3 * sigma) / step);
+  return raw.map((_, i) => {
+    let sum = 0;
+    let weight = 0;
+    for (let k = -reach; k <= reach; k++) {
+      const j = i + k;
+      if (j < 0 || j >= grid.length) continue;
+      const w = Math.exp(-(((k * step) / sigma) ** 2) / 2);
+      sum += raw[j] * w;
+      weight += w;
+    }
+    return sum / weight;
+  });
+}

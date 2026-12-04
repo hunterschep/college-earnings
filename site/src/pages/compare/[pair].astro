@@ -1,6 +1,8 @@
 ---
-import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import Section from '../../components/Section.astro';
+import Avatar from '../../components/ui/Avatar.astro';
+import Icon from '../../components/ui/Icon.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import Section from '../../components/ui/Section.astro';
 import Layout from '../../layouts/Layout.astro';
 import { comparePairs, field, programPath, schoolPath, schoolPrograms } from '../../lib/data';
 import { money, ordinal, share } from '../../lib/format';
@@ -27,84 +29,105 @@ const lead =
     : aWins === bWins
       ? `Across ${shared.length} shared majors, each pays more in ${aWins}.`
       : `${aWins > bWins ? a.display : b.display} graduates earn more in ${Math.max(aWins, bWins)} of ${shared.length} shared majors.`;
-const rows = [
-  { label: 'Median earnings, 5 years out', v: (s: School) => money(s.earn[2]) },
-  { label: 'Average net price per year', v: (s: School) => money(s.netPrice) },
-  { label: 'Median debt', v: (s: School) => money(s.debt) },
-  { label: 'Admission rate', v: (s: School) => share(s.admit) },
-  { label: 'Graduation rate', v: (s: School) => share(s.completion) },
-  { label: 'Majors average', v: (s: School) => (s.mixPct != null ? `${ordinal(s.mixPct)} percentile` : 'Not ranked') },
+type Row = { label: string; v: (s: School) => number | null; fmt: (v: number | null) => string; higher: boolean | null };
+const rows: Row[] = [
+  { label: 'Median earnings, 5 years out', v: (s) => s.earn[2], fmt: (v) => money(v), higher: true },
+  { label: 'Average net price per year', v: (s) => s.netPrice, fmt: (v) => money(v), higher: false },
+  { label: 'Median debt', v: (s) => s.debt, fmt: (v) => money(v), higher: false },
+  { label: 'Admission rate', v: (s) => s.admit, fmt: (v) => share(v), higher: null },
+  { label: 'Graduation rate', v: (s) => s.completion, fmt: (v) => share(v), higher: true },
+  { label: 'Within each major', v: (s) => s.mixPct, fmt: (v) => (v != null ? `${ordinal(v)} percentile` : 'Not ranked'), higher: true },
 ];
+const better = (r: Row, s: School, o: School) => {
+  const [x, y] = [r.v(s), r.v(o)];
+  if (r.higher == null || x == null || y == null || x === y) return false;
+  return r.higher ? x > y : x < y;
+};
+const max = Math.max(...shared.flatMap((r) => [r.x.e[2]!, r.y.e[2]!]), 1);
 ---
 
 <Layout title={`${title}: earnings by major`} description={`${title} compared major by major: graduate earnings, cost, debt and admission. ${lead}`}>
-  <div class="mx-auto max-w-5xl px-4 pt-8">
-    <Breadcrumbs items={[{ label: 'Compare', href: '/compare/' }, { label: title }]} />
-    <h1 class="mt-6 text-4xl sm:text-5xl">
-      <a class="hover:underline" href={schoolPath(a)}>{a.display}</a>
-      <span class="text-ink-2 font-normal"> vs </span>
-      <a class="hover:underline" href={schoolPath(b)}>{b.display}</a>
-    </h1>
-    <p class="mt-4 text-lg text-ink-2 max-w-2xl">{lead}</p>
-    <a class="mt-6 btn" href={`/compare/?s=${a.id},${b.id}`}>Open in the comparison tool</a>
+  <PageHeader title={title} crumbs={[{ label: 'Compare', href: '/compare/' }, { label: title }]} lede={lead}>
+    <Fragment slot="title">
+      <a class="hover:text-ink-2" href={schoolPath(a)}>{a.display}</a>
+      <span class="font-normal text-ink-3"> vs </span>
+      <a class="hover:text-ink-2" href={schoolPath(b)}>{b.display}</a>
+    </Fragment>
+    <a slot="actions" class="btn" href={`/compare/?s=${a.id},${b.id}`}><Icon name="compare" size={15} />Open in compare</a>
+  </PageHeader>
 
-    <div class="mt-12 space-y-14">
-      <Section title="At a glance">
-        <div class="panel overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="text-left text-ink-2 border-b border-line">
-              <tr>
-                <th scope="col" class="py-2.5 px-4"><span class="sr-only">Measure</span></th>
-                <th scope="col" class="py-2.5 px-4 font-semibold">{a.display}</th>
-                <th scope="col" class="py-2.5 px-4 font-semibold">{b.display}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {
-                rows.map((r) => (
-                  <tr class="border-b border-line last:border-0">
-                    <th scope="row" class="py-2.5 px-4 text-left font-normal text-ink-2">{r.label}</th>
-                    <td class="py-2.5 px-4 font-semibold">{r.v(a)}</td>
-                    <td class="py-2.5 px-4 font-semibold">{r.v(b)}</td>
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
-        </div>
-      </Section>
-
+  <div class="mx-auto mt-8 max-w-5xl space-y-12 px-4 sm:px-6">
+    <div class="card overflow-hidden">
+      <div class="grid grid-cols-[1fr_1fr] border-b border-line sm:grid-cols-[14rem_1fr_1fr]">
+        <div class="hidden sm:block"></div>
+        {
+          [a, b].map((s) => (
+            <a href={schoolPath(s)} class="flex items-center gap-3 border-l border-line p-4 first:border-0 sm:first:border-l hover:bg-sunken/60">
+              <Avatar id={s.id} name={s.name} size="lg" />
+              <span class="min-w-0">
+                <span class="block truncate font-semibold">{s.display}</span>
+                <span class="block text-xs text-ink-3">
+                  {s.city}, {s.state}
+                </span>
+              </span>
+            </a>
+          ))
+        }
+      </div>
       {
-        shared.length > 0 && (
-          <Section title="Major by major" lede="Median earnings five years after graduating. The higher figure in each row is marked.">
-            <div class="panel overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="text-left text-ink-2 border-b border-line">
-                  <tr>
-                    <th scope="col" class="py-2.5 px-4 font-semibold">Major</th>
-                    <th scope="col" class="py-2.5 px-4 font-semibold text-right">{a.display}</th>
-                    <th scope="col" class="py-2.5 px-4 font-semibold text-right">{b.display}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shared.map(({ f, x, y }) => (
-                    <tr class="border-b border-line last:border-0">
-                      <td class="py-2.5 px-4">{f.name}</td>
-                      {[x, y].map((p) => (
-                        <td class="py-2.5 px-4 text-right tnum">
-                          <a class:list={['link font-semibold', p.e[2] === Math.max(x.e[2]!, y.e[2]!) && 'hl']} href={programPath(p)}>
-                            {money(p.e[2])}
-                          </a>
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Section>
-        )
+        rows.map((r) => (
+          <div class="grid grid-cols-2 border-b border-line text-sm last:border-0 sm:grid-cols-[14rem_1fr_1fr]">
+            <div class="col-span-2 px-4 pt-3 text-xs text-ink-3 sm:col-span-1 sm:py-3 sm:text-sm sm:text-ink-2">{r.label}</div>
+            {[
+              [a, b],
+              [b, a],
+            ].map(([s, o]) => (
+              <div class="flex items-center gap-2 px-4 py-3 font-semibold tnum sm:border-l sm:border-line">
+                {r.fmt(r.v(s))}
+                {better(r, s, o) && <Icon name="check" size={14} class="text-earn-ink" />}
+              </div>
+            ))}
+          </div>
+        ))
       }
     </div>
+
+    {
+      shared.length > 0 && (
+        <Section title="Major by major" lede="Median earnings five years after graduating. The higher figure in each row is marked.">
+          <div class="card overflow-x-auto">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th scope="col">Major</th>
+                  <th scope="col" data-num>{a.display}</th>
+                  <th scope="col" data-num>{b.display}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shared.map(({ f, x, y }) => (
+                  <tr>
+                    <td class="min-w-[12rem] font-medium">{f.name}</td>
+                    {[x, y].map((p) => {
+                      const win = p.e[2] === Math.max(x.e[2] as number, y.e[2] as number);
+                      return (
+                        <td data-num class="min-w-[10rem]">
+                          <a class="relative z-10 inline-flex w-full items-center justify-end gap-3" href={programPath(p)}>
+                            <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-sunken sm:block">
+                              <span class:list={['block h-full rounded-full', win ? 'bg-earn' : 'bg-line-strong']} style={`width:${(((p.e[2] as number) / max) * 100).toFixed(1)}%`} />
+                            </span>
+                            <span class:list={['tnum', win ? 'font-semibold text-ink' : 'text-ink-2']}>{money(p.e[2])}</span>
+                          </a>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      )
+    }
   </div>
 </Layout>

@@ -12,44 +12,47 @@ export interface Bar {
 
 interface Props {
   bars: Bar[];
-  tone?: 'earn' | 'debt';
+  tone?: 'earn' | 'debt' | 'neutral';
   max?: number;
   ariaLabel: string;
   format?: (v: number) => string;
+  labelWidth?: string;
 }
 
-const { bars, tone = 'earn', max, ariaLabel, format = (v: number) => money(v) } = Astro.props;
+const { bars, tone = 'earn', max, ariaLabel, format = (v: number) => money(v), labelWidth = 'minmax(7rem,36%)' } = Astro.props;
 const top = max ?? Math.max(1, ...bars.map((b) => b.value ?? 0));
+const fills = {
+  earn: 'linear-gradient(90deg, color-mix(in srgb, var(--earn) 45%, transparent), var(--earn))',
+  debt: 'linear-gradient(90deg, color-mix(in srgb, var(--debt) 40%, transparent), var(--debt))',
+  neutral: 'linear-gradient(90deg, color-mix(in srgb, var(--ink-3) 35%, transparent), color-mix(in srgb, var(--ink-2) 80%, transparent))',
+};
 ---
 
-<ul class="space-y-2.5" aria-label={ariaLabel}>
+<ul class="space-y-2" aria-label={ariaLabel}>
   {
     bars.map((b) => (
-      <li class="grid grid-cols-[minmax(7rem,38%)_1fr] items-center gap-3">
-        <div class="min-w-0 text-sm leading-tight">
+      <li class="grid items-center gap-3" style={`grid-template-columns:${labelWidth} 1fr`}>
+        <div class="min-w-0 text-[0.8125rem] leading-tight">
           {b.href ? (
-            <a class="link font-medium" href={b.href}>
+            <a class="font-medium text-ink hover:text-ink-2" href={b.href}>
               {b.label}
             </a>
           ) : (
-            <span class="font-medium">{b.label}</span>
+            <span class="font-medium text-ink-2">{b.label}</span>
           )}
-          {b.sub && <div class="text-xs text-ink-2 truncate">{b.sub}</div>}
+          {b.sub && <div class="truncate text-xs text-ink-3">{b.sub}</div>}
         </div>
-        <div class="flex items-center gap-2 min-w-0">
+        <div class="flex min-w-0 items-center gap-2.5">
           {b.value != null ? (
             <>
               <div
-                class:list={[
-                  'h-[18px] rounded-r-[4px] shrink-0',
-                  tone === 'earn' ? (b.highlight ? 'bg-earn' : 'bg-earn/55') : b.highlight ? 'bg-debt' : 'bg-debt/55',
-                ]}
-                style={`width:max(4px, calc(${((b.value / top) * 100).toFixed(1)}% - 4.5rem))`}
+                class:list={['h-[22px] shrink-0 rounded-md shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]', b.highlight && 'ring-2 ring-primary/40']}
+                style={`width:max(6px, calc(${((b.value / top) * 100).toFixed(1)}% - 4.75rem));background:${fills[tone]}`}
               />
-              <span class="text-sm font-semibold tnum whitespace-nowrap">{format(b.value)}</span>
+              <span class="whitespace-nowrap text-[0.8125rem] font-semibold tnum">{format(b.value)}</span>
             </>
           ) : (
-            <span class="text-sm text-ink-3">Not reported</span>
+            <span class="text-xs text-ink-3">Not reported</span>
           )}
         </div>
       </li>

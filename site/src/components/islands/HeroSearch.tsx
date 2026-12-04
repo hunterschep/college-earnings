@@ -1,7 +1,9 @@
-// Inline search for the home page hero, sharing the index with the header search.
+// Search box for the home page hero, sharing the index with the command palette.
 
 import { useState } from 'preact/hooks';
-import { useSearch } from './Search';
+import { money } from '../../lib/format';
+import { ResultIcon, useSearch } from './Search';
+import { Icon } from './ui';
 
 const EXAMPLES = [
   { label: 'Nursing', q: 'nursing' },
@@ -13,7 +15,7 @@ const EXAMPLES = [
 export default function HeroSearch() {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const { results } = useSearch(query);
+  const { results } = useSearch(query, undefined, 7);
   const open = query.trim().length >= 2;
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -25,17 +27,18 @@ export default function HeroSearch() {
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === 'Enter' && results[active]) {
       window.location.href = results[active].url;
+    } else if (e.key === 'Escape') {
+      setQuery('');
     }
   };
 
   return (
-    <div class="relative max-w-xl">
-      <label class="sr-only" for="hero-search">Search for a college, major or state</label>
-      <div class="flex items-center gap-3 rounded-2xl border-2 border-brand/80 bg-surface px-4 shadow-[0_10px_30px_-12px_rgb(15_61_46/0.35)] focus-within:border-earn">
-        <svg viewBox="0 0 24 24" class="size-5 text-ink-2" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" stroke-linecap="round" />
-        </svg>
+    <div class="relative">
+      <label class="sr-only" for="hero-search">
+        Search for a college, major or state
+      </label>
+      <div class="pane flex h-14 items-center gap-3 rounded-xl pl-4 pr-2.5 transition-shadow focus-within:shadow-[0_0_0_4px_rgb(28_25_23/0.08),0_30px_60px_-30px_rgb(80_40_15/0.45)]">
+        <Icon name="search" size={18} class="text-ink-3" />
         <input
           id="hero-search"
           value={query}
@@ -46,36 +49,50 @@ export default function HeroSearch() {
           onKeyDown={onKeyDown}
           placeholder="Search a college, major or state"
           autocomplete="off"
-          class="h-14 flex-1 bg-transparent text-lg outline-none placeholder:text-ink-3"
+          spellcheck={false}
+          class="h-full min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-3"
           role="combobox"
           aria-expanded={open && results.length > 0}
           aria-controls="hero-results"
         />
+        <kbd class="kbd hidden sm:inline-grid">/</kbd>
       </div>
       {open && (
-        <ul id="hero-results" role="listbox" class="absolute z-30 mt-2 w-full rounded-2xl border border-line bg-surface p-2 shadow-xl">
-          {results.length === 0 && <li class="px-3 py-4 text-sm text-ink-2">No college, major or state matches "{query}".</li>}
+        <ul id="hero-results" role="listbox" class="glass absolute z-30 mt-2 w-full rounded-xl p-2 text-ink reveal">
+          {results.length === 0 && <li class="px-3 py-5 text-sm text-ink-2">No college, major or state matches "{query}".</li>}
           {results.map((r, i) => (
             <li role="option" aria-selected={i === active}>
-              <a href={r.url} class={`block rounded-xl px-3 py-2 ${i === active ? 'bg-earn-faint' : ''}`} onMouseEnter={() => setActive(i)}>
-                <span class="font-semibold">{r.name}</span>
-                <span class="ml-2 text-sm text-ink-2">{r.sub}</span>
+              <a
+                href={r.url}
+                class={`flex items-center gap-3 rounded-lg px-2.5 py-2 ${i === active ? 'bg-sunken' : ''}`}
+                onMouseMove={() => setActive(i)}
+              >
+                <ResultIcon r={r} />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-medium">{r.name}</span>
+                  <span class="block truncate text-xs text-ink-3">{r.sub}</span>
+                </span>
+                {r.v != null && <span class="text-sm font-semibold tnum">{money(r.v, true)}</span>}
               </a>
             </li>
           ))}
         </ul>
       )}
-      <p class="mt-3 text-sm text-ink-2">
-        Try{' '}
-        {EXAMPLES.map((ex, i) => (
-          <>
-            <button type="button" class="link" onClick={() => setQuery(ex.q)}>
-              {ex.label}
-            </button>
-            {i < EXAMPLES.length - 1 ? ', ' : ''}
-          </>
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.8125rem]">
+        <span class="text-ink-3">Try</span>
+        {EXAMPLES.map((ex) => (
+          <button
+            type="button"
+            class="text-ink-2 underline decoration-ink/20 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink/60"
+            onClick={() => {
+              setQuery(ex.q);
+              document.getElementById('hero-search')?.focus();
+            }}
+          >
+            {ex.label}
+          </button>
         ))}
-      </p>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,8 @@
-// Every major at a school, sortable, with a year switch.
+// Every major at a school, sortable, with year and degree switches.
 
 import { useMemo, useState } from 'preact/hooks';
 import { money, ordinal, yearsOut } from '../../lib/format';
+import { Icon, Seg } from './ui';
 
 const YEARS = [1, 4, 5, 7];
 
@@ -42,76 +43,74 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
   }, [rows, sort, yi]);
 
   const max = Math.max(1, ...rows.map((r) => r.e[yi] ?? 0));
-  const header = (key: SortKey, label: string, align = 'text-right') => (
-    <th scope="col" class={`py-2.5 px-3 font-semibold ${align}`} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-      <button
-        type="button"
-        class="inline-flex items-center gap-1 hover:text-ink"
-        onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }))}
-      >
+  const header = (key: SortKey, label: string, num = true, extra = '') => (
+    <th scope="col" data-num={num || undefined} class={extra} aria-sort={sort.key === key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" class="sort" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }))}>
         {label}
-        <span aria-hidden="true" class="text-ink-3">{sort.key === key ? (sort.desc ? '↓' : '↑') : ''}</span>
+        {sort.key === key && <Icon name="chevronDown" size={12} class={sort.desc ? '' : 'rotate-180'} />}
       </button>
     </th>
   );
+  const reported = rows.filter((r) => r.e[yi] != null).length;
 
   return (
-    <div>
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div class="seg" role="group" aria-label="Years after graduating">
-          {YEARS.map((y) => (
-            <button type="button" aria-pressed={y === year} onClick={() => setYear(y)}>
-              {yearsOut(y)}
-            </button>
-          ))}
-        </div>
-        {degrees.length > 1 && (
-          <div class="seg" role="group" aria-label="Degree level">
-            {degrees.map(([c, label]) => (
-              <button type="button" aria-pressed={c === cred} onClick={() => setCred(c)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        <p class="text-sm text-ink-2">{rows.length} {cred === 3 ? 'majors' : 'programs'} with reported earnings</p>
+    <div class="card overflow-hidden">
+      <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
+        <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
+        {degrees.length > 1 && <Seg label="Degree level" value={cred} options={degrees.map(([c, label]) => ({ value: c, label }))} onChange={setCred} />}
+        <p class="ml-auto px-1 text-xs text-ink-3">
+          {reported} of {rows.length} {cred === 3 ? 'majors' : 'programs'} report earnings {yearsOut(year)}
+        </p>
       </div>
-      <div class="panel overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="text-left text-ink-2 border-b border-line">
+      <div class="overflow-x-auto">
+        <table class="dt">
+          <thead>
             <tr>
-              {header('name', cred === 3 ? 'Major' : 'Program', 'text-left')}
+              {header('name', cred === 3 ? 'Major' : 'Program', false)}
               {header('earn', 'Median earnings')}
               {header('pct', 'Among peers')}
-              {header('debt', 'Median debt')}
+              {header('debt', 'Median debt', true, 'hidden sm:table-cell')}
             </tr>
           </thead>
           <tbody>
             {sorted.map((r) => (
-              <tr class="border-b border-line last:border-0 hover:bg-earn-faint/60">
-                <td class="py-2.5 px-3 min-w-[12rem]">
-                  <a class="link font-medium" href={r.url}>{r.name}</a>
+              <tr>
+                <td class="min-w-[13rem]">
+                  <a class="row-link font-medium" href={r.url}>
+                    {r.name}
+                  </a>
                 </td>
-                <td class="py-2.5 px-3 text-right min-w-[11rem]">
+                <td data-num class="min-w-[10rem]">
                   {r.e[yi] != null ? (
-                    <span class="inline-flex items-center justify-end gap-2 w-full">
-                      <span class="hidden sm:block h-2.5 rounded-r bg-earn/60" style={{ width: `${((r.e[yi] as number) / max) * 5}rem` }} />
+                    <span class="inline-flex w-full items-center justify-end gap-3">
+                      <span class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-sunken sm:block">
+                        <span class="block h-full rounded-full bg-earn" style={{ width: `${((r.e[yi] as number) / max) * 100}%` }} />
+                      </span>
                       <span class="font-semibold tnum">{money(r.e[yi])}</span>
                     </span>
                   ) : (
-                    <span class="text-ink-3">Not reported</span>
+                    <span class="text-xs text-ink-3">Not reported</span>
                   )}
                 </td>
-                <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <td data-num class="whitespace-nowrap">
                   {r.p[yi] != null ? (
-                    <span class="chip" title={`#${r.r[yi]} of ${r.of[yi]} programs`}>{ordinal(r.p[yi] as number)} pct</span>
+                    <span class="pct" title={`#${r.r[yi]} of ${r.of[yi]} programs`}>
+<i>
+<b style={{ width: `${r.p[yi]}%` }} />
+</i>
+{ordinal(r.p[yi] as number)}
+</span>
                   ) : r.r[yi] != null ? (
-                    <span class="text-ink-2 tnum">#{r.r[yi]} of {r.of[yi]}</span>
+                    <span class="text-xs text-ink-2 tnum">
+                      #{r.r[yi]} of {r.of[yi]}
+                    </span>
                   ) : (
                     <span class="text-ink-3">-</span>
                   )}
                 </td>
-                <td class="py-2.5 px-3 text-right tnum">{r.debt != null ? money(r.debt) : <span class="text-ink-3">-</span>}</td>
+                <td data-num class="hidden tnum text-ink-2 sm:table-cell">
+                  {r.debt != null ? money(r.debt) : <span class="text-ink-3">-</span>}
+                </td>
               </tr>
             ))}
           </tbody>

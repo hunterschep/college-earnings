@@ -1,150 +1,334 @@
 ---
-import Section from '../components/Section.astro';
-import Bars from '../components/charts/Bars.astro';
-import Rails, { type RailRow } from '../components/charts/Rails.astro';
-import HeroDemo from '../components/islands/HeroDemo';
+import HeroLines from '../components/charts/HeroLines.astro';
+import Ridgeline, { type Ridge } from '../components/charts/Ridgeline.astro';
 import HeroSearch from '../components/islands/HeroSearch';
+import Avatar from '../components/ui/Avatar.astro';
 import Layout from '../layouts/Layout.astro';
-import { degreeLabel, families, field, fieldPath, fields, meta, programsByField, rankingPath, schoolPath, schools } from '../lib/data';
-import { money, number, ordinal } from '../lib/format';
-import { SITE_NAME, TAGLINE } from '../lib/site';
+import { field, fieldPath, fields, meta, programs, rankingPath, ranked, school, schoolPath, schoolPrograms, schools } from '../lib/data';
+import { money, number, ordinal, shortMajor } from '../lib/format';
+import { NAV, SITE_NAME, TAGLINE } from '../lib/site';
+import type { Field } from '../lib/types';
 
-const demo = [
-  { id: '1107', pick: 164924 },
-  { id: '5138', pick: 204796 },
-  { id: '5202', pick: 170976 },
-  { id: '1419', pick: 228723 },
-  { id: '4201', pick: 110635 },
-].map((d) => {
-  const f = field(d.id);
-  const has = (programsByField.get(d.id) ?? []).some((p) => p.s === d.pick && p.e[2] != null);
-  return { id: d.id, name: f.name.replace(/,.*$/, ''), url: rankingPath(f), pick: has ? d.pick : 0 };
-});
+const released = new Date(`${meta.fosReleased}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+const fieldCount = fields.filter((f) => f.years.some((y) => y.n > 0)).length;
 
-const common = fields
+// Hero chart: the 14 most common bachelor's majors, lowest-paying at the top.
+const ridges: Ridge[] = fields
   .filter((f) => f.cred === 3 && f.years[2].n >= 100 && f.years[2].q)
   .sort((a, b) => b.years[2].n - a.years[2].n)
-  .slice(0, 12)
-  .sort((a, b) => (b.years[2].q as number[])[10] - (a.years[2].q as number[])[10]);
-const spreadRows: RailRow[] = common.map((f) => {
-  const q = f.years[2].q as number[];
-  return {
-    label: f.name.replace(/, General$/, '').replace(/ and Related Services$/, ''),
-    href: fieldPath(f),
-    whisker: [q[1], q[19]],
-    band: [q[5], q[15]],
-    mid: q[10],
-    value: `+${Math.round((q[15] / q[5] - 1) * 100)}%`,
-    tip: `${f.name}|Middle half of programs: ${money(q[5], true)} to ${money(q[15], true)}|${number(f.years[2].n)} programs`,
-  };
-});
+  .slice(0, 14)
+  .sort((a, b) => (a.years[2].q as number[])[10] - (b.years[2].q as number[])[10])
+  .map((f) => ({ label: shortMajor(f.name), href: fieldPath(f), q: f.years[2].q as number[], programs: f.years[2].n }));
+const gaps = ridges.map((r) => Math.round((r.q[15] / r.q[5] - 1) * 100));
+const typicalGap = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
 
-const topMajors = fields
-  .filter((f) => f.cred === 3 && f.years[2].n >= 20 && f.years[2].nat)
-  .sort((a, b) => (b.years[2].nat as number[])[1] - (a.years[2].nat as number[])[1])
-  .slice(0, 10);
-const topGrad = fields
-  .filter((f) => f.cred !== 3 && f.years[2].n >= 20 && f.years[2].nat)
-  .sort((a, b) => (b.years[2].nat as number[])[1] - (a.years[2].nat as number[])[1])
-  .slice(0, 8);
-const topSchools = schools.filter((s) => s.rank5 != null && s.peerGroup !== 'special').sort((a, b) => (a.rank5 as number) - (b.rank5 as number)).slice(0, 8);
-const topMix = schools.filter((s) => s.mixRank != null).sort((a, b) => (a.mixRank as number) - (b.mixRank as number)).slice(0, 8);
+// College mosaic: well-known colleges, each with its strongest reported major.
+const featured = [166683, 243744, 211440, 170976, 139755, 166027, 110635, 164924, 152080, 243780].map(school);
+const bestMajor = (id: number) =>
+  schoolPrograms(school(id))
+    .filter((p) => p.e[2] != null && field(p.c).cred === 3)
+    .sort((a, b) => (b.e[2] as number) - (a.e[2] as number))[0];
+
+// Tool previews, all real rows.
+const csTop = ranked('1107', 5).slice(0, 5);
+const gridSchools = [164924, 152080, 131496].map(school);
+const bachelors = (id: number) => new Map(schoolPrograms(school(id)).filter((p) => field(p.c).cred === 3 && p.e[2] != null).map((p) => [p.c, p]));
+const gridMaps = gridSchools.map((s) => bachelors(s.id));
+const gridMajors = [...gridMaps[0].keys()]
+  .filter((c) => gridMaps.every((m) => m.has(c)))
+  .sort((a, b) => Math.max(...gridMaps.map((m) => m.get(b)!.e[2] as number)) - Math.max(...gridMaps.map((m) => m.get(a)!.e[2] as number)))
+  .slice(0, 4);
+const gridValues = gridMajors.flatMap((c) => gridMaps.map((m) => m.get(c)!.e[2] as number));
+const [gLo, gHi] = [Math.min(...gridValues), Math.max(...gridValues)];
+const tile = (v: number) => Math.min(5, Math.max(1, Math.ceil(((v - gLo) / (gHi - gLo || 1)) * 5)));
+const lowDebt = programs
+  .filter((p) => p.e[2] != null && p.debt != null && p.debt <= 15000 && field(p.c).cred === 3 && (p.n[2] ?? 0) >= 30)
+  .sort((a, b) => (b.e[2] as number) - (a.e[2] as number))
+  .slice(0, 5);
+
+// Leaderboards
+const natMedian = (f: Field) => (f.years[2].nat as number[])[1];
+const boards = [
+  {
+    id: 'majors',
+    label: 'Top-paying majors',
+    note: 'Typical graduate nationally, five years after graduating',
+    rows: fields
+      .filter((f) => f.cred === 3 && f.years[2].n >= 20 && f.years[2].nat)
+      .sort((a, b) => natMedian(b) - natMedian(a))
+      .slice(0, 8)
+      .map((f) => ({ name: shortMajor(f.name), sub: `${number(f.years[2].n)} programs`, href: rankingPath(f), value: natMedian(f) })),
+  },
+  {
+    id: 'colleges',
+    label: 'Highest-earning colleges',
+    note: 'Median earnings five years after graduating, all majors',
+    rows: schools
+      .filter((s) => s.rank5 != null && s.peerGroup !== 'special')
+      .sort((a, b) => (a.rank5 as number) - (b.rank5 as number))
+      .slice(0, 8)
+      .map((s) => ({ name: s.display, sub: `${s.city}, ${s.state}`, href: schoolPath(s), value: s.earn[2] as number, id: s.id })),
+  },
+  {
+    id: 'within',
+    label: 'Best within every major',
+    note: "Average percentile of each college's majors against the same major elsewhere",
+    rows: schools
+      .filter((s) => s.mixRank != null)
+      .sort((a, b) => (a.mixRank as number) - (b.mixRank as number))
+      .slice(0, 8)
+      .map((s) => ({ name: s.display, sub: `${s.city}, ${s.state}`, href: schoolPath(s), pct: s.mixPct as number, id: s.id })),
+  },
+  {
+    id: 'grad',
+    label: 'Graduate degrees',
+    note: 'Typical graduate nationally, five years after finishing',
+    rows: fields
+      .filter((f) => f.cred !== 3 && f.years[2].n >= 20 && f.years[2].nat)
+      .sort((a, b) => natMedian(b) - natMedian(a))
+      .slice(0, 8)
+      .map((f) => ({ name: shortMajor(f.name), sub: `${f.degree} degree`, href: rankingPath(f), value: natMedian(f) })),
+  },
+];
+const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Math.max(...rows.map((r) => ('value' in r ? r.value : 0)));
+
+const audiences = [
+  { ...NAV.solutions[0], line: 'Net price at your family income, next to what graduates of each major earn.' },
+  { ...NAV.solutions[1], line: 'Side-by-side comparisons and shortlists to walk through with each student.' },
+  { ...NAV.solutions[2], line: 'Where each of your programs lands against the same major at every college.' },
+  { ...NAV.solutions[3], line: 'Program-level earnings, debt and peer percentiles, validated on every release.' },
+];
 ---
 
 <Layout title={SITE_NAME} description={`${TAGLINE} Earnings for ${number(meta.counts.programs)} programs at ${number(meta.counts.schools)} colleges, from federal tax records.`}>
-  <section class="mx-auto max-w-6xl px-4 pt-14 sm:pt-20 grid gap-12 lg:grid-cols-[1fr_1.15fr] items-start">
-    <div class="pt-2 min-w-0">
-      <h1 class="text-[2.75rem] leading-[1.02] sm:text-7xl" style="font-variation-settings:'opsz' 144">
+  <section class="backdrop -mt-[4.25rem] pt-[4.25rem]">
+    <HeroLines />
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" aria-hidden="true"></div>
+    <div class="relative mx-auto flex min-h-[min(78vh,760px)] max-w-3xl flex-col items-center justify-center px-4 pb-24 pt-16 text-center sm:px-6">
+      <p class="reveal eyebrow">{released} College Scorecard</p>
+      <h1 class="reveal mt-5 text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[4.5rem]" style="animation-delay:60ms">
         What every major at every college pays.
       </h1>
-      <p class="mt-6 max-w-lg text-lg text-ink-2">
-        Earnings for {number(meta.counts.programs)} programs at {number(meta.counts.schools)} colleges, from federal tax records. Each one is
-        ranked against the same major everywhere else.
+      <p class="reveal mx-auto mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-ink-2" style="animation-delay:120ms">
+        Median earnings for {number(meta.counts.programs)} programs at {number(meta.counts.schools)} colleges, from federal tax records. Every program is ranked
+        against the same major everywhere else.
       </p>
-      <div class="mt-8"><HeroSearch client:load /></div>
-    </div>
-    <div class="lg:mt-3 min-w-0">
-      <HeroDemo client:load options={demo} />
+      <div class="reveal mt-10 w-full max-w-xl text-left" style="animation-delay:180ms"><HeroSearch client:load /></div>
     </div>
   </section>
 
-  <div class="mx-auto max-w-6xl px-4 mt-24 space-y-24">
-    <Section
-      title="Does the college matter? Depends on the major."
-      lede="Each row is a common major. The band covers the middle half of colleges' programs, five years after graduating. The number is how much more the top quarter pays than the bottom quarter."
-    >
-      <Rails rows={spreadRows} wideLabels ariaLabel="Spread of program earnings for the 12 most common majors" bandLabel="Middle half of programs" />
-    </Section>
+  <div class="mx-auto max-w-7xl space-y-28 px-4 pt-20 sm:px-6">
+    <section class="grid gap-10 lg:grid-cols-[1fr_2.2fr] lg:items-start">
+      <div class="lg:sticky lg:top-28">
+        <p class="eyebrow">Pay within each major</p>
+        <h2 class="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-[2.25rem]">The major sets the range. The college sets where you land in it.</h2>
+        <p class="mt-4 text-ink-2">
+          Each ridge is every college's program in one major, five years after graduating. The tick marks the median program. In a typical major the top
+          quarter of programs pays {typicalGap}% more than the bottom quarter.
+        </p>
+        <a class="btn btn-secondary mt-6" href="/majors/">All majors</a>
+      </div>
+      <div class="card overflow-x-auto p-5 sm:p-7">
+        <Ridgeline ridges={ridges} ariaLabel="Distribution of program earnings five years after graduating for the 14 most common majors" />
+      </div>
+    </section>
 
-    <Section title="Browse by field">
-      <ul class="flex flex-wrap gap-2">
+    <section>
+      <div class="mx-auto max-w-2xl text-center">
+        <h2 class="text-[1.75rem] font-medium leading-snug tracking-[-0.02em] text-ink sm:text-[2rem]">
+          {number(meta.counts.schools)} colleges and {number(fieldCount)} majors, ranked on <span class="font-semibold">what graduates earn</span>.
+        </h2>
+      </div>
+      <ul class="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {
-          families.slice(0, 24).map((fam) => (
-            <li>
-              <a href={`/majors/#family-${fam.family}`} class="chip bg-surface border border-line py-1.5 px-3.5 text-[0.9rem] hover:border-earn">
-                {fam.short}
-                <span class="text-ink-3 font-medium">{number(fam.programs)}</span>
-              </a>
-            </li>
-          ))
+          featured.map((s, i) => {
+            const best = bestMajor(s.id);
+            const wide = i === 0 || i === 7;
+            return (
+              <li class:list={[wide && 'lg:col-span-2']}>
+                <a href={schoolPath(s)} class:list={['card lift flex h-full gap-4 p-5', wide ? 'items-center' : 'flex-col justify-between']}>
+                  <span class="flex items-start justify-between gap-3">
+                    <Avatar id={s.id} name={s.name} size="lg" />
+                    {!wide && (
+                      <span class="text-right">
+                        <span class="block font-semibold tnum">{money(s.earn[2], true)}</span>
+                        <span class="block text-xs text-ink-3">median, 5 yrs</span>
+                      </span>
+                    )}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold leading-snug">{s.display}</span>
+                    <span class="block text-xs text-ink-3">
+                      {s.city}, {s.state}
+                    </span>
+                  </span>
+                  {wide && best && (
+                    <span class="hidden text-right sm:block">
+                      <span class="block text-xl font-semibold tracking-tight tnum">{money(best.e[2])}</span>
+                      <span class="block text-xs text-ink-3">{shortMajor(field(best.c).name)}, 5 years out</span>
+                    </span>
+                  )}
+                </a>
+              </li>
+            );
+          })
         }
       </ul>
-    </Section>
+    </section>
 
-    <div class="grid gap-16 lg:grid-cols-2">
-      <Section title="Top-paying majors" lede="Typical graduate nationally, five years after graduating.">
-        <Bars ariaLabel="Top-paying majors" bars={topMajors.map((f) => ({ label: f.name, href: rankingPath(f), value: (f.years[2].nat as number[])[1] }))} />
-        <a class="mt-5 inline-block link text-sm" href="/rankings/">All rankings</a>
-      </Section>
-
-      <div class="space-y-12">
-        <Section title="Colleges with the highest-earning graduates" lede="Median earnings five years after graduating, all majors.">
-          <ol class="divide-y divide-line">
+    <section>
+      <p class="eyebrow">Tools</p>
+      <h2 class="mt-2 max-w-2xl text-3xl font-semibold tracking-[-0.03em] sm:text-[2.5rem]">Start from a major, a college or the whole dataset.</h2>
+      <div class="mt-10 grid gap-4 lg:grid-cols-3">
+        <a href={rankingPath(field('1107'))} class="card lift flex flex-col p-6">
+          <p class="eyebrow">Rankings</p>
+          <h3 class="mt-2 text-lg font-semibold">Every major, ranked across colleges</h3>
+          <p class="mt-1 text-sm text-ink-2">Computer Science, five years after graduating.</p>
+          <ol class="mt-5 divide-y divide-line border-t border-line text-sm">
             {
-              topSchools.map((s, i) => (
+              csTop.map((p, i) => (
                 <li class="flex items-center gap-3 py-2.5">
-                  <span class="w-6 text-sm font-semibold text-ink-3 tnum">{i + 1}</span>
-                  <a class="link font-medium flex-1 min-w-0 truncate" href={schoolPath(s)}>{s.display}</a>
-                  <span class="font-semibold tnum">{money(s.earn[2], true)}</span>
+                  <span class="rank">{i + 1}</span>
+                  <Avatar id={p.s} name={school(p.s).name} size="xs" />
+                  <span class="min-w-0 flex-1 truncate">{school(p.s).display}</span>
+                  <span class="font-semibold tnum">{money(p.e[2], true)}</span>
                 </li>
               ))
             }
           </ol>
-        </Section>
-        <Section title="Best within every major" lede="Colleges whose majors rank highest against the same major elsewhere.">
-          <ol class="divide-y divide-line">
+        </a>
+
+        <a href={`/compare/?s=${gridSchools.map((s) => s.id).join(',')}`} class="card lift flex flex-col p-6">
+          <p class="eyebrow">Compare</p>
+          <h3 class="mt-2 text-lg font-semibold">Colleges side by side, major by major</h3>
+          <p class="mt-1 text-sm text-ink-2">Up to four colleges in one grid. Darker cells pay more.</p>
+          <div class="mt-5 border-t border-line pt-4 text-xs">
+            <div class="grid grid-cols-[1.3fr_repeat(3,1fr)] items-center gap-1.5 pb-2">
+              <span></span>
+              {gridSchools.map((s) => <span class="flex justify-center"><Avatar id={s.id} name={s.name} size="sm" /></span>)}
+            </div>
             {
-              topMix.map((s, i) => (
+              gridMajors.map((c) => (
+                <div class="grid grid-cols-[1.3fr_repeat(3,1fr)] items-center gap-1.5 py-[3px]">
+                  <span class="truncate pr-1 text-ink-2">{shortMajor(field(c).name)}</span>
+                  {gridMaps.map((m) => {
+                    const v = m.get(c)!.e[2] as number;
+                    return <span class={`tile-${tile(v)} rounded px-2 py-1.5 text-center font-semibold tnum`}>{money(v, true)}</span>;
+                  })}
+                </div>
+              ))
+            }
+          </div>
+        </a>
+
+        <a href="/explore/" class="card lift flex flex-col p-6">
+          <p class="eyebrow">Explore</p>
+          <h3 class="mt-2 text-lg font-semibold">Filter all {number(meta.counts.programs)} programs</h3>
+          <p class="mt-1 text-sm text-ink-2">Highest-paying programs whose graduates borrow $15,000 or less.</p>
+          <ol class="mt-5 divide-y divide-line border-t border-line text-sm">
+            {
+              lowDebt.map((p) => (
                 <li class="flex items-center gap-3 py-2.5">
-                  <span class="w-6 text-sm font-semibold text-ink-3 tnum">{i + 1}</span>
-                  <a class="link font-medium flex-1 min-w-0 truncate" href={schoolPath(s)}>{s.display}</a>
-                  <span class="text-sm text-ink-2 tnum">{ordinal(s.mixPct as number)} pct</span>
+                  <Avatar id={p.s} name={school(p.s).name} size="xs" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate">{shortMajor(field(p.c).name)}</span>
+                    <span class="block truncate text-xs text-ink-3">
+                      {school(p.s).display}, {money(p.debt, true)} debt
+                    </span>
+                  </span>
+                  <span class="font-semibold tnum">{money(p.e[2], true)}</span>
                 </li>
               ))
             }
           </ol>
-          <a class="mt-4 inline-block link text-sm" href="/rankings/schools/">Full school rankings</a>
-        </Section>
+        </a>
       </div>
-    </div>
+    </section>
 
-    <Section
-      title="Graduate and professional degrees"
-      lede="Master's, doctoral and professional programs, ranked the same way. Typical graduate five years after finishing."
-    >
-      <Bars ariaLabel="Top-paying graduate degrees" bars={topGrad.map((f) => ({ label: degreeLabel(f), href: rankingPath(f), value: (f.years[2].nat as number[])[1] }))} />
-      <a class="mt-5 inline-block link text-sm" href="/majors/#degree-5">All graduate degrees</a>
-    </Section>
+    <section>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="eyebrow">Leaderboards</p>
+          <h2 class="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-[2.5rem]">Where the earnings are</h2>
+        </div>
+        <a class="btn btn-secondary" href="/rankings/">All rankings</a>
+      </div>
+      <div class="card mt-8 overflow-hidden" data-tabs>
+        <div class="border-b border-line p-3">
+          <div class="seg max-w-full overflow-x-auto" role="tablist" aria-label="Leaderboards">
+            {
+              boards.map((b, i) => (
+                <button type="button" role="tab" id={`tab-${b.id}`} aria-controls={`panel-${b.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+                  {b.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+        {
+          boards.map((b, i) => (
+            <div id={`panel-${b.id}`} role="tabpanel" aria-labelledby={`tab-${b.id}`} hidden={i !== 0}>
+              <p class="px-5 pt-4 text-xs text-ink-3">{b.note}</p>
+              <ol class="grid gap-x-10 px-5 pb-3 pt-1 md:grid-cols-2">
+                {b.rows.map((r, ri) => (
+                  <li class="border-b border-line last:border-0 md:[&:nth-last-child(2)]:border-0">
+                    <a href={r.href} class="group flex items-center gap-3 py-3">
+                      <span class:list={['rank', ri < 3 && `rank-${ri + 1}`]}>{ri + 1}</span>
+                      {'id' in r && r.id != null && <Avatar id={r.id} name={r.name} size="sm" />}
+                      <span class="min-w-0 flex-1">
+                        <span class="block truncate text-sm font-medium group-hover:underline">{r.name}</span>
+                        <span class="block truncate text-xs text-ink-3">{r.sub}</span>
+                      </span>
+                      {'value' in r ? (
+                        <span class="flex w-40 items-center justify-end gap-3">
+                          <span class="hidden h-1 flex-1 rounded-full bg-sunken sm:block">
+                            <span class="block h-full rounded-full bg-earn" style={`width:${((r.value / boardMax(b.rows)) * 100).toFixed(1)}%`} />
+                          </span>
+                          <span class="text-sm font-semibold tnum">{money(r.value, true)}</span>
+                        </span>
+                      ) : (
+                        <span class="pct">
+                          <i>
+                            <b style={`width:${r.pct}%`} />
+                          </i>
+                          {ordinal(r.pct)}
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))
+        }
+      </div>
+    </section>
 
-    <section class="panel p-8 sm:p-12 grid gap-6 lg:grid-cols-[1.4fr_1fr] items-center">
+    <section class="grid gap-10 border-t border-line pt-14 lg:grid-cols-[1fr_3fr]">
       <div>
-        <h2 class="text-3xl sm:text-4xl">Put colleges side by side</h2>
-        <p class="mt-3 text-ink-2 max-w-xl">
-          Pick up to four colleges and see every major they share, with earnings, rank and cost in one grid.
-        </p>
+        <p class="eyebrow">Who it's for</p>
+        <h2 class="mt-2 text-2xl font-semibold tracking-tight">The same numbers, for every side of the decision.</h2>
       </div>
-      <div class="lg:justify-self-end">
-        <a class="btn text-lg px-6 py-3" href="/compare/?s=164924,167358,166027">Compare colleges</a>
+      <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          audiences.map((a) => (
+            <a href={a.href} class="group">
+              <p class="font-semibold group-hover:underline">{a.label}</p>
+              <p class="mt-1.5 text-sm leading-relaxed text-ink-2">{a.line}</p>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="backdrop overflow-hidden rounded-2xl px-6 py-16 sm:px-12">
+      <div class="pane mx-auto max-w-2xl p-8 text-center sm:p-10">
+        <h2 class="text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">Put the colleges on your list side by side.</h2>
+        <p class="mx-auto mt-3 max-w-md text-ink-2">Every major they offer, with earnings, rank, cost and debt in one grid.</p>
+        <div class="mt-7 flex flex-wrap justify-center gap-2.5">
+          <a class="btn btn-lg" href="/compare/">Compare colleges</a>
+          <a class="btn btn-lg btn-glass" href="/explore/">Explore programs</a>
+        </div>
       </div>
     </section>
   </div>

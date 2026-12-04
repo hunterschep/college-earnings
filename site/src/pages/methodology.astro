@@ -1,21 +1,29 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import DocPage from '../components/ui/DocPage.astro';
 import { meta } from '../lib/data';
 import { number } from '../lib/format';
+import { REPO_URL } from '../lib/site';
 
 const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const checks = meta.validation.filter((line) => line.startsWith('ok') || line.startsWith('warn'));
 ---
 
-<Layout title="Methodology" description="Where the earnings data comes from, how rankings and percentiles are calculated, and what the data can't tell you.">
-  <article class="mx-auto max-w-3xl px-4 pt-10 [&_h2]:mt-14 [&_h2]:text-3xl [&_p]:mt-4 [&_p]:text-ink-2 [&_li]:text-ink-2 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2">
-    <h1 class="text-4xl sm:text-6xl">How this works</h1>
-    <p class="text-lg">
-      Every number on this site comes from the U.S. Department of Education's College Scorecard. We clean it, rank it and chart it. Here is
-      exactly how, and where the limits are.
-    </p>
-
-    <h2>The data</h2>
+<DocPage
+  title="Methodology"
+  eyebrow="Resources"
+  description="Where the earnings data comes from, how rankings and percentiles are calculated, and what the data can't tell you."
+  lede="Every number on this site comes from the U.S. Department of Education's College Scorecard. This page covers how we clean it, rank it and chart it, and where the limits are."
+  sections={[
+    { id: 'data', label: 'The data' },
+    { id: 'programs', label: 'What counts as a program' },
+    { id: 'ranks', label: 'Ranks and percentiles' },
+    { id: 'colleges', label: 'College rankings' },
+    { id: 'cost', label: 'Cost and debt' },
+    { id: 'limits', label: "What it can't tell you" },
+    { id: 'checks', label: 'Build checks' },
+  ]}
+>
+    <h2 id="data">The data</h2>
     <p>
       Two Scorecard files: the Field of Study file (released {date(meta.fosReleased)}) for earnings and debt by major, and the Institution
       file (released {date(meta.instReleased)}) for college-wide earnings, cost, admissions and students. This build covers
@@ -28,7 +36,7 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
       amounts are as the Scorecard publishes them.
     </p>
 
-    <h2>What counts as a program</h2>
+    <h2 id="programs">What counts as a program</h2>
     <p>
       A program is one college's degree at one level (bachelor's, master's, doctoral or professional) in one subject, using the federal
       4-digit Classification of Instructional Programs (CIP). Programs are only ranked against the same subject at the same level. Some
@@ -40,7 +48,7 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
       figures. We keep one program per system and show it on the main campus, which keeps branch copies from crowding rankings.
     </p>
 
-    <h2>Ranks and percentiles</h2>
+    <h2 id="ranks">Ranks and percentiles</h2>
     <ul>
       <li><strong>Rank</strong> orders every program in the same major by median earnings at a given year. #1 pays the most.</li>
       <li>
@@ -57,7 +65,7 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
       </li>
     </ul>
 
-    <h2>College rankings</h2>
+    <h2 id="colleges">College rankings</h2>
     <p>
       The overall ranking uses each college's median earnings five years after graduating, across all majors. Because colleges that mostly
       graduate engineers or nurses rank high on that measure, we also rank colleges <strong>within each major</strong>: the average percentile
@@ -69,7 +77,7 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
       rate, average SAT, size and earnings.
     </p>
 
-    <h2>Cost, debt and earnings after starting college</h2>
+    <h2 id="cost">Cost, debt and earnings after starting college</h2>
     <ul>
       <li>
         <strong>Net price</strong> is the average yearly cost after grants for undergraduates with federal aid, overall and by family income.
@@ -86,7 +94,7 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
       </li>
     </ul>
 
-    <h2 id="limits" class="scroll-mt-24">What this data can't tell you</h2>
+    <h2 id="limits">What this data can't tell you</h2>
     <ul>
       <li>
         <strong>Cause and effect.</strong> Colleges admit different students. Higher earnings partly reflect who enrolls, not only what the
@@ -106,13 +114,12 @@ const checks = meta.validation.filter((line) => line.startsWith('ok') || line.st
       <li><strong>Where people live.</strong> Earnings are not adjusted for local cost of living.</li>
     </ul>
 
-    <h2>Checks run on every build</h2>
+    <h2 id="checks">Checks run on every build</h2>
     <p>The data pipeline refuses to publish if any check fails. Results for this build:</p>
     <ul class="text-sm">
       {checks.map((line) => <li>{line.replace(/^ok\s+/, 'Passed: ').replace(/^warn\s+/, 'Note: ')}</li>)}
     </ul>
     <p>
-      The pipeline and site are open source. <a class="link text-ink" href="https://github.com/hunterschep/college-earnings" rel="noopener">See the code on GitHub</a>.
+      The pipeline and site are open source. <a href={REPO_URL} rel="noopener">See the code on GitHub</a>.
     </p>
-  </article>
-</Layout>
+</DocPage>

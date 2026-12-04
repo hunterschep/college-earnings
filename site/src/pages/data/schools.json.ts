@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { schoolPath, schools } from '../../lib/data';
+import { logoIds, schoolPath, schools } from '../../lib/data';
 import type { SchoolRow } from '../../lib/rows';
 
 
@@ -17,6 +17,7 @@ export const GET: APIRoute = () => {
     e: s.earn,
     pct5: s.pct5,
     mix: s.mixPct,
+    logo: logoIds.has(s.id),
   }));
   return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json' } });
 };

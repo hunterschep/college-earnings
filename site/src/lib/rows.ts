@@ -1,6 +1,6 @@
 // Compact rows sent to client islands (field leaderboards, rank strips, compare grid).
 
-import { fieldPath, programPath, school, field } from './data';
+import { field, fieldPath, logoIds, programPath, school } from './data';
 import type { Program } from './types';
 
 export interface ProgramRow {
@@ -20,6 +20,7 @@ export interface ProgramRow {
   admit: number | null;
   url: string;
   majorUrl: string;
+  logo: boolean;
 }
 
 export function toRow(p: Program): ProgramRow {
@@ -42,6 +43,7 @@ export function toRow(p: Program): ProgramRow {
     admit: s.admit,
     url: programPath(p),
     majorUrl: fieldPath(f),
+    logo: logoIds.has(p.s),
   };
 }
 
@@ -58,4 +60,5 @@ export interface SchoolRow {
   e: (number | null)[];
   pct5: number | null;
   mix: number | null;
+  logo: boolean;
 }
