@@ -1,0 +1,16 @@
+---
+import { MARK_BASE, MARK_INITIALS, MARK_LOGO, MARK_SIZES, type MarkSize, initials, logoUrl } from '../../lib/avatar';
+import { logoIds } from '../../lib/data';
+
+interface Props {
+  id: number;
+  name: string;
+  size?: MarkSize;
+}
+const { id, name, size = 'md' } = Astro.props;
+const logo = logoIds.has(id);
+---
+
+<span class:list={[MARK_BASE, MARK_SIZES[size], logo ? MARK_LOGO : MARK_INITIALS]} aria-hidden="true">
+  {logo ? <img src={logoUrl(id)} alt="" width="64" height="64" loading="lazy" decoding="async" class="size-[78%] object-contain" /> : initials(name)}
+</span>

@@ -1,9 +1,9 @@
 ---
 import '../styles/global.css';
-import Search from '../components/islands/Search';
-import Wordmark from '../components/Wordmark.astro';
-import { meta } from '../lib/data';
-import { SITE_NAME, SOURCE } from '../lib/site';
+import SiteFooter from '../components/layout/SiteFooter.astro';
+import SiteHeader from '../components/layout/SiteHeader.astro';
+import { BRAND } from '../lib/brand';
+import { SITE_NAME } from '../lib/site';
 
 interface Props {
   title: string;
@@ -16,14 +16,6 @@ interface Props {
 const { title, description, ogImage = '/og/default.png', noindex = false, jsonLd } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
-const released = new Date(meta.fosReleased).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-const nav = [
-  { href: '/majors/', label: 'Majors' },
-  { href: '/rankings/', label: 'Rankings' },
-  { href: '/compare/', label: 'Compare' },
-  { href: '/explore/', label: 'Explore' },
-];
-const current = Astro.url.pathname;
 // Cookie-free Cloudflare Web Analytics, only when a token is configured at build time.
 const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 ---
@@ -37,10 +29,12 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
-    <meta name="theme-color" content="#0f3d2e" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content={BRAND.paper} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={fullTitle} />
@@ -59,103 +53,17 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         />
       )
     }
-    <script is:inline>
-      (() => {
-        const saved = localStorage.getItem('theme');
-        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      })();
-    </script>
   </head>
-  <body class="min-h-screen flex flex-col">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:m-3 focus:p-2 focus:bg-surface">Skip to content</a>
-    <header class="border-b border-line bg-paper/90 backdrop-blur sticky top-0 z-40">
-      <div class="mx-auto max-w-6xl px-4 h-16 flex items-center gap-4 sm:gap-6">
-        <a href="/" class="shrink-0" aria-label={`${SITE_NAME} home`}><Wordmark /></a>
-        <nav class="hidden md:flex items-center gap-1 text-[0.95rem]" aria-label="Main">
-          {
-            nav.map((item) => (
-              <a
-                href={item.href}
-                class:list={[
-                  'px-3 py-1.5 rounded-lg font-medium text-ink-2 hover:text-ink hover:bg-sunken',
-                  current.startsWith(item.href) && 'text-ink bg-sunken',
-                ]}
-                aria-current={current.startsWith(item.href) ? 'page' : undefined}
-              >
-                {item.label}
-              </a>
-            ))
-          }
-        </nav>
-        <div class="ml-auto flex items-center gap-2">
-          <Search client:idle />
-          <button
-            id="theme-toggle"
-            type="button"
-            class="size-9 grid place-items-center rounded-lg text-ink-2 hover:bg-sunken"
-            aria-label="Switch color theme"
-          >
-            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <nav class="md:hidden border-t border-line overflow-x-auto" aria-label="Main mobile">
-        <div class="flex gap-1 px-3 py-1.5 text-sm">
-          {
-            nav.map((item) => (
-              <a href={item.href} class="px-3 py-1 rounded-lg font-medium text-ink-2 hover:bg-sunken">
-                {item.label}
-              </a>
-            ))
-          }
-        </div>
-      </nav>
-    </header>
-
+  <body class="flex min-h-screen flex-col">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-lg focus:bg-surface focus:p-2">Skip to content</a>
+    <SiteHeader />
     <main id="main" class="flex-1">
       <slot />
     </main>
-
-    <footer class="border-t border-line mt-20">
-      <div class="mx-auto max-w-6xl px-4 py-10 grid gap-8 sm:grid-cols-[1.4fr_1fr_1fr] text-sm text-ink-2">
-        <div class="space-y-3 max-w-md">
-          <Wordmark />
-          <p>
-            Earnings, debt and cost for every college program with reported data, from the {SOURCE}
-            ({released} release). Independent, and not affiliated with the Department of Education.
-          </p>
-        </div>
-        <div class="space-y-2">
-          <p class="font-semibold text-ink">Explore</p>
-          <ul class="space-y-1.5">
-            <li><a class="link" href="/majors/">All majors</a></li>
-            <li><a class="link" href="/schools/">All schools</a></li>
-            <li><a class="link" href="/rankings/schools/">School rankings</a></li>
-            <li><a class="link" href="/states/">By state</a></li>
-          </ul>
-        </div>
-        <div class="space-y-2">
-          <p class="font-semibold text-ink">About the data</p>
-          <ul class="space-y-1.5">
-            <li><a class="link" href="/methodology/">Methodology</a></li>
-            <li><a class="link" href="/methodology/#limits">What this data can't tell you</a></li>
-            <li><a class="link" href="https://collegescorecard.ed.gov/data/" rel="noopener">College Scorecard data</a></li>
-          </ul>
-        </div>
-      </div>
-    </footer>
-
+    <SiteFooter />
     <script>
-      import { initTooltips } from '../lib/tooltip';
-      initTooltips();
-      document.getElementById('theme-toggle')?.addEventListener('click', () => {
-        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = next;
-        localStorage.setItem('theme', next);
-      });
+      import { initPage } from '../lib/page';
+      initPage();
     </script>
   </body>
 </html>
