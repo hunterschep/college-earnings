@@ -1,25 +1,21 @@
 ---
 import HeroRidges from '../components/charts/HeroRidges.astro';
-import Ridgeline, { type Ridge } from '../components/charts/Ridgeline.astro';
+import CollegeMap from '../components/islands/CollegeMap';
 import HeroSearch from '../components/islands/HeroSearch';
 import Avatar from '../components/ui/Avatar.astro';
 import Layout from '../layouts/Layout.astro';
-import { field, fieldPath, fields, meta, programs, rankingPath, ranked, school, schoolPath, schoolPrograms, schools } from '../lib/data';
+import { field, fields, meta, programs, rankingPath, ranked, school, schoolPath, schoolPrograms, schools } from '../lib/data';
+import { moneyColor } from '../lib/colors';
 import { money, number, ordinal, shortMajor } from '../lib/format';
 import { NAV, SITE_NAME, TAGLINE } from '../lib/site';
 import type { Field } from '../lib/types';
 
 const released = new Date(`${meta.fosReleased}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-// Hero chart: the 14 most common bachelor's majors, lowest-paying at the top.
-const ridges: Ridge[] = fields
-  .filter((f) => f.cred === 3 && f.years[2].n >= 100 && f.years[2].q)
-  .sort((a, b) => b.years[2].n - a.years[2].n)
-  .slice(0, 14)
-  .sort((a, b) => (a.years[2].q as number[])[10] - (b.years[2].q as number[])[10])
-  .map((f) => ({ label: shortMajor(f.name), href: fieldPath(f), q: f.years[2].q as number[], programs: f.years[2].n }));
-const gaps = ridges.map((r) => Math.round((r.q[15] / r.q[5] - 1) * 100));
-const typicalGap = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
+// Map legend: earnings at the 10th, 50th and 90th percentile of colleges.
+const collegeEarnings = schools.map((s) => s.earn[2]).filter((v): v is number => v != null).sort((a, b) => a - b);
+const pick = (p: number) => collegeEarnings[Math.floor(p * (collegeEarnings.length - 1))];
+const [earnP10, earnP50, earnP90] = [pick(0.1), pick(0.5), pick(0.9)];
 
 // Popular colleges, highest median earnings first.
 const featured = [166683, 243744, 211440, 170976, 139755, 166027, 110635, 164924, 152080, 243780]
@@ -115,19 +111,26 @@ const audiences = [
   </section>
 
   <div class="mx-auto max-w-7xl space-y-28 px-4 pt-20 sm:px-6">
-    <section class="grid gap-10 lg:grid-cols-[1fr_2.2fr] lg:items-start">
-      <div class="lg:sticky lg:top-28">
-        <p class="eyebrow">Pay within each major</p>
-        <h2 class="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-[2.25rem]">The major sets the range. The college sets where you land in it.</h2>
-        <p class="mt-4 text-ink-2">
-          Each ridge is every college's program in one major, five years after graduating. The tick marks the median program. In a typical major the top
-          quarter of programs pays {typicalGap}% more than the bottom quarter.
-        </p>
-        <a class="btn btn-secondary mt-6" href="/majors/">All majors</a>
+    <section>
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <div class="max-w-3xl">
+          <p class="eyebrow">Across the country</p>
+          <h2 class="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-[2.5rem]">Where graduates earn the most</h2>
+          <p class="mt-3 text-ink-2">
+            Every college in the contiguous U.S. that reports earnings, sized by undergraduates and colored by its graduates' median earnings five years
+            out. Hover a college to see it, or click to open it.
+          </p>
+        </div>
+        <div class="w-64">
+          <div class="h-2 rounded-full" style={`background:linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((t) => moneyColor(t)).join(', ')})`}></div>
+          <div class="mt-1.5 flex justify-between text-xs text-ink-3 tnum">
+            <span>{money(earnP10, true)}</span>
+            <span>{money(earnP50, true)}</span>
+            <span>{money(earnP90, true)}</span>
+          </div>
+        </div>
       </div>
-      <div class="card overflow-x-auto p-5 sm:p-7">
-        <Ridgeline ridges={ridges} ariaLabel="Distribution of program earnings five years after graduating for the 14 most common majors" />
-      </div>
+      <div class="card mt-8 p-3 sm:p-6"><CollegeMap client:visible /></div>
     </section>
 
     <section>

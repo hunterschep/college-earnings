@@ -18,6 +18,8 @@ export const GET: APIRoute = () => {
     pct5: s.pct5,
     mix: s.mixPct,
     logo: logoIds.has(s.id),
+    lat: s.lat,
+    lon: s.lon,
   }));
   return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json' } });
 };

@@ -46,9 +46,9 @@ test('school page sorts majors and switches years', async ({ page }) => {
 test('program page shows the headline and the rank strip', async ({ page }) => {
   await page.goto(PROGRAM);
   await expect(page.getByText('$170,866').first()).toBeVisible();
-  await expect(page.getByText(/Top \d+% of \d+ Computer Science programs/)).toBeVisible();
+  await expect(page.getByText(/Top \d+% of \d+ programs/)).toBeVisible();
   // the strip hydrates when scrolled into view
-  await page.getByRole('link', { name: /See the full Computer Science ranking/ }).scrollIntoViewIfNeeded();
+  await page.getByRole('link', { name: 'Full ranking' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('img', { name: /Computer Science programs by median earnings/ })).toBeVisible();
 });
 
@@ -84,20 +84,38 @@ test('unknown pages return the not found page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page doesn't exist");
 });
 
-test('theme toggle switches to dark and remembers it', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Switch color theme' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+test('my list saves a college and opens it in compare', async ({ page }) => {
+  await page.goto(SCHOOL);
+  await page.locator('astro-island[component-url*="SaveButton"]:not([ssr])').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /My list, 1 saved/ }).click();
+  await page.getByRole('dialog', { name: 'My list' }).getByRole('link', { name: /Compare this college/ }).click();
+  await expect(page).toHaveURL(/compare\/\?s=164924/);
+});
+
+test('product pages and brand assets are served', async ({ page, request }) => {
+  for (const [path, heading] of [
+    ['/pricing/', /Free for families/],
+    ['/docs/', 'Docs'],
+    ['/for/counselors/', /Walk each student/],
+    ['/security/', 'Security and privacy'],
+    ['/changelog/', 'Changelog'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+  }
+  for (const asset of ['/favicon.ico', '/favicon.svg', '/icons/apple-touch-icon.png', '/site.webmanifest', '/logos/164924.png']) {
+    expect((await request.get(asset)).status(), asset).toBe(200);
+  }
 });
 
 test('family income choice carries from a program page to compare', async ({ page }) => {
   await page.goto(PROGRAM);
-  const picker = page.getByLabel('Your family income');
+  const picker = page.getByRole('group', { name: 'Your family income' });
   await picker.scrollIntoViewIfNeeded();
-  await page.locator('astro-island[component-url*="IncomePicker"]:not([ssr])').waitFor({ state: 'attached' });
-  await picker.selectOption('2');
+  await page.locator('astro-island[component-url*="IncomePicker"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await picker.getByRole('button', { name: '$48-75K' }).click();
   await expect(page.getByText('Your net price per year')).toBeVisible();
   await page.goto('/compare/?s=164924');
   await expect(page.getByLabel('Family income for net price')).toHaveValue('2');

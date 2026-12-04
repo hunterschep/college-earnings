@@ -4,6 +4,7 @@
 // majors sit at the back in haze; higher-paying ones rise in front. Decorative; the
 // labeled version of this chart is the Ridgeline on the same page.
 import { fields } from '../../lib/data';
+import { moneyColor } from '../../lib/colors';
 import { quantileDensity } from '../../lib/scale';
 
 const W = 1440;
@@ -22,21 +23,10 @@ const peak = Math.max(...curves.flat());
 const step = 15;
 const firstBase = H - step * (rows.length - 1) - 8;
 
-// The money scale from salmon up: the landscape is decorative, so it skips the brick red.
-const STOPS = [
-  [235, 165, 140],
-  [244, 231, 201],
-  [169, 207, 174],
-  [47, 125, 85],
-];
 const medians = rows.map((f) => (f.years[2].q as number[])[10]);
 const [m0, m1] = [Math.min(...medians), Math.max(...medians)];
-const color = (t: number) => {
-  const pos = Math.min(0.9999, Math.max(0, t)) * (STOPS.length - 1);
-  const [a, b] = [STOPS[Math.floor(pos)], STOPS[Math.floor(pos) + 1]];
-  const f = pos - Math.floor(pos);
-  return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(' ')})`;
-};
+// Decorative, so the landscape starts at salmon rather than brick red.
+const color = (t: number) => moneyColor(t, 1);
 const ridges = rows.map((f, i) => {
   const base = firstBase + i * step;
   const pts = curves[i].map((d, j) => `${((j / (N - 1)) * W).toFixed(1)},${(base - (d / peak) * AMP).toFixed(1)}`);

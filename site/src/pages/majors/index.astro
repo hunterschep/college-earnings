@@ -1,15 +1,23 @@
 ---
+import Ridgeline, { type Ridge } from '../../components/charts/Ridgeline.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
-import { families, fieldPath, gradDegrees } from '../../lib/data';
-import { money, number } from '../../lib/format';
+import { families, fieldPath, fields, gradDegrees } from '../../lib/data';
+import { money, number, shortMajor } from '../../lib/format';
 import type { Field } from '../../lib/types';
 
 const groups = [
   ...families.map((fam) => ({ id: `family-${fam.family}`, nav: fam.short, title: fam.name, fields: fam.fields, unit: 'colleges' })),
   ...gradDegrees.map((g) => ({ id: `degree-${g.cred}`, nav: `${g.degree} degrees`, title: `${g.degree} degrees`, fields: g.fields, unit: 'programs' })),
 ];
-const max = (fields: Field[]) => Math.max(1, ...fields.map((f) => f.years[2].nat?.[1] ?? 0));
+// The 14 most common bachelor's majors, lowest-paying at the top.
+const ridges: Ridge[] = fields
+  .filter((f) => f.cred === 3 && f.years[2].n >= 100 && f.years[2].q)
+  .sort((a, b) => b.years[2].n - a.years[2].n)
+  .slice(0, 14)
+  .sort((a, b) => (a.years[2].q as number[])[10] - (b.years[2].q as number[])[10])
+  .map((f) => ({ label: shortMajor(f.name), href: fieldPath(f), q: f.years[2].q as number[], programs: f.years[2].n }));
+const max = (list: Field[]) => Math.max(1, ...list.map((f) => f.years[2].nat?.[1] ?? 0));
 ---
 
 <Layout title="All majors" description="Earnings for every bachelor's major and graduate degree, with every college's program ranked.">
@@ -18,7 +26,21 @@ const max = (fields: Field[]) => Math.max(1, ...fields.map((f) => f.years[2].nat
     eyebrow="Directory"
     lede="Bachelor's majors grouped by field, then graduate and professional degrees. Earnings are for the typical graduate nationally, five years after graduating."
   />
-  <div class="mx-auto mt-8 grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[13rem_1fr]">
+  <section class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+    <div class="card p-5 sm:p-8">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="eyebrow">Pay within each major</p>
+          <h2 class="mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">The major sets the range. The college sets where you land in it.</h2>
+        </div>
+        <p class="max-w-md text-sm text-ink-2">Each ridge is every college's program in one common major, five years after graduating. The tick marks the median program.</p>
+      </div>
+      <div class="mt-6 overflow-x-auto">
+        <Ridgeline ridges={ridges} ariaLabel="Distribution of program earnings five years after graduating for the 14 most common majors" />
+      </div>
+    </div>
+  </section>
+  <div class="mx-auto mt-10 grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[13rem_1fr]">
     <nav class="hidden lg:block" aria-label="Fields">
       <ul class="sticky top-24 max-h-[calc(100vh-7rem)] space-y-0.5 overflow-y-auto pb-6 text-sm">
         {groups.map((g) => <li><a class="block rounded-lg px-2.5 py-1.5 text-ink-2 hover:bg-sunken hover:text-ink" href={`#${g.id}`}>{g.nav}</a></li>)}

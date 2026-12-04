@@ -61,4 +61,6 @@ export interface SchoolRow {
   pct5: number | null;
   mix: number | null;
   logo: boolean;
+  lat: number | null;
+  lon: number | null;
 }
