@@ -13,7 +13,7 @@ A static site that ranks every U.S. college program by graduate earnings, built 
 - `site/src/lib/`: `data.ts` (build-time loading, indexes, URL helpers, logo ids), `format.ts`, `scale.ts` (scales, swarm, quantile density), `colors.ts` (the money scale), `insights.ts`, `rows.ts` (shapes sent to islands), `brand.ts` (the mark), `icons.ts` (Lucide paths), `avatar.ts` (college marks), `saved.ts` (My list), `page.ts` (menu, share, tabs, section nav), `og.ts`, `tooltip.ts`.
 - `site/src/pages/`: file routes. Dynamic routes live in `[bracket]` folders. `pages/data/*.json.ts` are build-time JSON endpoints used by islands; favicons, app icons, the manifest and logos are endpoints too.
 - `site/src/components/`: `ui/` (page header, section, stat, avatar, icon, logo, doc page), `layout/` (header, footer), `charts/` (server-rendered SVG), `islands/` (Preact, with shared primitives in `islands/ui.tsx`).
-- `infra/site.yaml`: CloudFormation (private S3, CloudFront, URL rewrite function, header policies). `scripts/deploy.sh`: build, sync, invalidate.
+- `infra/site.yaml`: CloudFormation (private, versioned, HTTPS-only S3 bucket; CloudFront; URL rewrite function; security header policies). `scripts/deploy.sh`: build, sync, invalidate.
 
 ## Commands
 
@@ -65,7 +65,7 @@ Node 22.23.4 or later (`site/.nvmrc`, `engines` in `package.json`), Python 3.12 
 ## Deploy
 
 - **Stack:** `college-earnings` in us-east-1, AWS account 168217059920 (`personal` profile, which defaults to us-west-1, so pass the region). Bucket `college-earnings-sitebucket-q9fr4voom2yb`, distribution `E4QAKGNZCBFXW`.
-- **Deploying:** `STACK=college-earnings SITE_URL=https://d1o04v0rucpp07.cloudfront.net scripts/deploy.sh`. `SITE_URL` sets canonical links, the sitemap and embed code. The script builds into `.deploy/`, so local builds in `site/dist` can't affect an upload in progress, then `scripts/s3_sync.py` uploads only files whose content changed (MD5 against the S3 ETag) and deletes removed pages, keeping old hashed `_astro/` files for cached pages. It refuses to delete more than 10% of the site at once; `--dry-run` shows what it would do. Keep the machine awake: sleeping mid-upload fails with `RequestTimeTooSkewed`, and rerunning resumes. Confirm the account with the owner before any AWS change.
+- **Deploying:** `STACK=college-earnings SITE_URL=https://d1o04v0rucpp07.cloudfront.net scripts/deploy.sh`. `SITE_URL` sets canonical links, the sitemap and embed code. The script builds into `.deploy/`, so local builds in `site/dist` can't affect an upload in progress, then `scripts/s3_sync.py` uploads only files whose content changed (MD5 against the S3 ETag) and deletes removed pages, keeping old hashed `_astro/` files for cached pages. It refuses to delete more than 10% of the site at once; `--dry-run` shows what it would do. To roll back a bad deploy, restore the previous object versions (kept 30 days). Keep the machine awake: sleeping mid-upload fails with `RequestTimeTooSkewed`, and rerunning resumes. Confirm the account with the owner before any AWS change.
 - **Not done yet:** no custom domain is attached, and the distribution is on pay-as-you-go pricing rather than the CloudFront Free flat-rate plan. Both are the owner's decision.
 
 ## Open work
