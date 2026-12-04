@@ -1,0 +1,9 @@
+# One ruff config for all Python in the repo: the pipeline and scripts/.
+line-length = 130
+target-version = "py312"
+src = ["pipeline/src", "scripts"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# The formatter sets code line length; long lines left over are SQL inside strings.
+ignore = ["E501"]
