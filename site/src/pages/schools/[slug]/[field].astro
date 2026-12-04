@@ -52,7 +52,10 @@ const rails: RailRow[] = YEARS.map((y, i) => {
 
 const others = topMajors(s, hy, f.cred).filter((o) => o.c !== p.c).slice(0, 8);
 const grad = f.cred !== 3;
-const peers = similarPrograms(s, p.c).map((o) => ({ program: o, school: school(o.s) }));
+// Only peers that report earnings for the headline year; a list of "Not reported" says nothing.
+const peers = similarPrograms(s, p.c)
+  .filter((o) => o.e[hi] != null)
+  .map((o) => ({ program: o, school: school(o.s) }));
 const debtToEarnings = p.debt != null && p.e[0] != null ? p.debt / p.e[0] : null;
 const compareIds = [s.id, ...peers.slice(0, 3).map((x) => x.school.id)].join(',');
 const groups = [
