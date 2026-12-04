@@ -24,6 +24,8 @@ const nav = [
   { href: '/explore/', label: 'Explore' },
 ];
 const current = Astro.url.pathname;
+// Cookie-free Cloudflare Web Analytics, only when a token is configured at build time.
+const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 ---
 
 <!doctype html>
@@ -45,6 +47,16 @@ const current = Astro.url.pathname;
     <meta property="og:image" content={new URL(ogImage, Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {
+      analyticsToken && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: analyticsToken })}
+        />
+      )
+    }
     <script is:inline>
       (() => {
         const saved = localStorage.getItem('theme');

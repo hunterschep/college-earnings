@@ -2,11 +2,30 @@
 
 The goal is levels.fyi, but for college outcomes. Pick a school, a major, or both, and see what graduates earn and how that compares with every other program in the country. Rank, compare and explore it, with charts that look great.
 
-This plan covers the product, the data, the architecture and the build order. Nothing here is built yet.
+This plan covers the product, the data, the architecture and the build order. Phases 0 to 2 are built (see Status below); deploy needs a domain and an OK on the AWS account.
+
+## Status (2026-12-03)
+
+**Built**
+- Pipeline: ingest with checksums, cleaning, branch campus collapse, peer ranks, field distributions, school and mix-adjusted ranks, similar schools, validation, tests. Builds in about 3 seconds.
+- Site: home with search and a live major chart, school, major, program, leaderboard, college ranking, state, compare grid, explore (scatter and table), methodology, 404, share images, sitemap, robots, JSON-LD.
+- Quality: type checks, unit tests, 17 Playwright tests on desktop and mobile, CI workflow. The full build makes 33,603 pages in about 20 seconds.
+- Infra: CloudFormation for S3 + CloudFront and a deploy script. Not deployed yet.
+
+**Next**
+1. Pick a name and domain, then deploy (Phase 1 exit).
+2. Personal cost view: carry the family income choice across pages (Phase 3).
+3. Grad degrees: key programs by CIP + credential through the site (Phase 4).
+4. Embeds and pre-rendered popular comparisons (Phase 5).
+
+**Changed from the plan**
+- Charts are hand-built SVG and positioned HTML instead of Observable Plot. They render on the server with no chart library in the browser, and the rank strip is a small Preact island that shares one JSON file per major.
+- Payback years were dropped for now. The high school earnings baseline isn't in the data, so pages show debt to first-year earnings and four-year net cost instead of inventing a constant.
+- Built data (`data/build/`, about 10 MB) is committed so the site builds without the raw zips.
 
 ---
 
-## 1. Where things stand
+## 1. Where things stood
 
 - The current repo is a 2024 Streamlit prototype: about 300 lines of code plus two CSVs pulled from an older College Scorecard release.
 - It works for 1,722 of 1,723 schools, but it mislabels its headline metric, mixes up schools that share a name, and counts branch campuses as separate programs. It has no data pipeline.
@@ -115,7 +134,6 @@ What to skip: ad banners, recruiter upsells, and locking rankings behind an acco
 - **Peer percentile:** for a program, year and credential, the share of programs in the same CIP4 + credential, with reported earnings that year, whose median is at or below this one. Only computed when the field has at least 20 programs. Below that, show the rank ("#3 of 12").
 - **Premium vs field:** program median divided by the national field median for the same year (`EARN_MDN_*_NAT`), minus one.
 - **Debt to earnings:** median debt (definition pinned in Phase 0) divided by median earnings 1 year out.
-- **Payback estimate:** 4 × net price for the chosen income bracket, divided by (earnings 5 years out minus the high school baseline the Scorecard uses for `GT_THRESHOLD`). Labeled as an estimate, with the formula one click away.
 - **Spread score per field:** the 75th percentile of program medians minus the 25th, divided by the median, at a given year. This drives "Does the school matter?"
 - **Mix-adjusted school rank:** the graduate-weighted (`IPEDSCOUNT`) average peer percentile across a school's programs, at 5 years. Only shown when it covers at least 50% of the school's graduates.
 
@@ -242,7 +260,7 @@ College Scorecard zips ──► pipeline (Python, uv, DuckDB) ──► clean P
 
 ### Site (`site/`)
 - **Astro + TypeScript.** Astro is static-first, so all ~33k pages are prebuilt HTML that loads fast and indexes well. Interactive parts (search, grid, explorer, charts) are small islands.
-- **Islands in Preact** (small and React-compatible). **Charts in Observable Plot**, which suits strip, dot, band and histogram charts with little code. Use D3 directly only if Plot can't do something.
+- **Islands in Preact** (small and React-compatible). **Charts are hand-built SVG and HTML**, rendered on the server where possible.
 - **Search:** a MiniSearch index built at compile time (≈3k schools + ≈400 fields + aliases, a few hundred KB).
 - **Data for client islands:** one compact columnar JSON of all programs for the grid and explorer (estimated 2 to 3 MB raw, well under 1 MB gzipped, loaded only on those pages). DuckDB-WASM is unnecessary at this size.
 - **Styling:** Tailwind with design tokens defined once (colors, type, spacing, chart palette).
@@ -336,10 +354,21 @@ Each phase ends with something usable and a clear exit check.
 | Scope creep (grad, history, contributions) delays launch | Phases ship separately. v1 is bachelor's only. |
 | Looking like a levels.fyi copy | Original name, design and signature features (grid, spread, mix-adjusted rank, payback). |
 
-## 11. Decisions
+## 11. Revenue
+
+Free and open stays the core: the pages are the audience engine. Revenue comes from people who need more than a page, in this order:
+
+1. **Counselor and advisor plan.** Saved comparisons, printable family reports, and branded share links for high school counselors and independent college advisors. Recurring, low support cost.
+2. **Data and API licensing.** Clean, validated program-level data and the derived metrics (peer percentiles, mix-adjusted ranks) for edtech products, lenders' research teams and journalists. The pipeline already produces it.
+3. **Institutional dashboards.** Colleges' admissions and marketing teams want to see how their programs rank against peers. Sell read-only peer benchmarking, never placement or influence on rankings.
+4. **Sponsored placements, clearly labeled,** only after traffic exists and never inside rankings.
+
+Rules that protect the product: rankings are never for sale, no lead-gen forms that sell student data, and every paid feature uses the same public numbers.
+
+## 12. Decisions
 
 **Made**
-- **Stack:** Python + uv + DuckDB pipeline, Astro + TypeScript site, Preact islands, Observable Plot, MiniSearch, Tailwind.
+- **Stack:** Python + uv + DuckDB pipeline, Astro + TypeScript site, Preact islands, hand-built SVG charts, MiniSearch, Tailwind.
 - **Hosting:** S3 + CloudFront on the `personal` AWS account. Confirm the account at deploy time before creating anything.
 - **Start clean:** delete the Streamlit app and old CSVs in Phase 0. They stay in git history.
 - **v1 scope:** bachelor's only. Grad degrees come in Phase 4.

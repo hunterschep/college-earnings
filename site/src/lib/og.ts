@@ -2,7 +2,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { Resvg } from '@resvg/resvg-js';
+import { renderAsync } from '@resvg/resvg-js';
 import satori from 'satori';
 import { SITE_NAME } from './site';
 
@@ -55,5 +55,6 @@ export async function renderCard(card: Card): Promise<Uint8Array> {
   );
   // Satori's element type comes from React; our plain objects have the same shape.
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: 1200, height: 630, fonts });
-  return new Resvg(svg).render().asPng();
+  // renderAsync runs on libuv worker threads, so concurrent page builds render in parallel
+  return (await renderAsync(svg)).asPng();
 }

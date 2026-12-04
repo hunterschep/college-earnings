@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
-    "build:sample": "CE_SAMPLE=1 ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "build": "UV_THREADPOOL_SIZE=8 ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "build:sample": "CE_SAMPLE=1 UV_THREADPOOL_SIZE=8 ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "astro preview",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
     "test": "vitest run",
