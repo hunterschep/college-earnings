@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SchoolRow } from '../../lib/rows';
 import { money, number, share } from '../../lib/format';
 import { CollegeCell, ControlSelect, Empty, Pager, Percentile, Rank, Seg, SelectField, SkeletonRows, StateSelect } from './ui';
+import { loadJson } from '../../lib/load';
 
 const GROUPS = [
   { id: '', label: 'All college types' },
@@ -26,12 +27,7 @@ export default function SchoolRankings() {
   const [page, setPage] = useState(0);
 
   useEffect(() => {
-    fetch(`/data/schools.json?v=${__BUILD_ID__}`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`Rankings failed to load (${r.status})`);
-        return r.json() as Promise<SchoolRow[]>;
-      })
-      .then(setRows, (e: Error) => setError(e.message));
+    loadJson<SchoolRow[]>('/data/schools.json', 'Rankings').then(setRows, (e: Error) => setError(e.message));
   }, []);
   useEffect(() => setPage(0), [mode, state, ctl, group]);
 
