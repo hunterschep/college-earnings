@@ -3,10 +3,14 @@ name = "ce-pipeline"
 version = "0.1.0"
 description = "Builds College Earnings site data from College Scorecard releases"
 requires-python = ">=3.12"
-dependencies = ["duckdb>=1.1"]
+dependencies = [
+    "duckdb>=1.1",
+    "pillow>=13.0.0",
+]
 
 [project.scripts]
 ce-pipeline = "ce_pipeline.cli:main"
+ce-logos = "ce_pipeline.logos:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
