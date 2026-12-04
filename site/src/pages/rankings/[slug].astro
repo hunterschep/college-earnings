@@ -4,7 +4,7 @@ import SaveButton from '../../components/islands/SaveButton';
 import Icon from '../../components/ui/Icon.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
-import { degreeLabel, fieldPath, fields, ranked, school } from '../../lib/data';
+import { degreeLabel, fieldPath, fields, programPath, ranked, school } from '../../lib/data';
 import { money, number } from '../../lib/format';
 import { toRow } from '../../lib/rows';
 import type { Field } from '../../lib/types';
@@ -20,9 +20,22 @@ const leader = top[0];
 const description = leader
   ? `The highest-paying ${f.name} programs in the U.S., ranked by graduates' median earnings. ${school(leader.s).display} leads at ${money(leader.e[2])} five years after graduating.`
   : `Every ${f.name} program ranked by graduates' earnings.`;
+// The top ten as an ItemList, so search engines can read the ranking.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Best-paying ${degreeLabel(f)} programs`,
+  itemListOrder: 'https://schema.org/ItemListOrderDescending',
+  itemListElement: top.slice(0, 10).map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: `${f.name} at ${school(p.s).display}`,
+    url: new URL(programPath(p), Astro.site).href,
+  })),
+};
 ---
 
-<Layout title={`Best-paying ${degreeLabel(f)} programs`} description={description} ogImage={`/og/majors/${f.id}.png`}>
+<Layout title={`Best-paying ${degreeLabel(f)} programs`} description={description} ogImage={`/og/majors/${f.id}.png`} jsonLd={jsonLd}>
   <PageHeader
     title={`Best-paying ${degreeLabel(f)} programs`}
     crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]}
