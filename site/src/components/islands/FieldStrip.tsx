@@ -100,8 +100,9 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
             width={width}
             height={height + 28}
             onClick={(e) => {
-              const url = (e.target as Element).getAttribute('data-url');
-              if (url) window.location.href = url;
+              // Dots carry their row index; the URL comes from the data, never from the DOM.
+              const i = (e.target as Element).getAttribute('data-i');
+              if (i != null) window.location.href = chart.rows[Number(i)].url;
             }}
             role="img"
             aria-label={`${chart.rows.length} ${data?.name} programs by median earnings ${yearsOut(year, true)}${
@@ -158,7 +159,7 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
                     fill="var(--earn)"
                     fill-opacity="0.42"
                     class="strip-dot"
-                    data-url={row.url}
+                    data-i={i}
                     data-tip={`${row.name}|${money(row.e[yi])}, ${rankLabel(row.r[yi], chart.rows.length)}`}
                   />
                 ),
