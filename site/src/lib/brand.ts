@@ -35,5 +35,7 @@ export function markSvg({ maskable = false }: MarkOptions = {}): string {
   // Maskable icons shrink the glyph into the safe zone.
   const scale = maskable ? 0.72 : 0.84;
   const shift = (32 - 32 * scale) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="${radius}" fill="${BRAND.navy}"/><g transform="translate(${shift} ${shift}) scale(${scale})">${GLYPH}</g></svg>`;
+  // The curve's ink spans y 6.5 to 27.5 on the grid, one unit below center: lift it.
+  const lift = shift - scale;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="${radius}" fill="${BRAND.navy}"/><g transform="translate(${shift} ${lift}) scale(${scale})">${GLYPH}</g></svg>`;
 }
