@@ -84,9 +84,14 @@ export function shortMajor(name: string): string {
     .replace(/^Registered Nursing, .*$/, 'Registered Nursing');
 }
 
+const KNOWN_AS: Record<string, string> = {
+  'University of California-Los Angeles': 'UCLA',
+  'University of Southern California': 'USC',
+};
+
 /** The name people use for a college, for tight spaces: "UC Berkeley", "Columbia University". */
 export function shortSchool(name: string): string {
-  if (name === 'University of California-Los Angeles') return 'UCLA';
+  if (KNOWN_AS[name]) return KNOWN_AS[name];
   return name
     .replace(/^University of California-/, 'UC ')
     .replace(/^The University of Texas at /, 'UT ')
