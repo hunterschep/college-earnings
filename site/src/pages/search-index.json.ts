@@ -1,0 +1,42 @@
+import type { APIRoute } from 'astro';
+import type { SearchDoc } from '../components/islands/Search';
+import { fieldPath, fields, pageSchools, schoolPath, statePath, states } from '../lib/data';
+import { control } from '../lib/format';
+
+const initials = (name: string) => {
+  const words = name.split(/[\s,/-]+/).filter((w) => w.length > 2 && !['and', 'the'].includes(w.toLowerCase()));
+  return words.length > 1 ? words.map((w) => w[0]).join('') : '';
+};
+
+export const GET: APIRoute = () => {
+  const docs: SearchDoc[] = [
+    ...pageSchools.map((s) => ({
+      id: `s${s.id}`,
+      kind: 'school' as const,
+      name: s.display,
+      sub: [`${s.city}, ${s.state}`, control(s.control)].filter(Boolean).join(', '),
+      alias: [...s.aliases, initials(s.name)].join(' '),
+      url: schoolPath(s),
+      w: 1 + Math.log10((s.size ?? 100) + 10) / 4,
+    })),
+    ...fields.map((f) => ({
+      id: `f${f.cip}`,
+      kind: 'major' as const,
+      name: f.name,
+      sub: `${f.programs.toLocaleString('en-US')} programs, ${f.familyShort}`,
+      alias: initials(f.name),
+      url: fieldPath(f),
+      w: 1.2 + Math.log10(f.programs + 1) / 3,
+    })),
+    ...states.map((s) => ({
+      id: `st${s.code}`,
+      kind: 'state' as const,
+      name: s.name,
+      sub: `${s.schools.length} schools`,
+      alias: s.code,
+      url: statePath(s.code),
+      w: 1,
+    })),
+  ];
+  return new Response(JSON.stringify(docs), { headers: { 'Content-Type': 'application/json' } });
+};

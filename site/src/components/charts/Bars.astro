@@ -1,0 +1,58 @@
+---
+// Horizontal bars from a shared zero baseline, value at the tip.
+import { money } from '../../lib/format';
+
+export interface Bar {
+  label: string;
+  value: number | null;
+  href?: string;
+  sub?: string;
+  highlight?: boolean;
+}
+
+interface Props {
+  bars: Bar[];
+  tone?: 'earn' | 'debt';
+  max?: number;
+  ariaLabel: string;
+  format?: (v: number) => string;
+}
+
+const { bars, tone = 'earn', max, ariaLabel, format = (v: number) => money(v) } = Astro.props;
+const top = max ?? Math.max(1, ...bars.map((b) => b.value ?? 0));
+---
+
+<ul class="space-y-2.5" aria-label={ariaLabel}>
+  {
+    bars.map((b) => (
+      <li class="grid grid-cols-[minmax(7rem,38%)_1fr] items-center gap-3">
+        <div class="min-w-0 text-sm leading-tight">
+          {b.href ? (
+            <a class="link font-medium" href={b.href}>
+              {b.label}
+            </a>
+          ) : (
+            <span class="font-medium">{b.label}</span>
+          )}
+          {b.sub && <div class="text-xs text-ink-2 truncate">{b.sub}</div>}
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          {b.value != null ? (
+            <>
+              <div
+                class:list={[
+                  'h-[18px] rounded-r-[4px] shrink-0',
+                  tone === 'earn' ? (b.highlight ? 'bg-earn' : 'bg-earn/55') : b.highlight ? 'bg-debt' : 'bg-debt/55',
+                ]}
+                style={`width:max(4px, calc(${((b.value / top) * 100).toFixed(1)}% - 4.5rem))`}
+              />
+              <span class="text-sm font-semibold tnum whitespace-nowrap">{format(b.value)}</span>
+            </>
+          ) : (
+            <span class="text-sm text-ink-3">Not reported</span>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ul>

@@ -1,0 +1,210 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource-variable/fraunces';
+
+/* Tailwind's automatic scan skips paths with [brackets] (dynamic routes), so list them. */
+@source '../pages';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Ledger palette: green ink on cool paper, earnings in green, cost and debt in violet,
+   and a highlighter yellow that only ever sits behind text. Chart pairs validated with
+   the dataviz palette checks for light and dark surfaces. */
+:root {
+  color-scheme: light;
+  --paper: #f2f5f1;
+  --surface: #ffffff;
+  --sunken: #e8ede8;
+  --line: #d7dfd8;
+  --ink: #0f2a20;
+  --ink-2: #4b5d54;
+  --ink-3: #74857c;
+  --brand: #0f3d2e;
+  --brand-ink: #ffffff;
+  --earn: #12855a;
+  --earn-soft: #c4ddcf;
+  --earn-faint: #e3efe8;
+  --debt: #7b4fd6;
+  --debt-soft: #ddd3f5;
+  --mark: #ffe066;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0b1712;
+  --surface: #11211a;
+  --sunken: #0e1c16;
+  --line: #24382e;
+  --ink: #e4eee8;
+  --ink-2: #a2b5aa;
+  --ink-3: #7c8f85;
+  --brand: #8fd9b2;
+  --brand-ink: #0b1712;
+  --earn: #2fb67f;
+  --earn-soft: #24493a;
+  --earn-faint: #17302a;
+  --debt: #9887ef;
+  --debt-soft: #352d5c;
+  --mark: #6d5c10;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-earn: var(--earn);
+  --color-earn-soft: var(--earn-soft);
+  --color-earn-faint: var(--earn-faint);
+  --color-debt: var(--debt);
+  --color-debt-soft: var(--debt-soft);
+  --color-mark: var(--mark);
+  --font-sans: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 72, 'SOFT' 50;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    color: var(--brand);
+    text-wrap: balance;
+  }
+  :root[data-theme='dark'] h1,
+  :root[data-theme='dark'] h2,
+  :root[data-theme='dark'] h3 {
+    color: var(--ink);
+  }
+  a {
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--earn);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: var(--mark);
+    color: var(--ink);
+  }
+}
+
+@layer components {
+  /* Highlighter stroke behind text: marks "this one" on charts and in copy. */
+  .hl {
+    background: linear-gradient(transparent 12%, var(--mark) 12%, var(--mark) 88%, transparent 88%);
+    padding: 0 0.2em;
+    margin: 0 -0.1em;
+    border-radius: 2px;
+    box-decoration-break: clone;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+  .link:hover {
+    text-decoration-color: var(--earn);
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: var(--earn-faint);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 10px;
+    padding: 0.55rem 1rem;
+    font-weight: 600;
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+  .btn-quiet {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--sunken);
+    gap: 2px;
+  }
+  .seg button,
+  .seg a {
+    border-radius: 8px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .seg [aria-pressed='true'],
+  .seg [aria-current='page'] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgb(15 42 32 / 0.12);
+  }
+  .tip {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    box-shadow: 0 8px 24px rgb(15 42 32 / 0.14);
+    max-width: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

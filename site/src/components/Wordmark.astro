@@ -1,0 +1,17 @@
+---
+import { SITE_NAME } from '../lib/site';
+---
+
+<span class="inline-flex items-center gap-2.5 text-brand dark:text-ink">
+  <svg viewBox="0 0 32 32" class="size-7" aria-hidden="true">
+    <rect width="32" height="32" rx="8" fill="var(--brand)"></rect>
+    <path d="M6 20h20" stroke="var(--brand-ink)" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"></path>
+    <circle cx="9" cy="20" r="2" fill="var(--brand-ink)" fill-opacity=".55"></circle>
+    <circle cx="14" cy="20" r="2" fill="var(--brand-ink)" fill-opacity=".55"></circle>
+    <circle cx="23" cy="13" r="4" fill="var(--mark)"></circle>
+    <path d="M23 17v3" stroke="var(--mark)" stroke-width="2" stroke-linecap="round"></path>
+  </svg>
+  <span class="font-display text-[1.2rem] font-semibold tracking-tight" style="font-variation-settings:'opsz' 48,'SOFT' 80">
+    {SITE_NAME}
+  </span>
+</span>

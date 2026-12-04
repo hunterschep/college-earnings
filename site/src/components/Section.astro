@@ -1,0 +1,15 @@
+---
+interface Props {
+  title: string;
+  lede?: string;
+  id?: string;
+  class?: string;
+}
+const { title, lede, id, class: className } = Astro.props;
+---
+
+<section id={id} class:list={['scroll-mt-24', className]}>
+  <h2 class="text-[1.65rem] sm:text-3xl">{title}</h2>
+  {lede && <p class="mt-2 max-w-2xl text-ink-2">{lede}</p>}
+  <div class="mt-5"><slot /></div>
+</section>

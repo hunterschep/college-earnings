@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { meta } from '../lib/data';
+import { SITE_NAME, TAGLINE } from '../lib/site';
+---
+
+<Layout title={SITE_NAME} description={TAGLINE}>
+  <section class="mx-auto max-w-6xl px-4 py-16">
+    <h1 class="text-5xl">{TAGLINE}</h1>
+    <p class="mt-4 text-ink-2">{meta.counts.programs.toLocaleString()} programs at {meta.counts.schools.toLocaleString()} colleges. Building...</p>
+  </section>
+</Layout>
