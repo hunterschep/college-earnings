@@ -24,9 +24,7 @@ INST_COLS = (
 
 FOS_COLS = (
     "UNITID OPEID6 CIPCODE CIPDESC CREDLEV MAIN IPEDSCOUNT1 IPEDSCOUNT2 "
-    + " ".join(
-        f"EARN_MDN_{y}YR EARN_COUNT_WNE_{y}YR EARN_MDN_{y}YR_NAT EARN_P25_{y}YR_NAT EARN_P75_{y}YR_NAT" for y in YEARS
-    )
+    + " ".join(f"EARN_MDN_{y}YR EARN_COUNT_WNE_{y}YR EARN_MDN_{y}YR_NAT EARN_P25_{y}YR_NAT EARN_P75_{y}YR_NAT" for y in YEARS)
     + " DEBT_ALL_STGP_EVAL_MDN EARN_PELL_WNE_MDN_5YR EARN_NOPELL_WNE_MDN_5YR EARN_MALE_WNE_MDN_5YR "
     "EARN_NOMALE_WNE_MDN_5YR EARN_IN_STATE_5YR EARN_GT_THRESHOLD_5YR"
 ).split()
@@ -42,16 +40,44 @@ def _write(path: Path, cols: list[str], rows: list[dict]) -> Path:
 
 
 def _school(unitid: int, opeid6: str, name: str, **kw) -> dict:
-    return {"UNITID": unitid, "OPEID6": opeid6, "INSTNM": name, "CITY": "Town", "STABBR": "MA", "CONTROL": "2",
-            "CCBASIC": "15", "LOCALE": "12", "HBCU": "0", "MAIN": "1", "HIGHDEG": "4", "PREDDEG": "3",
-            "CURROPER": "1", "UGDS": "5000", "MD_EARN_WNE_5YR": str(60000 + unitid), **kw}
+    return {
+        "UNITID": unitid,
+        "OPEID6": opeid6,
+        "INSTNM": name,
+        "CITY": "Town",
+        "STABBR": "MA",
+        "CONTROL": "2",
+        "CCBASIC": "15",
+        "LOCALE": "12",
+        "HBCU": "0",
+        "MAIN": "1",
+        "HIGHDEG": "4",
+        "PREDDEG": "3",
+        "CURROPER": "1",
+        "UGDS": "5000",
+        "MD_EARN_WNE_5YR": str(60000 + unitid),
+        **kw,
+    }
 
 
 def _program(unitid, opeid6: str, cip: str, e5, **kw) -> dict:
-    row = {"UNITID": unitid, "OPEID6": opeid6, "CIPCODE": cip, "CIPDESC": "Computer Science.", "CREDLEV": "3",
-           "MAIN": "1", "IPEDSCOUNT1": "10", "IPEDSCOUNT2": "10", "EARN_MDN_1YR": "PS", "EARN_MDN_4YR": "PS",
-           "EARN_MDN_5YR": e5, "EARN_MDN_7YR": "PS", "EARN_MDN_5YR_NAT": "80000", "EARN_P25_5YR_NAT": "60000",
-           "EARN_P75_5YR_NAT": "100000"}
+    row = {
+        "UNITID": unitid,
+        "OPEID6": opeid6,
+        "CIPCODE": cip,
+        "CIPDESC": "Computer Science.",
+        "CREDLEV": "3",
+        "MAIN": "1",
+        "IPEDSCOUNT1": "10",
+        "IPEDSCOUNT2": "10",
+        "EARN_MDN_1YR": "PS",
+        "EARN_MDN_4YR": "PS",
+        "EARN_MDN_5YR": e5,
+        "EARN_MDN_7YR": "PS",
+        "EARN_MDN_5YR_NAT": "80000",
+        "EARN_P25_5YR_NAT": "60000",
+        "EARN_P75_5YR_NAT": "100000",
+    }
     return {**row, **kw}
 
 

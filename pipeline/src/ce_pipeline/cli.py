@@ -17,7 +17,7 @@ def build(fos_csv: Path, inst_csv: Path, out_dir: Path, meta: dict, check_counts
     similar = metrics.compute(con)
     report = validate.run(con, check_counts=check_counts)
     counts = export.write(con, out_dir, similar, {**meta, "validation": report})
-    return report + [f"wrote {counts} to {out_dir}"]
+    return [*report, f"wrote {counts} to {out_dir}"]
 
 
 def main() -> None:

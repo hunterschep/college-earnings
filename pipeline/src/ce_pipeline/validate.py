@@ -9,19 +9,17 @@ CHECKS = {
     "programs are unique per unit + field + credential": """
         select count(*) - count(distinct (opeid6, cip, cred)) from programs""",
     "no program sits on two units": "select count(*) - count(distinct (unitid, cip, cred)) from programs",
-    "school 25th <= median <= 75th": "select " + " + ".join(
-        f"(select count(*) from schools where p{p}_25 > p{p}_50 or p{p}_50 > p{p}_75)" for p in (6, 8, 10)
-    ),
-    "national 25th <= median <= 75th": "select " + " + ".join(
-        f"(select count(*) from programs where nat{y}_25 > nat{y}_50 or nat{y}_50 > nat{y}_75)" for y in YEARS
-    ),
+    "school 25th <= median <= 75th": "select "
+    + " + ".join(f"(select count(*) from schools where p{p}_25 > p{p}_50 or p{p}_50 > p{p}_75)" for p in (6, 8, 10)),
+    "national 25th <= median <= 75th": "select "
+    + " + ".join(f"(select count(*) from programs where nat{y}_25 > nat{y}_50 or nat{y}_50 > nat{y}_75)" for y in YEARS),
     "percentiles within 0-100": "select count(*) from program_ranks where pct < 0 or pct > 100",
     "ranks within field size": "select count(*) from program_ranks where r < 1 or r > n",
     "branch copies have identical earnings": f"""
         select count(*) from (
             select opeid6, cip, cred from programs_raw
             group by opeid6, cip, cred
-            having count(distinct ({', '.join(f'e{y}' for y in YEARS)})) > 1
+            having count(distinct ({", ".join(f"e{y}" for y in YEARS)})) > 1
         )""",
     "every program has a field": "select count(*) from programs p left join fields f using (cip, cred) where f.cip is null",
 }
@@ -33,9 +31,7 @@ MINIMUMS = {
 }
 
 WARNINGS = {
-    "schools with 90th percentile below 75th (10 yrs after entry)": (
-        "select count(*) from schools where p10_90 < p10_75"
-    ),
+    "schools with 90th percentile below 75th (10 yrs after entry)": ("select count(*) from schools where p10_90 < p10_75"),
 }
 
 

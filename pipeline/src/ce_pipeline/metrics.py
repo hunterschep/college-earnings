@@ -32,7 +32,7 @@ def program_ranks(con: duckdb.DuckDBPyConnection) -> None:
             window w as (partition by cip, cred order by e{y} desc)
         """)
     con.execute(f"create or replace table program_ranks as {' union all '.join(parts)}")
-    con.execute(f"alter table program_ranks add column pct integer")
+    con.execute("alter table program_ranks add column pct integer")
     con.execute(f"update program_ranks set pct = {_pct_sql('r', 'n')}")
 
 
@@ -82,7 +82,7 @@ def school_metrics(con: duckdb.DuckDBPyConnection) -> None:
             group by p.unitid
         )
         select i.id, ranked.r as rank5, ranked.n as rank5_of,
-            {_pct_sql('ranked.r', 'ranked.n')} as pct5,
+            {_pct_sql("ranked.r", "ranked.n")} as pct5,
             case when mix.coverage >= {MIX_MIN_COVERAGE} and mix.ranked_programs >= {MIX_MIN_PROGRAMS} then cast(round(mix.mix_pct) as integer) end as mix_pct,
             mix.coverage as mix_coverage
         from included i
@@ -107,7 +107,7 @@ def similar_schools(con: duckdb.DuckDBPyConnection) -> dict[int, list[int]]:
         feats[id_] = (carnegie(cc)[0], [admit, sat, math.log(size) if size else None, math.log(e5) if e5 else None])
 
     # z-score each feature; missing values sit at the mean so they neither help nor hurt
-    cols = list(zip(*(f[1] for f in feats.values())))
+    cols = list(zip(*(f[1] for f in feats.values()), strict=True))
     stats = []
     for col in cols:
         vals = [v for v in col if v is not None] or [0.0]
@@ -115,7 +115,7 @@ def similar_schools(con: duckdb.DuckDBPyConnection) -> dict[int, list[int]]:
         sd = math.sqrt(sum((v - mean) ** 2 for v in vals) / len(vals)) or 1.0
         stats.append((mean, sd))
     norm = {
-        id_: (group, [((v if v is not None else m) - m) / sd for v, (m, sd) in zip(vec, stats)])
+        id_: (group, [((v if v is not None else m) - m) / sd for v, (m, sd) in zip(vec, stats, strict=True)])
         for id_, (group, vec) in feats.items()
     }
 
@@ -126,9 +126,7 @@ def similar_schools(con: duckdb.DuckDBPyConnection) -> dict[int, list[int]]:
     result = {}
     for id_, (group, vec) in norm.items():
         peers = by_group[group] if len(by_group[group]) > SIMILAR_COUNT else list(norm)
-        scored = sorted(
-            (sum((a - b) ** 2 for a, b in zip(vec, norm[o][1])), o) for o in peers if o != id_
-        )
+        scored = sorted((sum((a - b) ** 2 for a, b in zip(vec, norm[o][1], strict=True)), o) for o in peers if o != id_)
         result[id_] = [o for _, o in scored[:SIMILAR_COUNT]]
     return result
 
