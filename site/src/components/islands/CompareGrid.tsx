@@ -10,9 +10,9 @@ import { Icon, SchoolLogo, Seg, SelectField } from './ui';
 const YEARS = [1, 4, 5, 7];
 const MAX = 4;
 const SUGGESTED = [
-  { label: 'Boston College, Notre Dame, Georgetown', ids: [164924, 152080, 131496] },
-  { label: 'MIT, Stanford, Carnegie Mellon', ids: [166683, 243744, 211440] },
-  { label: 'Michigan, UCLA, Virginia', ids: [170976, 110662, 234076] },
+  { label: 'Harvard, Stanford, MIT', ids: [166027, 243744, 166683] },
+  { label: 'UCLA, USC, UC Berkeley', ids: [110662, 123961, 110635] },
+  { label: 'Michigan, Ohio State, Penn State', ids: [170976, 204796, 214777] },
 ];
 
 interface SchoolData {
@@ -198,10 +198,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
 
       {ids.length === 0 ? (
         <div class="card px-6 py-14 text-center">
-          <div class="mx-auto grid size-12 place-items-center rounded-xl bg-sunken text-ink">
-            <Icon name="compare" size={22} />
-          </div>
-          <p class="mt-4 text-lg font-semibold">Add up to four colleges to compare</p>
+          <p class="text-lg font-semibold">Add up to four colleges to compare</p>
           <p class="mt-1 text-sm text-ink-2">Search above, or start from one of these.</p>
           <div class="mt-6 flex flex-wrap justify-center gap-2">
             {SUGGESTED.map((g) => (

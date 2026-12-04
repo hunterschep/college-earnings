@@ -6,7 +6,8 @@ import { INCOME_BRACKETS, money } from '../../lib/format';
 export const INCOME_KEY = 'income-bracket';
 
 export function savedIncome(): number {
-  const v = Number(localStorage.getItem(INCOME_KEY));
+  const raw = localStorage.getItem(INCOME_KEY);
+  const v = raw === null ? -1 : Number(raw);
   return Number.isInteger(v) && v >= 0 && v < INCOME_BRACKETS.length ? v : -1;
 }
 
