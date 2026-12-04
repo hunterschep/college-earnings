@@ -54,7 +54,7 @@ Node 22 (`site/.nvmrc`), Python 3.12 with uv. Astro is pinned to 7.4.1 because l
 - **Tailwind in dev:** Tailwind's dev watcher misses newly created files under `[bracket]` route folders. `@source '../pages'` in `global.css` covers builds; in dev, touch `global.css` after adding such a file.
 - **Astro in agent sessions:** Astro 7 backgrounds `astro dev` and `astro preview` when it detects an agent. Use `npx astro dev stop`, `npx astro dev status` and `npx astro dev logs`. Playwright starts preview with `--ignore-lock` to keep it in the foreground.
 - **Restart dev after new data:** the dev server caches `data/build` at startup, so restart it after re-running the pipeline.
-- **Share images:** they render on worker threads (`renderAsync`, `build.concurrency: 8`, `UV_THREADPOOL_SIZE=8`). They are most of the full build time.
+- **Share images:** one per college and major, plus programs with 150+ graduates a year (`ogPrograms` in `data.ts`); other program pages use their college's. They render on worker threads (`renderAsync`, `build.concurrency: 8`, `UV_THREADPOOL_SIZE=8`). They are most of the full build time.
 - **Nested glass:** an element with `backdrop-filter` can't blur through a parent that also has one. Containers whose children float their own glass (the header, the section nav) use `.glass-bg`, which puts the frost on a pseudo-element.
 - **getStaticPaths scope:** it runs outside the page's frontmatter, so data it needs must be defined inside it or imported. Dev mode doesn't catch this; the full build does.
 - **Lazy logos:** logos load lazily, so full-page screenshots need a scroll first or they show empty tiles.
