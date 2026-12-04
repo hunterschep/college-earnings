@@ -21,7 +21,7 @@ export function loadField(id: string): Promise<FieldData> {
   if (!cache.has(id)) {
     cache.set(
       id,
-      fetch(`/data/fields/${id}.json`).then((r) => {
+      fetch(`/data/fields/${id}.json?v=${__BUILD_ID__}`).then((r) => {
         if (!r.ok) throw new Error(`Could not load field ${id} (${r.status})`);
         return r.json() as Promise<FieldData>;
       }),

@@ -43,7 +43,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
   const [shown, setShown] = useState(PAGE);
 
   useEffect(() => {
-    fetch('/data/programs.json')
+    fetch(`/data/programs.json?v=${__BUILD_ID__}`)
       .then((r) => {
         if (!r.ok) throw new Error(`Programs failed to load (${r.status})`);
         return r.json() as Promise<Dump>;

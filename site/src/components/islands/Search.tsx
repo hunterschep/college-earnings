@@ -15,7 +15,7 @@ const KIND_LABEL = { school: 'School', major: 'Major', state: 'State' } as const
 let indexPromise: Promise<MiniSearch<SearchDoc>> | null = null;
 
 export function loadIndex(): Promise<MiniSearch<SearchDoc>> {
-  indexPromise ??= fetch('/search-index.json')
+  indexPromise ??= fetch(`/search-index.json?v=${__BUILD_ID__}`)
     .then((r) => {
       if (!r.ok) throw new Error(`Search index failed to load (${r.status})`);
       return r.json() as Promise<SearchDoc[]>;

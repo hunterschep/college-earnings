@@ -25,7 +25,7 @@ export default function SchoolRankings() {
   const [shown, setShown] = useState(PAGE);
 
   useEffect(() => {
-    fetch('/data/schools.json')
+    fetch(`/data/schools.json?v=${__BUILD_ID__}`)
       .then((r) => {
         if (!r.ok) throw new Error(`Rankings failed to load (${r.status})`);
         return r.json() as Promise<SchoolRow[]>;

@@ -29,7 +29,7 @@ function loadSchool(id: number): Promise<SchoolData> {
   if (!cache.has(id)) {
     cache.set(
       id,
-      fetch(`/data/schools/${id}.json`).then((r) => {
+      fetch(`/data/schools/${id}.json?v=${__BUILD_ID__}`).then((r) => {
         if (!r.ok) throw new Error(`College ${id} not found`);
         return r.json() as Promise<SchoolData>;
       }),

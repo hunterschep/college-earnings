@@ -2,7 +2,7 @@
 
 The goal is levels.fyi, but for college outcomes. Pick a school, a major, or both, and see what graduates earn and how that compares with every other program in the country. Rank, compare and explore it, with charts that look great.
 
-This plan covers the product, the data, the architecture and the build order. Phases 0 to 5 are built (see Status below); deploy needs a domain and an OK on the AWS account.
+This plan covers the product, the data, the architecture and the build order. Phases 0 to 5 are built and live at https://d1o04v0rucpp07.cloudfront.net (see Status below).
 
 ## Status (2026-12-03)
 
@@ -14,10 +14,10 @@ This plan covers the product, the data, the architecture and the build order. Ph
 - Growth: head-to-head pages for each college and its closest matches (e.g. Boston College vs Notre Dame), and an embeddable program chart with copyable iframe code; CloudFront lets only /embed/ be framed (Phase 5).
 - Personal cost: a family income picker on school and program pages, remembered in the browser and used by the compare grid (Phase 3).
 - Quality: type checks, unit tests, 23 Playwright tests on desktop and mobile, CI workflow. The full build makes 49,712 pages plus share images in about 2.5 minutes.
-- Infra: CloudFormation for S3 + CloudFront and a deploy script. Not deployed yet.
+- Infra: CloudFormation stack `college-earnings` (us-east-1, personal account) with S3 + CloudFront, deployed on 2026-12-03. Every page load fetches data with a build id, so deploys never leave stale data in browsers.
 
 **Next**
-1. Pick a name and domain, then deploy (Phase 1 exit).
+1. Pick a name and domain, then attach it with the stack's DomainName and CertificateArn parameters.
 2. Pull the historical Scorecard archive for trends and a yearly release report (rest of Phase 5).
 3. Start the counselor plan from the revenue section once traffic arrives.
 
