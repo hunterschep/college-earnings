@@ -34,6 +34,7 @@ Node 22.23.4 or later (`site/.nvmrc`, `engines` in `package.json`), Python 3.12 
 
 ## Data model
 
+- `site/src/lib/types.ts` describes the JSON that `pipeline/src/ce_pipeline/export.py` writes, and `site/tests/data.test.ts` checks every record against it. Change all three together.
 - Year arrays are always `[1, 4, 5, 7]` years after graduating. School `entry` bands are 6, 8 and 10 years after *starting* college and include non-completers. Never mix the two in one chart.
 - A field id is the 4-digit CIP for bachelor's (`1107`) or `CIP-credential` for graduate degrees (`2201-7`). `Program.c` is a field id. Credentials: 3 bachelor's, 5 master's, 6 doctoral, 7 professional. Bachelor's URLs have no suffix; graduate slugs end in `-masters`, `-doctorate` or `-professional`.
 - Branch campuses share their system's earnings, so programs are collapsed per OPEID6 onto the main campus. A branch school has `system` set and shows the system's programs.
