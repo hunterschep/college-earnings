@@ -1,0 +1,22 @@
+---
+// Sticky in-page navigation, floating under the header; page.ts marks the section in view.
+interface Props {
+  items: { id: string; label: string }[];
+}
+const { items } = Astro.props;
+---
+
+<div class="sticky top-[4.75rem] z-30 mt-8 px-3">
+  <nav class="glass-bg mx-auto flex h-11 max-w-7xl items-center gap-1 overflow-x-auto rounded-xl px-2" aria-label="On this page" data-spy>
+    {
+      items.map((s) => (
+        <a
+          href={`#${s.id}`}
+          class="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-ink-3 transition-colors hover:text-ink aria-[current]:bg-[rgb(28_25_23/0.06)] aria-[current]:text-ink"
+        >
+          {s.label}
+        </a>
+      ))
+    }
+  </nav>
+</div>

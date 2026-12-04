@@ -1,0 +1,96 @@
+---
+// Ridgeline chart: for each major, the distribution of college program medians five
+// years after graduating, drawn from the field's 5th-percentile steps and smoothed.
+// Rows overlap so the shift in pay from major to major reads at a glance. Pure SVG;
+// hovering a ridge dims the others and the whole ridge links to the major.
+import { money } from '../../lib/format';
+import { moneyColor } from '../../lib/colors';
+import { niceDomain, niceTicks, quantileDensity } from '../../lib/scale';
+
+export interface Ridge {
+  label: string;
+  href: string;
+  /** Program medians at the 0th, 5th, ... 100th percentile (21 values). */
+  q: number[];
+  programs: number;
+}
+
+interface Props {
+  ridges: Ridge[];
+  ariaLabel: string;
+}
+
+const { ridges, ariaLabel } = Astro.props;
+const W = 1000;
+const LABEL = 260;
+const VALUE = 90;
+const STEP = 30;
+const PEAK = 78;
+const TOP = PEAK + 10;
+const H = TOP + STEP * (ridges.length - 1) + 44;
+
+const [d0, d1] = niceDomain(Math.min(...ridges.map((r) => r.q[1])), Math.max(...ridges.map((r) => r.q[19])), 5);
+const x = (v: number) => LABEL + ((v - d0) / (d1 - d0)) * (W - LABEL - VALUE);
+const N = 160;
+const grid = Array.from({ length: N }, (_, i) => d0 + ((d1 - d0) * i) / (N - 1));
+const sigma = (d1 - d0) * 0.025;
+
+const curves = ridges.map((r) => quantileDensity(r.q, grid, sigma));
+const peak = Math.max(...curves.flat());
+const medians = ridges.map((r) => r.q[10]);
+const [m0, m1] = [Math.min(...medians), Math.max(...medians)];
+const ramp = (t: number) => moneyColor(t);
+const rows = ridges.map((r, i) => {
+  const base = TOP + i * STEP;
+  const pts = curves[i].map((d, j) => `${x(grid[j]).toFixed(1)},${(base - (d / peak) * PEAK).toFixed(1)}`);
+  return {
+    ...r,
+    base,
+    area: `M${x(d0)},${base} L${pts.join(' L')} L${x(d1)},${base} Z`,
+    line: `M${pts.join(' L')}`,
+    fill: ramp((r.q[10] - m0) / (m1 - m0 || 1)),
+    mid: x(r.q[10]),
+  };
+});
+const ticks = niceTicks(d0, d1, 6);
+---
+
+<figure class="ridgeline">
+  <svg viewBox={`0 0 ${W} ${H}`} class="w-full min-w-[640px]" role="img" aria-label={ariaLabel}>
+    {
+      ticks.map((t) => (
+        <g>
+          <line x1={x(t)} x2={x(t)} y1={8} y2={H - 30} stroke="rgb(28 25 23 / 0.08)" />
+          <text x={x(t)} y={H - 12} text-anchor="middle" font-size="13" fill="var(--ink-3)" class="tnum">
+            {money(t, true)}
+          </text>
+        </g>
+      ))
+    }
+    {
+      rows.map((r) => (
+        <a href={r.href} class="ridge" data-tip={`${r.label}|Middle half of programs: ${money(r.q[5], true)} to ${money(r.q[15], true)}|${r.programs.toLocaleString('en-US')} programs`}>
+          <path d={r.area} fill={r.fill} fill-opacity="0.92" />
+          <path d={r.line} fill="none" stroke="var(--ink)" stroke-opacity="0.55" stroke-width="1.1" />
+          <line x1={0} x2={W} y1={r.base} y2={r.base} stroke="var(--ink)" stroke-opacity="0.12" />
+          <line x1={r.mid} x2={r.mid} y1={r.base - 9} y2={r.base} stroke="var(--ink)" stroke-width="2" />
+          <text x={0} y={r.base - 6} font-size="15" font-weight="500" fill="var(--ink)">
+            {r.label}
+          </text>
+          <text x={W} y={r.base - 6} text-anchor="end" font-size="15" font-weight="600" fill="var(--ink)" class="tnum">
+            {money(r.q[10], true)}
+          </text>
+        </a>
+      ))
+    }
+  </svg>
+</figure>
+
+<style>
+  .ridge {
+    transition: opacity 0.2s;
+  }
+  .ridgeline svg:hover .ridge:not(:hover) {
+    opacity: 0.28;
+  }
+</style>

@@ -1,0 +1,113 @@
+---
+// Horizontal rails on a shared money axis. Each row can show a faint whisker (wide range),
+// a band (middle half), a median tick and one highlighted dot. Built from positioned
+// HTML so it stays crisp at any width without client JS.
+import { money } from '../../lib/format';
+import { niceDomain, niceTicks } from '../../lib/scale';
+
+export interface RailRow {
+  label: string;
+  href?: string;
+  whisker?: [number, number] | null;
+  band?: [number, number] | null;
+  mid?: number | null;
+  dot?: number | null;
+  value: string;
+  note?: string;
+  tip?: string;
+}
+
+interface Props {
+  rows: RailRow[];
+  bandLabel?: string;
+  dotLabel?: string;
+  ariaLabel: string;
+  wideLabels?: boolean;
+}
+
+const { rows, bandLabel, dotLabel, ariaLabel, wideLabels = false } = Astro.props;
+const all = rows.flatMap((r) => [...(r.whisker ?? []), ...(r.band ?? []), r.mid, r.dot]).filter((v): v is number => v != null);
+const [d0, d1] = all.length ? niceDomain(Math.min(...all), Math.max(...all), 4) : [0, 1];
+const pos = (v: number) => `${(((v - d0) / (d1 - d0)) * 100).toFixed(2)}%`;
+const span = (a: number, b: number) => `left:${pos(a)};width:${(((b - a) / (d1 - d0)) * 100).toFixed(2)}%`;
+const ticks = all.length ? niceTicks(d0, d1, 4) : [];
+---
+
+<figure aria-label={ariaLabel}>
+  <div
+    class:list={[
+      'grid items-center gap-x-4 gap-y-1.5',
+      wideLabels ? 'grid-cols-[8rem_1fr_auto] sm:grid-cols-[14rem_1fr_5.5rem]' : 'grid-cols-[5.5rem_1fr_auto] sm:grid-cols-[6.5rem_1fr_9.5rem]',
+    ]}
+  >
+    {
+      rows.map((r) => (
+        <>
+          <div class="text-[0.8125rem] font-medium leading-tight text-ink-2">
+            {r.href ? (
+              <a class="text-ink hover:text-ink-2" href={r.href}>
+                {r.label}
+              </a>
+            ) : (
+              r.label
+            )}
+          </div>
+          <div class="relative h-10" data-tip={r.tip}>
+            {ticks.map((t) => (
+              <div class="absolute inset-y-1 w-px bg-line" style={`left:${pos(t)}`} />
+            ))}
+            {r.whisker && <div class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-earn-soft/70" style={span(...r.whisker)} />}
+            {r.band && (
+              <div
+                class="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-full bg-earn-soft"
+                style={span(...r.band)}
+              />
+            )}
+            {r.mid != null && <div class="absolute top-1/2 h-5 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/70" style={`left:${pos(r.mid)}`} />}
+            {r.dot != null && (
+              <div
+                class="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-surface bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_14%,transparent),0_2px_6px_rgb(0_0_0/0.3)]"
+                style={`left:${pos(r.dot)}`}
+              />
+            )}
+          </div>
+          <div class="text-right sm:text-left">
+            <div class="text-sm font-semibold tnum">{r.value}</div>
+            {r.note && <div class="text-[0.6875rem] text-ink-3">{r.note}</div>}
+          </div>
+        </>
+      ))
+    }
+    <div />
+    <div class="relative h-5 text-[0.6875rem] text-ink-3 tnum" aria-hidden="true">
+      {ticks.map((t) => (
+        <span class="absolute -translate-x-1/2" style={`left:${pos(t)}`}>
+          {money(t, true)}
+        </span>
+      ))}
+    </div>
+    <div />
+  </div>
+  {
+    (bandLabel || dotLabel) && (
+      <figcaption class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2">
+        {dotLabel && (
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-2.5 rounded-full bg-primary" />
+            {dotLabel}
+          </span>
+        )}
+        {bandLabel && (
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2.5 w-5 rounded-full bg-earn-soft" />
+            {bandLabel}
+          </span>
+        )}
+        <span class="inline-flex items-center gap-1.5">
+          <span class="h-3 w-[3px] rounded-full bg-ink/70" />
+          Median
+        </span>
+      </figcaption>
+    )
+  }
+</figure>

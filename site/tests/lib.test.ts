@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { initials } from '../src/lib/avatar';
+import { money, ordinal, premium, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
+import { compareIds, type SavedItem } from '../src/lib/saved';
+import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
+
+describe('format', () => {
+  it('formats money in full and compact', () => {
+    expect(money(105665)).toBe('$105,665');
+    expect(money(105665, true)).toBe('$106K');
+    expect(money(1_250_000, true)).toBe('$1.3M');
+    expect(money(null)).toBe('Not reported');
+  });
+  it('builds ordinals', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 92, 100].map(ordinal)).toEqual([
+      '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '92nd', '100th',
+    ]);
+  });
+  it('never shows Top 0%', () => {
+    expect(topShare(1, 1200)).toBe('Top 1%');
+    expect(topShare(24, 299)).toBe('Top 9%');
+  });
+  it('formats shares and premiums', () => {
+    expect(share(0.1666)).toBe('17%');
+    expect(premium(120, 100)).toBe('+20%');
+    expect(premium(90, 100)).toBe('-10%');
+    expect(premium(90, null)).toBe('');
+  });
+});
+
+describe('scale', () => {
+  it('makes round ticks', () => {
+    expect(niceTicks(34000, 272000, 5)).toEqual([50000, 100000, 150000, 200000, 250000]);
+  });
+  it('stacks dots that share a column and keeps loners on the line', () => {
+    const ys = swarm([0, 0, 0, 100], 3, 100);
+    expect(ys[0]).toBe(0);
+    expect(ys[1]).toBe(-7);
+    expect(ys[2]).toBe(7);
+    expect(ys[3]).toBe(0);
+  });
+  it('compresses tall stacks', () => {
+    const ys = swarm(Array(41).fill(0), 3, 35);
+    expect(Math.max(...ys.map(Math.abs))).toBeLessThanOrEqual(35);
+  });
+});
+
+describe('names', () => {
+  it('builds college initials without filler words', () => {
+    expect(initials('Massachusetts Institute of Technology')).toBe('MIT');
+    expect(initials('Boston College')).toBe('BC');
+    expect(initials('University of California-Berkeley')).toBe('UCB');
+    expect(initials('Juilliard')).toBe('JU');
+  });
+  it('shortens long major names', () => {
+    expect(shortMajor('Biology, General')).toBe('Biology');
+    expect(shortMajor('Business Administration, Management and Operations')).toBe('Business Administration');
+    expect(shortMajor('Accounting and Related Services')).toBe('Accounting');
+  });
+  it('shortens college names to the ones people use', () => {
+    expect(shortSchool('University of California-Los Angeles')).toBe('UCLA');
+    expect(shortSchool('University of California-Berkeley')).toBe('UC Berkeley');
+    expect(shortSchool('The University of Texas at Austin')).toBe('UT Austin');
+    expect(shortSchool('Columbia University in the City of New York')).toBe('Columbia University');
+    expect(shortSchool('University of Michigan-Ann Arbor')).toBe('University of Michigan');
+    expect(shortSchool('Harvard University')).toBe('Harvard University');
+  });
+});
+
+describe('saved list', () => {
+  const item = (kind: SavedItem['kind'], schoolId?: number): SavedItem => ({ key: `${kind}:${schoolId}`, kind, name: '', sub: '', url: '/', schoolId });
+  it('compares saved colleges first, then colleges of saved programs, once each', () => {
+    const items = [item('program', 3), item('school', 1), item('major'), item('program', 1), item('school', 2)];
+    expect(compareIds(items)).toEqual([1, 2, 3]);
+  });
+  it('stops at four colleges', () => {
+    expect(compareIds([1, 2, 3, 4, 5].map((id) => item('school', id)))).toHaveLength(4);
+  });
+});
+
+describe('quantile density', () => {
+  const q = Array.from({ length: 21 }, (_, i) => 40000 + i * 2000);
+  const grid = Array.from({ length: 101 }, (_, i) => 30000 + i * 600);
+  it('is zero outside the data and peaks inside it', () => {
+    const d = quantileDensity(q, grid, 1000);
+    expect(d[0]).toBe(0);
+    expect(d[100]).toBe(0);
+    expect(Math.max(...d)).toBeGreaterThan(0);
+  });
+  it('integrates to about one', () => {
+    const d = quantileDensity(q, grid, 1000);
+    expect(d.reduce((sum, v) => sum + v * 600, 0)).toBeCloseTo(1, 1);
+  });
+});

@@ -1,0 +1,69 @@
+---
+import PageHeader from '../components/ui/PageHeader.astro';
+import Layout from '../layouts/Layout.astro';
+import { meta } from '../lib/data';
+import { number } from '../lib/format';
+
+const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const entries = [
+  {
+    date: '2026-12-03',
+    kind: 'Product',
+    title: 'A redesigned site',
+    items: [
+      'New design throughout, with college logos on every list and page',
+      'Command palette search with recent results, and My list for saving colleges, majors and programs',
+      'Paginated, sortable tables for rankings and explore, and a compare grid with pinned headers and a summary',
+      'A college earnings map, docs and a security page',
+    ],
+  },
+  {
+    date: '2026-12-03',
+    kind: 'Product',
+    title: 'Head-to-head pages and embeds',
+    items: ['A page for each college and its closest matches', 'An embeddable program chart with copyable code'],
+  },
+  {
+    date: '2026-12-03',
+    kind: 'Product',
+    title: "Graduate and professional degrees",
+    items: ["Master's, doctoral and professional programs, ranked against the same degree", 'Degree switches on college pages and in compare and explore'],
+  },
+  {
+    date: meta.instReleased,
+    kind: 'Data',
+    title: 'Institution file, October 2026 release',
+    items: ['College-wide earnings, net price by family income, admissions and student body figures'],
+  },
+  {
+    date: meta.fosReleased,
+    kind: 'Data',
+    title: 'Field of Study file, September 2026 release',
+    items: [`Earnings and debt for ${number(meta.counts.programs)} programs at ${number(meta.counts.schools)} colleges`, 'Validated on every build; see the methodology'],
+  },
+];
+---
+
+<Layout title="Changelog" description="Data releases and product updates for College Earnings.">
+  <PageHeader title="Changelog" eyebrow="Resources" lede="Data releases and product updates." />
+  <ol class="mx-auto mt-12 max-w-4xl space-y-4 px-4 sm:px-6">
+    {
+      entries.map((e) => (
+        <li class="card grid gap-4 p-6 sm:grid-cols-[10rem_1fr]">
+          <div>
+            <p class="text-sm font-medium tnum">{date(e.date)}</p>
+            <span class:list={['badge mt-2', e.kind === 'Data' && 'badge-earn']}>{e.kind}</span>
+          </div>
+          <div>
+            <h2 class="text-lg font-semibold">{e.title}</h2>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">
+              {e.items.map((i) => (
+                <li>{i}</li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</Layout>

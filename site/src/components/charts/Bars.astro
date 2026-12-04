@@ -1,0 +1,57 @@
+---
+// Horizontal bars from a shared zero baseline, value at the tip.
+import { money } from '../../lib/format';
+
+export interface Bar {
+  label: string;
+  value: number | null;
+  href?: string;
+  sub?: string;
+  highlight?: boolean;
+}
+
+interface Props {
+  bars: Bar[];
+  tone?: 'earn' | 'debt' | 'neutral';
+  max?: number;
+  ariaLabel: string;
+  format?: (v: number) => string;
+  labelWidth?: string;
+}
+
+const { bars, tone = 'earn', max, ariaLabel, format = (v: number) => money(v), labelWidth = 'minmax(7rem,36%)' } = Astro.props;
+const top = max ?? Math.max(1, ...bars.map((b) => b.value ?? 0));
+const fills = { earn: 'var(--earn)', debt: 'var(--debt)', neutral: 'var(--ink-3)' };
+---
+
+<ul class="space-y-2" aria-label={ariaLabel}>
+  {
+    bars.map((b) => (
+      <li class="grid items-center gap-3" style={`grid-template-columns:${labelWidth} 1fr`}>
+        <div class="min-w-0 text-[0.8125rem] leading-tight">
+          {b.href ? (
+            <a class="font-medium text-ink hover:text-ink-2" href={b.href}>
+              {b.label}
+            </a>
+          ) : (
+            <span class="font-medium text-ink-2">{b.label}</span>
+          )}
+          {b.sub && <div class="truncate text-xs text-ink-3">{b.sub}</div>}
+        </div>
+        <div class="flex min-w-0 items-center gap-2.5">
+          {b.value != null ? (
+            <>
+              <div
+                class:list={['h-5 shrink-0 rounded', b.highlight && 'ring-2 ring-primary/40']}
+                style={`width:max(6px, calc(${((b.value / top) * 100).toFixed(1)}% - 4.75rem));background:${fills[tone]}`}
+              />
+              <span class="whitespace-nowrap text-[0.8125rem] font-semibold tnum">{format(b.value)}</span>
+            </>
+          ) : (
+            <span class="text-xs text-ink-3">Not reported</span>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ul>

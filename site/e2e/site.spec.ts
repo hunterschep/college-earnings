@@ -1,0 +1,141 @@
+import { expect, test } from '@playwright/test';
+
+// These pages exist in sample builds (CE_SAMPLE=1) as well as full builds.
+const SCHOOL = '/schools/boston-college-164924/';
+const PROGRAM = '/schools/boston-college-164924/computer-science-11-07/';
+const RANKING = '/rankings/computer-science-11-07/';
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (err) => {
+    throw err;
+  });
+});
+
+test('home search finds a college and opens it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('What every major');
+  await page.getByLabel('Search for a college, major or state').fill('boston college');
+  await page.getByRole('option').filter({ hasText: 'Boston College' }).first().click();
+  await expect(page).toHaveURL(SCHOOL);
+});
+
+test('header search opens with the keyboard', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard shortcut is desktop only');
+  await page.goto('/majors/');
+  // the search island hydrates when the browser is idle
+  await page.locator('astro-island[component-url*="Search"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await page.keyboard.press('/');
+  await page.getByRole('combobox', { name: 'Search' }).fill('nursing');
+  await expect(page.getByRole('option').first()).toContainText(/Nursing/);
+});
+
+test('school page sorts majors and switches years', async ({ page }) => {
+  await page.goto(SCHOOL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boston College');
+  const table = page.getByRole('table');
+  await table.scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="MajorsTable"]:not([ssr])').waitFor({ state: 'attached' });
+  const first = table.locator('tbody tr').first();
+  await expect(first).toContainText('Computer Science');
+  await page.getByRole('button', { name: '1 year out' }).first().click();
+  await expect(page.getByRole('button', { name: '1 year out' }).first()).toHaveAttribute('aria-pressed', 'true');
+  await table.getByRole('button', { name: /Major/ }).click();
+  await expect(table.locator('tbody tr').first()).not.toContainText('Computer Science');
+});
+
+test('program page shows the headline and the rank strip', async ({ page }) => {
+  await page.goto(PROGRAM);
+  await expect(page.getByText('$170,866').first()).toBeVisible();
+  await expect(page.getByText(/Top \d+% of \d+ programs/)).toBeVisible();
+  // the strip hydrates when scrolled into view
+  await page.getByRole('group', { name: 'Years after graduating' }).first().scrollIntoViewIfNeeded();
+  await expect(page.getByRole('img', { name: /Computer Science programs by median earnings/ })).toBeVisible();
+});
+
+test('ranking filters update the list and the URL', async ({ page }) => {
+  await page.goto(RANKING);
+  await expect(page.getByText(/of \d+ Computer Science programs/)).toBeVisible();
+  await page.getByLabel('State', { exact: true }).selectOption('MA');
+  await expect(page).toHaveURL(/state=MA/);
+  const rows = page.locator('tbody tr');
+  await expect(rows.first()).toContainText('MA');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).not.toHaveURL(/state=/);
+});
+
+test('compare grid loads colleges from the URL and removes one', async ({ page }) => {
+  await page.goto('/compare/?s=164924,166683');
+  await expect(page.getByRole('link', { name: 'Boston College' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Massachusetts Institute of Technology' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Remove' }).first().click();
+  await expect(page).toHaveURL(/s=166683$/);
+});
+
+test('explore filters every program', async ({ page }) => {
+  await page.goto('/explore/');
+  await expect(page.getByText(/^[\d,]+ programs\./)).toBeVisible();
+  await page.getByLabel('Filter by college or major').fill('petroleum');
+  await expect(page.locator('tbody tr').first()).toContainText(/Petroleum/);
+});
+
+test('unknown pages return the not found page', async ({ page }) => {
+  const res = await page.goto('/schools/not-a-real-college-1/');
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page doesn't exist");
+});
+
+test('my list saves a college and opens it in compare', async ({ page }) => {
+  await page.goto(SCHOOL);
+  await page.locator('astro-island[component-url*="SaveButton"]:not([ssr])').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /My list, 1 saved/ }).click();
+  await page.getByRole('dialog', { name: 'My list' }).getByRole('link', { name: /Compare this college/ }).click();
+  await expect(page).toHaveURL(/compare\/\?s=164924/);
+});
+
+test('product pages and brand assets are served', async ({ page, request }) => {
+  for (const [path, heading] of [
+    ['/docs/', 'Docs'],
+    ['/security/', 'Security and privacy'],
+    ['/changelog/', 'Changelog'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+  }
+  for (const asset of ['/favicon.ico', '/favicon.svg', '/icons/apple-touch-icon.png', '/site.webmanifest', '/logos/164924.png']) {
+    expect((await request.get(asset)).status(), asset).toBe(200);
+  }
+});
+
+test('family income choice carries from a program page to compare', async ({ page }) => {
+  await page.goto(PROGRAM);
+  const picker = page.getByRole('group', { name: 'Your family income' });
+  await picker.scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="IncomePicker"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await picker.getByRole('button', { name: '$48-75K' }).click();
+  await expect(page.getByText('Your net price per year')).toBeVisible();
+  await page.goto('/compare/?s=164924');
+  await expect(page.getByLabel('Family income for net price')).toHaveValue('2');
+  await expect(page.getByText('Net price, income $48-75K')).toBeVisible();
+});
+
+test('graduate programs have their own pages and degree tabs', async ({ page }) => {
+  await page.goto('/schools/boston-college-164924/law-22-01-professional/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Law');
+  await expect(page.getByText(/Professional degree\./)).toBeVisible();
+  await page.goto(SCHOOL);
+  await page.getByRole('table').scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="MajorsTable"]:not([ssr])').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: "Master's" }).click();
+  await expect(page.getByRole('table').getByRole('button', { name: /Program/ })).toBeVisible();
+});
+
+test('head-to-head page and embed render', async ({ page }) => {
+  await page.goto('/compare/boston-college-164924-vs-university-of-notre-dame-152080/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Boston College vs University of Notre Dame');
+  await expect(page.getByText(/shared majors/).first()).toBeVisible();
+  await page.goto('/embed/?p=164924:1107');
+  await expect(page.getByText('$170,866')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Source:/ })).toHaveAttribute('href', /computer-science-11-07/);
+});

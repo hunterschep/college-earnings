@@ -1,0 +1,244 @@
+---
+import Bars from '../../../components/charts/Bars.astro';
+import Gauge from '../../../components/charts/Gauge.astro';
+import Rails from '../../../components/charts/Rails.astro';
+import IncomePicker from '../../../components/islands/IncomePicker';
+import MajorsTable, { type MajorRow } from '../../../components/islands/MajorsTable';
+import SaveButton from '../../../components/islands/SaveButton';
+import Avatar from '../../../components/ui/Avatar.astro';
+import Icon from '../../../components/ui/Icon.astro';
+import PageHeader from '../../../components/ui/PageHeader.astro';
+import Section from '../../../components/ui/Section.astro';
+import SectionNav from '../../../components/ui/SectionNav.astro';
+import Stat from '../../../components/ui/Stat.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { YEARS, logoIds, field, pageSchools, pairPath, programPath, school, schoolById, schoolPath, schoolPrograms, statePath } from '../../../lib/data';
+import { INCOME_BRACKETS, control, money, number, rank, share, topShare, yearsOut } from '../../../lib/format';
+import type { School } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return pageSchools.map((s) => ({ params: { slug: s.slug }, props: { school: s } }));
+}
+
+const { school: s } = Astro.props as { school: School };
+const system = s.system != null ? schoolById.get(s.system) ?? null : null;
+const programs = schoolPrograms(s);
+const majors: MajorRow[] = programs.map((p) => {
+  const f = field(p.c);
+  return { name: f.name, cred: f.cred, degree: f.degree, url: programPath(p), e: p.e, p: p.p, r: p.r, of: f.years.map((y) => y.n), debt: p.debt };
+});
+const similar = s.similar.map((id) => school(id));
+const headline = s.earn[2] ?? s.earn[1] ?? s.earn[3] ?? s.earn[0];
+const headlineYear = s.earn[2] != null ? 5 : s.earn[1] != null ? 4 : s.earn[3] != null ? 7 : 1;
+const entryRows = s.entry
+  .filter((b) => b.p50 != null)
+  .map((b) => ({
+    label: `${b.years} years in`,
+    band: b.p25 != null && b.p75 != null ? ([b.p25, b.p75] as [number, number]) : null,
+    mid: b.p50,
+    value: money(b.p50),
+    note: b.p25 != null && b.p75 != null ? `${money(b.p25, true)} to ${money(b.p75, true)}` : undefined,
+    tip: `${b.years} years after starting college|Middle half: ${money(b.p25)} to ${money(b.p75)}|Median: ${money(b.p50)}`,
+  }));
+const race = [
+  { label: 'White', value: s.race.white },
+  { label: 'Hispanic', value: s.race.hispanic },
+  { label: 'Asian', value: s.race.asian },
+  { label: 'Black', value: s.race.black },
+  { label: 'Two or more races', value: s.race.multi },
+  { label: 'International', value: s.race.intl },
+].filter((r) => r.value != null);
+
+const description = `${s.display} graduates earn a median ${money(headline)} ${yearsOut(headlineYear, true)}${
+  s.rank5 != null ? `, ${rank(s.rank5, s.rank5Of)} among U.S. colleges` : ''
+}. Earnings for ${programs.length} majors, cost by family income, debt and outcomes.`;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollegeOrUniversity',
+  name: s.name,
+  url: s.url ?? undefined,
+  address: { '@type': 'PostalAddress', addressLocality: s.city, addressRegion: s.state, addressCountry: 'US' },
+};
+const sections = [
+  { id: 'majors', label: 'Majors' },
+  { id: 'earnings', label: 'Earnings' },
+  { id: 'cost', label: 'Cost' },
+  { id: 'students', label: 'Students' },
+  ...(similar.length ? [{ id: 'similar', label: 'Similar colleges' }] : []),
+];
+---
+
+<Layout title={`${s.display} earnings by major`} description={description} jsonLd={jsonLd} ogImage={`/og/schools/${s.id}.png`}>
+  <PageHeader
+    title={s.display}
+    crumbs={[{ label: 'Colleges', href: '/schools/' }, { label: s.stateName, href: statePath(s.state) }, { label: s.display }]}
+    lede={`${s.city}, ${s.state}. ${control(s.control)} ${s.carnegie.toLowerCase()}.${s.size != null ? ` ${number(s.size)} undergraduates.` : ''}`}
+  >
+    <Avatar slot="avatar" id={s.id} name={s.name} size="xl" />
+    <Fragment slot="meta">
+      {s.rank5 != null && s.rank5Of != null && <span class="badge badge-earn">{topShare(s.rank5, s.rank5Of)} of {number(s.rank5Of)} colleges</span>}
+      {s.hbcu && <span class="badge">HBCU</span>}
+      {s.url && (
+        <a class="badge hover:text-ink" href={s.url} rel="noopener">
+          <Icon name="external" size={11} />
+          Website
+        </a>
+      )}
+    </Fragment>
+    <Fragment slot="actions">
+      <SaveButton client:idle item={{ key: `school:${s.id}`, kind: 'school', name: s.display, sub: `${s.city}, ${s.state}`, url: schoolPath(s), schoolId: s.id, logo: logoIds.has(s.id) }} />
+      <button type="button" class="btn btn-secondary" data-share><Icon name="share" size={15} /><span data-label>Share</span></button>
+      <a class="btn" href={`/compare/?s=${[s.id, ...s.similar.slice(0, 2)].join(',')}`}><Icon name="compare" size={15} />Compare with similar</a>
+    </Fragment>
+  </PageHeader>
+
+  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+    {
+      system && (
+        <p class="card mb-4 flex items-center gap-3 px-5 py-4 text-sm">
+          <Icon name="info" class="text-ink" />
+          <span>
+            Earnings by major for this campus are reported together with{' '}
+            <a class="link font-semibold" href={schoolPath(system)}>
+              {system.display}
+            </a>
+            , so the majors below are the system's.
+          </span>
+        </p>
+      )
+    }
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-[1.6fr_1fr_1fr]">
+      <div class="card col-span-2 grid items-center gap-6 p-6 sm:grid-cols-[1fr_auto] lg:col-span-1 lg:row-span-2">
+        <div>
+          <dl>
+            <dt class="text-sm text-ink-2">Median earnings {yearsOut(headlineYear, true)}, all majors</dt>
+            <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(headline)}</dd>
+          </dl>
+          {s.rank5 != null && <p class="mt-3 text-sm text-ink-2">{rank(s.rank5, s.rank5Of)} among colleges with reported earnings</p>}
+        </div>
+        {
+          s.mixPct != null && (
+            <div data-tip="Within each major|Average percentile of this college's majors against the same major at every other college, weighted by graduates.">
+              <Gauge value={s.mixPct} label="within each major" />
+            </div>
+          )
+        }
+      </div>
+      <Stat label="Admission rate" value={share(s.admit)} />
+      <Stat label="Average SAT" value={s.sat != null ? number(s.sat) : 'Not reported'} />
+      <Stat label="Average net price" value={money(s.netPrice)} tone="debt" sub="Per year, after grants" />
+      <Stat label="Graduation rate" value={share(s.completion)} />
+    </div>
+  </div>
+
+  <SectionNav items={sections} />
+
+  <div class="mx-auto mt-10 max-w-7xl space-y-14 px-4 sm:px-6">
+    {
+      majors.length > 0 ? (
+        <Section
+          id="majors"
+          title="Every major, ranked against its peers"
+          lede="Median earnings for each major's graduates, and where that lands among the same major at every other college."
+        >
+          <MajorsTable client:visible rows={majors} />
+        </Section>
+      ) : (
+        <Section id="majors" title="Majors">
+          <p class="card p-6 text-sm text-ink-2">No major at this college has reported earnings, usually because programs are too small to publish.</p>
+        </Section>
+      )
+    }
+
+    <div id="earnings" class="grid scroll-mt-32 gap-6 lg:grid-cols-2">
+      <Section title="Earnings after graduating" lede="Median earnings for all graduates at each point. Each bar is a different graduating class.">
+        <div class="card p-5 sm:p-6">
+          <Bars ariaLabel="Median earnings by years after graduating" labelWidth="5.5rem" bars={YEARS.map((y, i) => ({ label: yearsOut(y), value: s.earn[i] }))} />
+        </div>
+      </Section>
+      {
+        entryRows.length > 0 && (
+          <Section title="Earnings after starting college" lede="Everyone who started here with federal aid, including students who transferred or didn't finish.">
+            <div class="card p-5 sm:p-6">
+              <Rails rows={entryRows} ariaLabel="Earnings 6, 8 and 10 years after starting college" bandLabel="Middle half of former students" />
+            </div>
+          </Section>
+        )
+      }
+    </div>
+
+    <Section id="cost" title="What it costs" lede="Average yearly net price after grants, by family income, for students with federal aid.">
+      <div class="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
+        <IncomePicker client:visible netByIncome={s.netByIncome} netPrice={s.netPrice} debt={s.debt} firstYearPay={s.earn[0]} />
+        <div class="card p-5 sm:p-6">
+          {
+            s.netByIncome.some((v) => v != null) ? (
+              <Bars tone="debt" labelWidth="4.75rem" ariaLabel="Net price by family income" bars={INCOME_BRACKETS.map((label, i) => ({ label, value: s.netByIncome[i] }))} />
+            ) : (
+              <p class="text-sm text-ink-2">Net price by income is not reported.</p>
+            )
+          }
+          <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm">
+            <div><dt class="text-xs text-ink-3">Sticker price per year</dt><dd class="mt-0.5 font-semibold tnum">{money(s.cost)}</dd></div>
+            <div><dt class="text-xs text-ink-3">Median debt at graduation</dt><dd class="mt-0.5 font-semibold tnum">{money(s.debt)}</dd></div>
+            <div><dt class="text-xs text-ink-3">Tuition, in state</dt><dd class="mt-0.5 font-semibold tnum">{money(s.tuitionIn)}</dd></div>
+            <div><dt class="text-xs text-ink-3">Tuition, out of state</dt><dd class="mt-0.5 font-semibold tnum">{money(s.tuitionOut)}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </Section>
+
+    <Section id="students" title="Who goes here" lede="Undergraduate students.">
+      <div class="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+        <div class="grid grid-cols-2 gap-3">
+          <Stat label="Receive Pell Grants" value={share(s.pellShare)} />
+          <Stat label="First generation" value={share(s.firstGen)} />
+          <Stat label="Median family income" value={money(s.famIncome)} />
+          <Stat label="Return for second year" value={share(s.retention)} />
+        </div>
+        {
+          race.length > 0 && (
+            <div class="card p-5 sm:p-6">
+              <Bars tone="neutral" labelWidth="8.5rem" ariaLabel="Student body by race and ethnicity" max={1} format={(v) => share(v)} bars={race} />
+            </div>
+          )
+        }
+      </div>
+    </Section>
+
+    {
+      similar.length > 0 && (
+        <Section id="similar" title="Similar colleges" lede="Closest matches by type, selectivity, size and earnings.">
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {similar.map((o) => {
+              const pair = pairPath(s, o);
+              return (
+                <li class="card lift relative flex items-center gap-3 p-4">
+                  <Avatar id={o.id} name={o.name} size="lg" />
+                  <div class="min-w-0 flex-1">
+                    <a class="block truncate font-semibold after:absolute after:inset-0 hover:text-ink-2" href={schoolPath(o)}>
+                      {o.display}
+                    </a>
+                    <p class="text-xs text-ink-3">
+                      {o.city}, {o.state}
+                    </p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <div class="font-semibold tnum">{money(o.earn[2], true)}</div>
+                    {pair ? (
+                      <a class="relative z-10 text-xs font-medium text-ink hover:underline" href={pair}>
+                        Head to head
+                      </a>
+                    ) : (
+                      <div class="text-xs text-ink-3">5 yrs out</div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )
+    }
+  </div>
+</Layout>

@@ -1,0 +1,99 @@
+---
+import Avatar from '../../components/ui/Avatar.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import Section from '../../components/ui/Section.astro';
+import Layout from '../../layouts/Layout.astro';
+import { field, programPath, programsBySchool, schoolPath, states } from '../../lib/data';
+import { control, money, share } from '../../lib/format';
+
+export function getStaticPaths() {
+  return states.map((st) => ({ params: { state: st.code.toLowerCase() }, props: { st } }));
+}
+
+const { st } = Astro.props as { st: (typeof states)[number] };
+const list = [...st.schools].sort((a, b) => (b.earn[2] ?? -1) - (a.earn[2] ?? -1));
+const topPrograms = st.schools
+  .flatMap((s) => programsBySchool.get(s.id) ?? [])
+  .filter((p) => p.e[2] != null && field(p.c).cred === 3)
+  .sort((a, b) => (b.e[2] as number) - (a.e[2] as number))
+  .slice(0, 12);
+const schoolName = new Map(st.schools.map((s) => [s.id, s.display]));
+---
+
+<Layout title={`${st.name} colleges by graduate earnings`} description={`Every college in ${st.name} ranked by graduates' earnings, plus the highest-paying programs in the state.`}>
+  <PageHeader
+    title={st.name}
+    crumbs={[{ label: 'States', href: '/states/' }, { label: st.name }]}
+    lede={`${st.schools.length} colleges with reported earnings, ranked by their graduates' median earnings five years after graduating.`}
+  />
+
+  <div class="mx-auto mt-8 max-w-7xl space-y-14 px-4 sm:px-6">
+    {
+      topPrograms.length > 0 && (
+        <Section title={`Highest-paying programs in ${st.name}`} lede="Median earnings five years after graduating.">
+          <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {topPrograms.map((p, i) => (
+              <li class="card lift relative flex items-center gap-3 p-4">
+                <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>
+                <span class="min-w-0 flex-1">
+                  <a class="block truncate text-sm font-medium after:absolute after:inset-0 hover:text-ink-2" href={programPath(p)}>
+                    {field(p.c).name}
+                  </a>
+                  <span class="block truncate text-xs text-ink-3">{schoolName.get(p.s)}</span>
+                </span>
+                <span class="font-semibold tnum">{money(p.e[2], true)}</span>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )
+    }
+
+    <Section title="Colleges ranked by graduate earnings" lede="Median earnings five years after graduating, all majors.">
+      <div class="card overflow-x-auto">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th scope="col" class="w-16">Rank</th>
+              <th scope="col">College</th>
+              <th scope="col" data-num>5 years out</th>
+              <th scope="col" data-num class="hidden sm:table-cell">Net price</th>
+              <th scope="col" data-num class="hidden sm:table-cell">Admission rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              list.map((s, i) => (
+                <tr>
+                  <td>{s.earn[2] != null && <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>}</td>
+                  <td class="min-w-[15rem]">
+                    <div class="flex items-center gap-3">
+                      <Avatar id={s.id} name={s.name} size="sm" />
+                      <div class="min-w-0">
+                        <a class="row-link block truncate font-medium" href={schoolPath(s)}>
+                          {s.display}
+                        </a>
+                        <div class="text-xs text-ink-3">
+                          {s.city}, {control(s.control)}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-num class="font-semibold">
+                    {s.earn[2] != null ? money(s.earn[2]) : <span class="text-xs font-normal text-ink-3">Not reported</span>}
+                  </td>
+                  <td data-num class="hidden text-ink-2 sm:table-cell">
+                    {s.netPrice != null ? money(s.netPrice) : '-'}
+                  </td>
+                  <td data-num class="hidden text-ink-2 sm:table-cell">
+                    {s.admit != null ? share(s.admit) : '-'}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  </div>
+</Layout>

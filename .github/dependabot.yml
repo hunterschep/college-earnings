@@ -1,0 +1,24 @@
+# Monthly, grouped dependency updates so security fixes arrive without a stream of PRs.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    groups:
+      site:
+        patterns: ['*']
+    ignore:
+      # Pinned: later 7.4.x releases need a newer Node (see AGENTS.md).
+      - dependency-name: astro
+  - package-ecosystem: uv
+    directory: /pipeline
+    schedule:
+      interval: monthly
+    groups:
+      pipeline:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,0 +1,188 @@
+---
+import Rails from '../../components/charts/Rails.astro';
+import FieldStrip from '../../components/islands/FieldStrip';
+import SaveButton from '../../components/islands/SaveButton';
+import Avatar from '../../components/ui/Avatar.astro';
+import Icon from '../../components/ui/Icon.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import Section from '../../components/ui/Section.astro';
+import Layout from '../../layouts/Layout.astro';
+import { YEARS, degreeLabel, field, fieldById, fieldPath, fields, programPath, rankingPath, ranked, school } from '../../lib/data';
+import { money, number, yearsOut } from '../../lib/format';
+import { fieldNote, siblingField } from '../../lib/insights';
+import type { Field } from '../../lib/types';
+
+export function getStaticPaths() {
+  return fields.map((f) => ({ params: { slug: f.slug }, props: { field: f } }));
+}
+
+const { field: f } = Astro.props as { field: Field };
+const five = f.years[2];
+const nat = five.nat ?? f.years.find((y) => y.nat)?.nat ?? null;
+const top = ranked(f.id, 5).slice(0, 10);
+const q = five.q;
+const gap = q && five.n >= 20 ? Math.round((q[15] / q[5] - 1) * 100) : null;
+const verdict =
+  f.spread5 == null
+    ? null
+    : f.spread5 < 0.15
+      ? 'Where you study this major changes earnings only a little.'
+      : f.spread5 < 0.3
+        ? 'Where you study this major matters, but less than the major itself.'
+        : 'Where you study this major matters a lot.';
+const related = fields
+  .filter((x) => x.family === f.family && x.cred === f.cred && x.id !== f.id)
+  .sort((a, b) => b.programs - a.programs)
+  .slice(0, 8);
+const note = fieldNote(f);
+const siblingCip = siblingField(f);
+const sibling = siblingCip && fieldById.has(siblingCip) ? field(siblingCip) : null;
+const rails = YEARS.map((y, i) => {
+  const fy = f.years[i];
+  return {
+    label: yearsOut(y),
+    band: fy.nat ? ([fy.nat[0], fy.nat[2]] as [number, number]) : null,
+    mid: fy.nat?.[1] ?? null,
+    value: money(fy.nat?.[1] ?? null),
+    note: fy.nat ? `${money(fy.nat[0], true)} to ${money(fy.nat[2], true)}` : undefined,
+  };
+});
+const description = `${f.name} graduates earn a median ${money(nat?.[1] ?? null)} five years after graduating. See all ${number(f.programs)} college programs ranked, from top to bottom.`;
+---
+
+<Layout title={`${degreeLabel(f)} salaries by college`} description={description} ogImage={`/og/majors/${f.id}.png`}>
+  <PageHeader
+    title={f.name}
+    eyebrow={f.cred === 3 ? `Bachelor's major in ${f.familyShort.toLowerCase()}` : `${f.degree} degree`}
+    crumbs={[
+      { label: 'Majors', href: '/majors/' },
+      { label: f.cred === 3 ? f.familyShort : `${f.degree} degrees`, href: f.cred === 3 ? `/majors/#family-${f.family}` : `/majors/#degree-${f.cred}` },
+      { label: f.name },
+    ]}
+    lede={`${number(f.programs)} colleges report earnings for this ${f.cred === 3 ? 'major' : 'program'}. Part of ${f.familyName.toLowerCase()}.`}
+  >
+    <span slot="avatar" class="grid size-16 shrink-0 place-items-center rounded-xl bg-sunken text-ink ">
+      <Icon name="majors" size={28} />
+    </span>
+    <Fragment slot="actions">
+      <SaveButton client:idle item={{ key: `major:${f.id}`, kind: 'major', name: degreeLabel(f), sub: `${number(f.programs)} programs`, url: fieldPath(f) }} />
+      <a class="btn" href={rankingPath(f)}><Icon name="rankings" size={15} />Ranking</a>
+    </Fragment>
+  </PageHeader>
+
+  <div class="mx-auto mt-8 max-w-7xl space-y-14 px-4 sm:px-6">
+    {
+      sibling && (
+        <p class="card flex items-center gap-3 px-5 py-4 text-sm">
+          <Icon name="info" class="text-ink" />
+          <span>
+            Some colleges report this major as{' '}
+            <a class="link font-semibold" href={fieldPath(sibling)}>
+              {sibling.name}
+            </a>
+            , so check both.
+          </span>
+        </p>
+      )
+    }
+
+    <div class="grid gap-4 lg:grid-cols-[1fr_1.35fr]">
+      <div class="card flex flex-col p-6">
+        <p class="text-sm text-ink-2">Typical graduate, 5 years after graduating</p>
+        <p class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(nat?.[1] ?? null)}</p>
+        {nat && <p class="mt-3 text-sm text-ink-2">The middle half of graduates earn {money(nat[0])} to {money(nat[2])}.</p>}
+        {
+          verdict && (
+            <div class="mt-auto pt-6">
+              <p class="rounded-xl border border-line bg-surface/70 p-4 text-sm">
+                <span class="font-semibold">{verdict}</span>
+                {gap != null && <span class="text-ink-2"> Programs in the top quarter pay {gap}% more than programs in the bottom quarter.</span>}
+              </p>
+            </div>
+          )
+        }
+        {note && <p class="mt-4 text-xs text-ink-3">{note}</p>}
+      </div>
+      <div class="card p-5 sm:p-6">
+        <h2 class="mb-4 text-sm font-semibold">National earnings by year</h2>
+        <Rails rows={rails} ariaLabel={`National earnings for ${f.name} graduates by year`} bandLabel="Middle half of graduates" />
+      </div>
+    </div>
+
+    <Section
+      title={`Every ${f.name} program`}
+      lede="Each dot is one college's program, placed by its graduates' median earnings. The dashed line marks the typical graduate nationally."
+    >
+      <div class="card p-5 sm:p-6">
+        <FieldStrip client:visible fieldId={f.id} height={240} />
+      </div>
+    </Section>
+
+    {
+      top.length > 0 && (
+        <Section title="Top-paying programs" lede="Median earnings 5 years after graduating.">
+          <a slot="actions" class="btn btn-secondary btn-sm" href={rankingPath(f)}>
+            All {number(five.n)} ranked
+          </a>
+          <ol class="mb-4 grid gap-3 sm:grid-cols-3">
+            {top.slice(0, 3).map((p, i) => (
+              <li class:list={['card lift relative p-5']}>
+                <div class="flex items-center justify-between">
+                  <span class={`rank rank-${i + 1}`}>{i + 1}</span>
+                  <Avatar id={p.s} name={school(p.s).name} size="md" />
+                </div>
+                <a class="mt-4 block truncate font-semibold after:absolute after:inset-0 hover:text-ink-2" href={programPath(p)}>
+                  {school(p.s).display}
+                </a>
+                <p class="text-xs text-ink-3">
+                  {school(p.s).city}, {school(p.s).state}
+                </p>
+                <p class="mt-3 text-2xl font-semibold tracking-tight tnum">{money(p.e[2])}</p>
+              </li>
+            ))}
+          </ol>
+          <div class="card overflow-hidden">
+            <table class="dt">
+              <tbody>
+                {top.slice(3).map((p, i) => (
+                  <tr>
+                    <td class="w-14">
+                      <span class="rank">{i + 4}</span>
+                    </td>
+                    <td>
+                      <a class="row-link font-medium" href={programPath(p)}>
+                        {school(p.s).display}
+                      </a>
+                      <span class="ml-2 text-xs text-ink-3">{school(p.s).state}</span>
+                    </td>
+                    <td data-num class="font-semibold">
+                      {money(p.e[2])}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      )
+    }
+
+    {
+      related.length > 0 && (
+        <Section title={`Related ${f.cred === 3 ? 'majors' : `${f.degree.toLowerCase()} programs`} in ${f.familyShort.toLowerCase()}`}>
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {related.map((r) => (
+              <li>
+                <a class="card lift block h-full p-4" href={fieldPath(r)}>
+                  <span class="line-clamp-2 text-sm font-medium">{r.name}</span>
+                  <span class="mt-2 block text-lg font-semibold tnum">{money(r.years[2].nat?.[1] ?? null, true)}</span>
+                  <span class="text-xs text-ink-3">{number(r.programs)} programs</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )
+    }
+  </div>
+</Layout>

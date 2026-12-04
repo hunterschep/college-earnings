@@ -1,0 +1,19 @@
+---
+import SchoolRankings from '../../components/islands/SchoolRankings';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout title="Colleges ranked by graduate earnings" description="Every U.S. college ranked by graduates' earnings, or by how well each major pays compared with the same major elsewhere.">
+  <PageHeader
+    title="Colleges ranked by graduate earnings"
+    crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: 'Colleges' }]}
+    lede="Rank by overall graduate earnings, or by how each college's majors compare with the same major everywhere else. The second view separates colleges that pay well within each major from ones that mostly offer high-paying majors."
+  />
+  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+    <div class="min-h-[60rem]"><SchoolRankings client:load /></div>
+    <p class="mt-4 text-xs text-ink-3">
+      Rankings describe graduates, not the effect of the college. <a class="link-quiet underline underline-offset-2" href="/methodology/#limits">What this data can't tell you</a>
+    </p>
+  </div>
+</Layout>

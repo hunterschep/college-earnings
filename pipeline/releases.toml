@@ -1,0 +1,11 @@
+# College Scorecard bulk releases. The newest entry is built by default.
+# Put the zips in data/raw/ (download from https://collegescorecard.ed.gov/data/).
+
+[[release]]
+id = "2026-10"
+fos_zip = "Most-Recent-Cohorts-Field-of-Study_10152026.zip"
+fos_sha256 = "d42cd9ec5ffb4868e0f87f988fdbe10dc6c78adf427f9f6e5026a706d715be06"
+fos_released = "2026-09-29"
+inst_zip = "Most-Recent-Cohorts-Institution_11022026.zip"
+inst_sha256 = "4c31be45bb6defc17a972a8084a88d3d7ba4a4044884ea9529c03c7570a7305d"
+inst_released = "2026-10-22"

@@ -1,0 +1,43 @@
+---
+import Leaderboard from '../../components/islands/Leaderboard';
+import SaveButton from '../../components/islands/SaveButton';
+import Icon from '../../components/ui/Icon.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import Layout from '../../layouts/Layout.astro';
+import { degreeLabel, fieldPath, fields, ranked, school } from '../../lib/data';
+import { money, number } from '../../lib/format';
+import { toRow } from '../../lib/rows';
+import type { Field } from '../../lib/types';
+
+export function getStaticPaths() {
+  return fields.filter((f) => f.years.some((y) => y.n > 0)).map((f) => ({ params: { slug: f.slug }, props: { field: f } }));
+}
+
+const { field: f } = Astro.props as { field: Field };
+const top = ranked(f.id, 5);
+const initial = top.slice(0, 25).map(toRow);
+const leader = top[0];
+const description = leader
+  ? `The highest-paying ${f.name} programs in the U.S., ranked by graduates' median earnings. ${school(leader.s).display} leads at ${money(leader.e[2])} five years after graduating.`
+  : `Every ${f.name} program ranked by graduates' earnings.`;
+---
+
+<Layout title={`Best-paying ${degreeLabel(f)} programs`} description={description} ogImage={`/og/majors/${f.id}.png`}>
+  <PageHeader
+    title={`Best-paying ${degreeLabel(f)} programs`}
+    crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]}
+    lede={`${number(f.years[2].n)} colleges ranked by graduates' median earnings, from federal tax records.`}
+  >
+    <Fragment slot="actions">
+      <SaveButton client:idle item={{ key: `major:${f.id}`, kind: 'major', name: degreeLabel(f), sub: `${number(f.programs)} programs`, url: fieldPath(f) }} />
+      <a class="btn btn-secondary" href={fieldPath(f)}><Icon name="majors" size={15} />About this major</a>
+    </Fragment>
+  </PageHeader>
+  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+    <div class="min-h-[40rem]"><Leaderboard client:load fieldId={f.id} fieldName={f.name} initial={initial} /></div>
+    <p class="mt-4 max-w-3xl text-xs text-ink-3">
+      Rankings describe graduates, not the effect of the college. Colleges admit different students, so higher earnings partly reflect who enrolls.
+      <a class="link-quiet underline underline-offset-2" href="/methodology/#limits">What this data can't tell you</a>
+    </p>
+  </div>
+</Layout>

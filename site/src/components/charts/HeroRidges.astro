@@ -1,0 +1,74 @@
+---
+// Hero landscape: each ridge is one common major's distribution of program earnings,
+// five years after graduating, colored on the money scale by its median. Lower-paying
+// majors sit at the back; higher-paying ones rise in front. The back and front ridges
+// carry their name and median, so the scale reads without an axis.
+import { moneyColor } from '../../lib/colors';
+import { fields } from '../../lib/data';
+import { money, shortMajor } from '../../lib/format';
+import { quantileDensity } from '../../lib/scale';
+
+const W = 1440;
+const H = 560;
+const AMP = 175;
+const rows = fields
+  .filter((f) => f.cred === 3 && f.years[2].n >= 80 && f.years[2].q)
+  .sort((a, b) => b.years[2].n - a.years[2].n)
+  .slice(0, 22)
+  .sort((a, b) => (a.years[2].q as number[])[10] - (b.years[2].q as number[])[10]);
+const [d0, d1] = [26000, 120000];
+const N = 145;
+const grid = Array.from({ length: N }, (_, i) => d0 + ((d1 - d0) * i) / (N - 1));
+const curves = rows.map((f) => quantileDensity(f.years[2].q as number[], grid, (d1 - d0) * 0.02));
+const peak = Math.max(...curves.flat());
+const step = 15;
+const firstBase = H - step * (rows.length - 1) - 8;
+const medians = rows.map((f) => (f.years[2].q as number[])[10]);
+const [m0, m1] = [Math.min(...medians), Math.max(...medians)];
+
+const ridges = rows.map((f, i) => {
+  const base = firstBase + i * step;
+  const ys = curves[i].map((d) => base - (d / peak) * AMP);
+  const pts = ys.map((y, j) => `${Math.round((j / (N - 1)) * W)},${y.toFixed(1)}`);
+  const top = ys.indexOf(Math.min(...ys));
+  return {
+    name: shortMajor(f.name),
+    median: medians[i],
+    area: `M0,${H} L${pts.join(' L')} L${W},${H} Z`,
+    line: `M${pts.join(' L')}`,
+    // Decorative, so the landscape starts at salmon rather than brick red.
+    fill: moneyColor((medians[i] - m0) / (m1 - m0 || 1), 1),
+    peak: { x: (top / (N - 1)) * 100, y: (ys[top] / H) * 100 },
+  };
+});
+const labeled = [ridges[0], ridges[ridges.length - 1]];
+---
+
+<div class="pointer-events-none absolute inset-x-0 bottom-0 -z-[1] h-[30%] sm:h-[min(460px,52%)]" aria-hidden="true">
+  <svg class="h-full w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+    {
+      ridges.map((r) => (
+        <g>
+          <path d={r.area} fill={r.fill} />
+          <path d={r.line} fill="none" stroke="#5b3a26" stroke-opacity="0.32" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+        </g>
+      ))
+    }
+  </svg>
+  <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[var(--bg)]"></div>
+  {
+    labeled.map((r) => (
+      <span
+        class="absolute hidden -translate-x-1/2 -translate-y-full flex-col items-center sm:flex"
+        style={`left:${Math.min(88, Math.max(12, r.peak.x)).toFixed(2)}%;top:${r.peak.y.toFixed(2)}%`}
+      >
+        <span class="glass whitespace-nowrap rounded-lg px-2.5 py-1.5 text-center text-xs leading-tight">
+          <span class="block text-sm font-semibold text-ink tnum">{money(r.median, true)}</span>
+          <span class="text-ink-2">{r.name}</span>
+        </span>
+        <span class="h-3 w-px bg-ink/40"></span>
+        <span class="size-1.5 -translate-y-px rounded-full bg-ink"></span>
+      </span>
+    ))
+  }
+</div>

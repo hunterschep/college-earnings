@@ -1,0 +1,40 @@
+---
+// The lower 48 states as a quiet basemap: one filled land shape and the interior
+// state borders, projected with lib/geo.ts. Built from us-atlas at build time.
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import type { GeometryCollection, MultiPolygon, Polygon, Topology } from 'topojson-specification';
+import { merge, mesh } from 'topojson-client';
+import { MAP_HEIGHT, MAP_WIDTH, project } from '../../lib/geo';
+
+const topo = JSON.parse(fs.readFileSync(createRequire(import.meta.url).resolve('us-atlas/states-10m.json'), 'utf8')) as Topology<{
+  states: GeometryCollection;
+}>;
+const OUTSIDE = new Set(['02', '15', '60', '66', '69', '72', '78']);
+const lower48 = {
+  ...topo.objects.states,
+  geometries: topo.objects.states.geometries.filter((g): g is Polygon | MultiPolygon => !OUTSIDE.has(String(g.id)) && (g.type === 'Polygon' || g.type === 'MultiPolygon')),
+};
+
+// Project each ring, dropping points closer than 1.5 units (about 2px) to keep the path small.
+function path(lines: number[][][]): string {
+  return lines
+    .map((line) => {
+      const pts: [number, number][] = [];
+      for (const [lon, lat] of line) {
+        const p = project(lon, lat);
+        const last = pts[pts.length - 1];
+        if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= 1.5) pts.push(p);
+      }
+      return pts.length > 1 ? `M${pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('L')}` : '';
+    })
+    .join('');
+}
+const land = path(merge(topo, lower48.geometries).coordinates.flat());
+const borders = path(mesh(topo, lower48, (a, b) => a !== b).coordinates);
+---
+
+<svg class="absolute inset-0 h-full w-full" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} aria-hidden="true">
+  <path d={`${land}Z`} fill="var(--sunken)" stroke="var(--line-strong)" stroke-width="1" stroke-linejoin="round" />
+  <path d={borders} fill="none" stroke="var(--surface)" stroke-width="1.25" stroke-linejoin="round" />
+</svg>

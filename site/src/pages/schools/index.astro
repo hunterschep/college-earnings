@@ -1,0 +1,40 @@
+---
+import PageHeader from '../../components/ui/PageHeader.astro';
+import Layout from '../../layouts/Layout.astro';
+import { pageSchools, schoolPath, statePath, states } from '../../lib/data';
+import { money, number } from '../../lib/format';
+
+const included = new Set(pageSchools.map((s) => s.id));
+const groups = states.map((st) => ({ ...st, schools: st.schools.filter((s) => included.has(s.id)) })).filter((st) => st.schools.length);
+---
+
+<Layout title="All colleges" description={`Earnings by major for ${number(pageSchools.length)} U.S. colleges, grouped by state.`}>
+  <PageHeader title="All colleges" eyebrow="Directory" lede={`${number(pageSchools.length)} colleges that report graduate earnings, grouped by state. Press / to search any of them.`} />
+  <div class="mx-auto mt-8 max-w-7xl space-y-6 px-4 sm:px-6">
+    <nav class="flex flex-wrap gap-1.5" aria-label="States">
+      {groups.map((st) => <a class="badge tnum hover:text-ink" href={`#state-${st.code}`}>{st.code}</a>)}
+    </nav>
+    {
+      groups.map((st) => (
+        <section id={`state-${st.code}`} class="card scroll-mt-24 p-5">
+          <h2 class="flex items-baseline justify-between gap-4">
+            <a class="text-base font-semibold hover:text-ink-2" href={statePath(st.code)}>
+              {st.name}
+            </a>
+            <span class="text-xs text-ink-3">{st.schools.length} colleges</span>
+          </h2>
+          <ul class="mt-3 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+            {st.schools.map((s) => (
+              <li>
+                <a class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={schoolPath(s)}>
+                  <span class="min-w-0 truncate">{s.display}</span>
+                  {s.earn[2] != null && <span class="shrink-0 text-xs text-ink-3 tnum">{money(s.earn[2], true)}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</Layout>

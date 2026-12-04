@@ -1,0 +1,82 @@
+---
+import SavedMenu from '../islands/SavedMenu';
+import Search from '../islands/Search';
+import Icon from '../ui/Icon.astro';
+import Logo from '../ui/Logo.astro';
+import { NAV, SITE_NAME } from '../../lib/site';
+
+const current = Astro.url.pathname;
+const menus = [
+  { label: 'Product', columns: [{ title: 'Tools', links: NAV.product }, { title: 'Browse', links: NAV.browse }] },
+  { label: 'Resources', columns: [{ title: 'Learn', links: NAV.resources }] },
+];
+const active = (cols: { links: readonly { href: string }[] }[]) => cols.some((c) => c.links.some((l) => current.startsWith(l.href)));
+---
+
+<header class="sticky top-0 z-40 px-3 pt-3">
+  <div class="glass-bg mx-auto flex h-14 max-w-7xl items-center gap-1 rounded-xl px-3 sm:px-4">
+    <a href="/" class="mr-4 shrink-0 rounded-md" aria-label={`${SITE_NAME} home`}><Logo /></a>
+
+    <nav class="hidden items-center lg:flex" aria-label="Main">
+      {
+        menus.map((m) => (
+          <div class="group relative">
+            <button
+              type="button"
+              class:list={['flex h-9 items-center gap-1 rounded-md px-3 text-sm font-medium transition-colors hover:text-ink', active(m.columns) ? 'text-ink' : 'text-ink-2']}
+              aria-haspopup="true"
+            >
+              {m.label}
+              <Icon name="chevronDown" size={13} class="text-ink-3 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
+            </button>
+            <div class="invisible absolute left-0 top-full pt-3 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+              <div class="glass flex rounded-xl p-2">
+                {m.columns.map((c, i) => (
+                  <div class:list={['w-64 p-2', i > 0 && 'border-l border-line']}>
+                    <p class="eyebrow mb-1 px-3 pt-2">{c.title}</p>
+                    {c.links.map((l) => (
+                      <a href={l.href} class="block rounded-lg px-3 py-2.5 transition-colors hover:bg-[rgb(28_25_23/0.05)]">
+                        <span class="block text-sm font-medium text-ink">{l.label}</span>
+                        <span class="block text-xs text-ink-3">{l.text}</span>
+                      </a>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </nav>
+
+    <div class="ml-auto flex items-center gap-1.5">
+      <Search client:idle />
+      <SavedMenu client:idle />
+      <a href="/compare/" class="btn btn-sm ml-1 hidden sm:inline-flex">Compare colleges</a>
+      <button id="menu-toggle" type="button" class="btn btn-ghost btn-icon lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <Icon name="menu" size={18} />
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="glass mx-auto mt-2 hidden max-h-[calc(100dvh-5.5rem)] max-w-7xl overflow-y-auto rounded-xl p-4 lg:hidden">
+    <nav class="grid gap-6 sm:grid-cols-3" aria-label="Main mobile">
+      {
+        [
+          { title: 'Tools', links: NAV.product },
+          { title: 'Browse', links: NAV.browse },
+          { title: 'Learn', links: NAV.resources },
+        ].map((c) => (
+          <div>
+            <p class="eyebrow mb-1.5 px-2">{c.title}</p>
+            {c.links.map((l) => (
+              <a href={l.href} class="block rounded-md px-2 py-2 text-sm font-medium hover:bg-[rgb(28_25_23/0.05)]">
+                {l.label}
+              </a>
+            ))}
+          </div>
+        ))
+      }
+    </nav>
+  </div>
+</header>

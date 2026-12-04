@@ -1,0 +1,95 @@
+// Formatting shared by pages and islands. No Node APIs here.
+
+type N = number | null | undefined;
+
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const int = new Intl.NumberFormat('en-US');
+
+export const NOT_REPORTED = 'Not reported';
+
+export function money(v: N, compact = false): string {
+  if (v == null) return NOT_REPORTED;
+  if (!compact) return usd.format(v);
+  if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (Math.abs(v) >= 1_000) return `$${Math.round(v / 1_000)}K`;
+  return usd.format(v);
+}
+
+export function number(v: N): string {
+  return v == null ? NOT_REPORTED : int.format(Math.round(v));
+}
+
+export function share(v: N, digits = 0): string {
+  return v == null ? NOT_REPORTED : `${(v * 100).toFixed(digits)}%`;
+}
+
+export function ordinal(n: number): string {
+  const mod100 = n % 100;
+  const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${suffix}`;
+}
+
+export function percentile(p: N): string {
+  return p == null ? '' : `${ordinal(p)} percentile`;
+}
+
+/** "Top 8%" from a 1-based rank. Never shows "Top 0%". */
+export function topShare(rank: number, of: number): string {
+  return `Top ${Math.max(1, Math.ceil((rank / of) * 100))}%`;
+}
+
+export function rank(r: N, of: N): string {
+  return r == null || of == null ? '' : `#${int.format(r)} of ${int.format(of)}`;
+}
+
+export function yearsOut(y: number, long = false): string {
+  const unit = y === 1 ? 'year' : 'years';
+  return long ? `${y} ${unit} after graduating` : `${y} ${unit} out`;
+}
+
+export function control(c: string | null | undefined): string {
+  return c === 'public' ? 'Public' : c === 'private' ? 'Private nonprofit' : c === 'forprofit' ? 'For-profit' : '';
+}
+
+/** Ratio as "1.4x". */
+export function ratio(v: N): string {
+  return v == null ? NOT_REPORTED : `${v.toFixed(1)}x`;
+}
+
+/** Signed premium vs a reference, e.g. "+42%" or "-8%". */
+export function premium(value: N, reference: N): string {
+  if (value == null || reference == null || reference === 0) return '';
+  const d = Math.round((value / reference - 1) * 100);
+  return `${d > 0 ? '+' : ''}${d}%`;
+}
+
+export const INCOME_BRACKETS = ['$0-30K', '$30-48K', '$48-75K', '$75-110K', '$110K+'] as const;
+
+/** Shorter major name for tight spaces: drops ", General" and similar tails. */
+const SHORT: Record<string, string> = {
+  'Teacher Education and Professional Development, Specific Levels and Methods': 'Teacher Education',
+  'Sports, Kinesiology, and Physical Education/Fitness': 'Kinesiology and Physical Education',
+  'Business Administration, Management and Operations': 'Business Administration',
+  'Electrical, Electronics, and Communications Engineering': 'Electrical Engineering',
+  'Aerospace, Aeronautical, and Astronautical/Space Engineering': 'Aerospace Engineering',
+  'Pharmacy, Pharmaceutical Sciences, and Administration': 'Pharmacy',
+};
+
+export function shortMajor(name: string): string {
+  if (SHORT[name]) return SHORT[name];
+  return name
+    .replace(/,\s*General$/, '')
+    .replace(/ and Related (Services|Programs|Sciences|Fields)$/, '')
+    .replace(/,\s*Other$/, ' (other)')
+    .replace(/^Registered Nursing, .*$/, 'Registered Nursing');
+}
+
+/** The name people use for a college, for tight spaces: "UC Berkeley", "Columbia University". */
+export function shortSchool(name: string): string {
+  if (name === 'University of California-Los Angeles') return 'UCLA';
+  return name
+    .replace(/^University of California-/, 'UC ')
+    .replace(/^The University of Texas at /, 'UT ')
+    .replace(/ in the City of New York$/, '')
+    .replace(/-(Main Campus|Ann Arbor)$| Campus Immersion$/, '');
+}

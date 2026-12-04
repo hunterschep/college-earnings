@@ -1,0 +1,39 @@
+---
+// Long-form page: header, a sticky contents list on wide screens, and prose.
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from './PageHeader.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  eyebrow: string;
+  lede: string;
+  sections: { id: string; label: string }[];
+}
+const { title, description, eyebrow, lede, sections } = Astro.props;
+---
+
+<Layout title={title} description={description}>
+  <PageHeader title={title} eyebrow={eyebrow} lede={lede} />
+  <div class="mx-auto mt-10 grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[14rem_1fr]">
+    <nav class="hidden lg:block" aria-label="On this page">
+      <div class="sticky top-28">
+        <p class="eyebrow mb-2 px-2">On this page</p>
+        <ul class="space-y-0.5 text-sm" data-spy>
+          {
+            sections.map((s) => (
+              <li>
+                <a class="block rounded-md px-2 py-1.5 text-ink-2 hover:bg-[rgb(28_25_23/0.05)] hover:text-ink aria-[current]:font-medium aria-[current]:text-ink" href={`#${s.id}`}>
+                  {s.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </nav>
+    <article class="card prose max-w-3xl p-6 sm:p-10">
+      <slot />
+    </article>
+  </div>
+</Layout>

@@ -1,0 +1,19 @@
+---
+interface Props {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: 'default' | 'earn' | 'debt';
+}
+const { label, value, sub, tone = 'default' } = Astro.props;
+---
+
+<dl class="card px-5 py-4">
+  <dt class="text-[0.8125rem] text-ink-2">{label}</dt>
+  <dd class="mt-1">
+    <span class:list={['block text-[1.5rem] font-semibold leading-tight tracking-tight tnum', tone === 'earn' && 'text-earn-ink', tone === 'debt' && 'text-debt-ink']}>
+      {value}
+    </span>
+    {sub && <span class="mt-0.5 block text-xs text-ink-3">{sub}</span>}
+  </dd>
+</dl>
