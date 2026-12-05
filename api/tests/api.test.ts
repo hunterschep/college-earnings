@@ -1,6 +1,7 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
-import { FirehoseClient } from '@aws-sdk/client-firehose';
+import { gunzipSync } from 'node:zlib';
+import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { LambdaEvent } from '../src/http.js';
@@ -13,7 +14,7 @@ Object.assign(process.env, {
   SITE_URL: SITE,
   ORIGIN_SECRET: 'secret',
   TABLE: 'users',
-  STREAM: 'events',
+  BUCKET: 'analytics',
   AWS_REGION: 'us-east-1',
   USER_POOL_ID: POOL,
   CLIENT_ID: CLIENT,
@@ -104,19 +105,20 @@ describe('request guards', () => {
 
 describe('analytics events', () => {
   it('forwards valid events without IP or user agent', async () => {
-    const send = vi.spyOn(FirehoseClient.prototype, 'send').mockResolvedValue({ FailedPutCount: 0 } as never);
+    const send = vi.spyOn(S3Client.prototype, 'send').mockResolvedValue({} as never);
     const res = await handler(
       event('POST', '/api/events', { body: batch(), headers: { 'cloudfront-viewer-country': 'US', 'user-agent': 'Mozilla/5.0' } }),
     );
     expect(res.statusCode).toBe(204);
-    const input = (send.mock.calls[0][0] as unknown as { input: { DeliveryStreamName: string; Records: { Data: Buffer }[] } }).input;
-    expect(input.DeliveryStreamName).toBe('events');
-    const row = JSON.parse(input.Records[0].Data.toString());
+    const input = (send.mock.calls[0][0] as unknown as { input: { Bucket: string; Key: string; Body: Buffer } }).input;
+    expect(input.Bucket).toBe('analytics');
+    expect(input.Key).toMatch(/^events\/dt=\d{4}-\d{2}-\d{2}\/\d{2}-[0-9a-f-]{36}\.json\.gz$/);
+    const row = JSON.parse(gunzipSync(input.Body).toString().trim());
     expect(row).toMatchObject({ event: 'page_view', path: '/', country: 'US', device: 'desktop', sid: 'abcdef123456', ref: 'google.com' });
     expect(Object.keys(row)).not.toContain('ip');
   });
   it('drops events from opt-in countries without consent, and from bots', async () => {
-    const send = vi.spyOn(FirehoseClient.prototype, 'send').mockResolvedValue({} as never);
+    const send = vi.spyOn(S3Client.prototype, 'send').mockResolvedValue({} as never);
     await handler(event('POST', '/api/events', { body: batch(), headers: { 'cloudfront-viewer-country': 'DE' } }));
     await handler(event('POST', '/api/events', { body: batch(), headers: { 'user-agent': 'Googlebot/2.1' } }));
     expect(send).not.toHaveBeenCalled();

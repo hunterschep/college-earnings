@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   College Earnings app services behind the site's /api/* path: an HTTP API on Lambda, an
-  analytics pipeline (Firehose to S3, queried with Athena), passwordless accounts (Cognito
+  analytics pipeline (gzipped JSON in S3, queried with Athena), passwordless accounts (Cognito
   managed login) and a DynamoDB table of user data. Everything is pay-per-use.
 
 Parameters:
@@ -46,7 +46,7 @@ Conditions:
   HasSes: !Not [!Equals [!Ref EmailSenderArn, '']]
 
 Resources:
-  # ---------- Analytics: Lambda -> Firehose -> S3 (gzip JSON by day) -> Athena ----------
+  # ---------- Analytics: Lambda -> S3 (gzipped JSON lines by day) -> Athena ----------
 
   AnalyticsBucket:
     Type: AWS::S3::Bucket
@@ -71,10 +71,6 @@ Resources:
             Status: Enabled
             Prefix: events/
             ExpirationInDays: 400
-          - Id: expire-errors
-            Status: Enabled
-            Prefix: errors/
-            ExpirationInDays: 30
           - Id: expire-query-results
             Status: Enabled
             Prefix: athena-results/
@@ -97,46 +93,6 @@ Resources:
             Condition:
               Bool:
                 aws:SecureTransport: 'false'
-
-  FirehoseRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: firehose.amazonaws.com
-            Action: sts:AssumeRole
-            Condition:
-              StringEquals:
-                sts:ExternalId: !Ref AWS::AccountId
-      Policies:
-        - PolicyName: write-events
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: [s3:AbortMultipartUpload, s3:GetBucketLocation, s3:ListBucket, s3:ListBucketMultipartUploads, s3:PutObject]
-                Resource:
-                  - !GetAtt AnalyticsBucket.Arn
-                  - !Sub '${AnalyticsBucket.Arn}/*'
-
-  EventsStream:
-    Type: AWS::KinesisFirehose::DeliveryStream
-    Properties:
-      DeliveryStreamType: DirectPut
-      DeliveryStreamEncryptionConfigurationInput:
-        KeyType: AWS_OWNED_CMK
-      ExtendedS3DestinationConfiguration:
-        BucketARN: !GetAtt AnalyticsBucket.Arn
-        RoleARN: !GetAtt FirehoseRole.Arn
-        Prefix: 'events/dt=!{timestamp:yyyy-MM-dd}/'
-        ErrorOutputPrefix: 'errors/!{firehose:error-output-type}/dt=!{timestamp:yyyy-MM-dd}/'
-        CompressionFormat: GZIP
-        BufferingHints:
-          IntervalInSeconds: 60
-          SizeInMBs: 5
 
   AnalyticsDatabase:
     Type: AWS::Glue::Database
@@ -345,8 +301,8 @@ Resources:
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !GetAtt ApiLogs.Arn
               - Effect: Allow
-                Action: firehose:PutRecordBatch
-                Resource: !GetAtt EventsStream.Arn
+                Action: s3:PutObject
+                Resource: !Sub '${AnalyticsBucket.Arn}/events/*'
               - Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
                 Resource: !GetAtt UsersTable.Arn
@@ -375,7 +331,7 @@ Resources:
           SITE_URL: !Ref SiteUrl
           ORIGIN_SECRET: !Select [2, !Split ['/', !Ref AWS::StackId]]
           TABLE: !Ref UsersTable
-          STREAM: !Ref EventsStream
+          BUCKET: !Ref AnalyticsBucket
           USER_POOL_ID: !Ref UserPool
           CLIENT_ID: !Ref UserPoolClient
           AUTH_DOMAIN: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
