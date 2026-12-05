@@ -3,11 +3,13 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { INCOME_BRACKETS } from '../../lib/format';
+import { cached, loadJson } from '../../lib/load';
 import { PREFS_EVENT, isSat, loadProfile, saveProfile, type Profile } from '../../lib/prefs';
 import { useSearch, type SearchDoc } from './Search';
 import { Icon, SelectField } from './ui';
 
 const MAJORS: SearchDoc['kind'][] = ['major'];
+const loadStates = cached(() => loadJson<[string, string][]>('/data/states.json', 'States'));
 
 /** The profile, kept in step with changes made anywhere on the page. */
 export function useProfile(): Profile {
@@ -73,8 +75,10 @@ function MajorPicker({ profile }: { profile: Profile }) {
   );
 }
 
-export default function ProfileForm({ states }: { states: { code: string; name: string }[] }) {
+export default function ProfileForm() {
   const profile = useProfile();
+  const [states, setStates] = useState<[string, string][]>([]);
+  useEffect(() => void loadStates(undefined).then(setStates, () => undefined), []);
   const [sat, setSat] = useState('');
   useEffect(() => setSat(profile.sat != null ? String(profile.sat) : ''), [profile.sat]);
   const label = 'mb-1.5 block text-sm font-medium';
@@ -93,8 +97,8 @@ export default function ProfileForm({ states }: { states: { code: string; name: 
         <span class={label}>Home state</span>
         <SelectField class="w-full" label="Home state" value={profile.state} onChange={(state) => saveProfile({ state })}>
           <option value="">Not set</option>
-          {states.map((s) => (
-            <option value={s.code}>{s.name}</option>
+          {states.map(([code, name]) => (
+            <option value={code}>{name}</option>
           ))}
         </SelectField>
       </label>

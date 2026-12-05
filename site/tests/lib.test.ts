@@ -185,6 +185,11 @@ describe('fit and cost for the reader', () => {
     expect(outOfStateExtra('', umich)).toBe(0);
     expect(outOfStateExtra('MA', { ...umich, control: 'private' })).toBe(0);
   });
+  it('estimates the monthly payment on the standard 10-year plan', async () => {
+    const { monthlyPayment } = await import('../src/lib/fit');
+    expect(monthlyPayment(40000)).toBeCloseTo(454.18, 1);
+    expect(monthlyPayment(0)).toBe(0);
+  });
   it("finds the reader's major under its near-identical code", async () => {
     const { majorProgram, siblingId } = await import('../src/lib/fit');
     expect(siblingId('1107')).toBe('1101');

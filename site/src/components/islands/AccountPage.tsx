@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { accountsEnabled, deleteAccount, loadMe, saveCompares, savePrefs, shareUrl, signOut, type CompareSet, type Me } from '../../lib/account';
 import { markSvg } from '../../lib/brand';
 import { money } from '../../lib/format';
-import { STATUSES, loadSaved, onSavedChange, type SavedItem } from '../../lib/saved';
+import { STATUSES, dueLabel, loadSaved, nextDeadline, onSavedChange, type SavedItem } from '../../lib/saved';
 import { ChoicesForm } from './PrivacyChoices';
 import ProfileForm from './ProfileForm';
 import { SignInChoices } from './SignIn';
@@ -32,7 +32,7 @@ function Panel({ title, text, children }: { title: string; text?: string; childr
   );
 }
 
-export default function AccountPage({ states }: { states: { code: string; name: string }[] }) {
+export default function AccountPage() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [saved, setSaved] = useState<SavedItem[]>([]);
   const [compares, setCompares] = useState<CompareSet[]>([]);
@@ -102,6 +102,7 @@ export default function AccountPage({ states }: { states: { code: string; name: 
   };
 
   const colleges = saved.filter((i) => i.kind !== 'major');
+  const next = nextDeadline(colleges);
   const counts = (Object.keys(STATUSES) as (keyof typeof STATUSES)[])
     .map((k) => ({ k, n: colleges.filter((i) => (i.status ?? 'considering') === k).length }))
     .filter((c) => c.n > 0);
@@ -161,6 +162,13 @@ export default function AccountPage({ states }: { states: { code: string; name: 
               </span>
             ))}
           </div>
+          {next && (
+            <a class="mt-4 block rounded-xl bg-white/60 p-3 text-sm hover:bg-white/80" href="/list/">
+              <span class="block text-xs text-ink-3">Next deadline</span>
+              <span class="block truncate font-medium">{next.name}</span>
+              <span class="block text-xs text-ink-2">{dueLabel(next.due as string)}</span>
+            </a>
+          )}
           <div class="mt-4 border-t border-white/70 pt-4 text-xs text-ink-2">
             {me.share ? (
               <>
@@ -204,7 +212,7 @@ export default function AccountPage({ states }: { states: { code: string; name: 
           title="Your profile"
           text="Used across the site: net price at your income, out-of-state cost, how you compare with each college's students, and what your major pays there."
         >
-          <ProfileForm states={states} />
+          <ProfileForm />
           <label class="mt-4 flex items-start gap-2.5 text-sm">
             <input
               type="checkbox"

@@ -48,3 +48,13 @@ export function majorProgram<P extends { c: string; e: (number | null)[] }>(prog
   const reported = (id: string | null) => programs.find((p) => p.c === id && p.e.some((v) => v != null));
   return reported(majorId) ?? reported(siblingId(majorId));
 }
+
+/** Federal undergraduate loan rate assumed for payment estimates: about what direct loans charge. */
+export const LOAN_RATE = 0.065;
+
+/** Monthly payment on a loan over the standard 10-year federal plan. */
+export function monthlyPayment(principal: number, rate = LOAN_RATE, years = 10): number {
+  const r = rate / 12;
+  const n = years * 12;
+  return principal <= 0 ? 0 : (principal * r) / (1 - (1 + r) ** -n);
+}

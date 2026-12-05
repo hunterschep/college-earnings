@@ -9,10 +9,22 @@ import { createShare, deleteShare, hasSession, loadMe, loadShared, shareUrl, typ
 import { markSvg } from '../../lib/brand';
 import { INCOME_BRACKETS, money, ratio, share as pct, shortMajor, shortSchool } from '../../lib/format';
 import { loadSchool, type SchoolData } from '../../lib/load';
-import { FIT_LABELS, fit, majorProgram, outOfStateExtra, type Fit } from '../../lib/fit';
+import { FIT_LABELS, LOAN_RATE, fit, majorProgram, monthlyPayment, outOfStateExtra, type Fit } from '../../lib/fit';
 import type { Profile } from '../../lib/prefs';
 import type { ProgramRow } from '../../lib/rows';
-import { STATUSES, loadSaved, onSavedChange, removeSaved, updateSaved, type SavedItem, type Status } from '../../lib/saved';
+import {
+  STATUSES,
+  awaiting,
+  daysUntil,
+  dueLabel,
+  loadSaved,
+  nextDeadline,
+  onSavedChange,
+  removeSaved,
+  updateSaved,
+  type SavedItem,
+  type Status,
+} from '../../lib/saved';
 import ProfileForm, { useProfile } from './ProfileForm';
 import { SignInDialog } from './SignIn';
 import { Empty, Icon, SchoolLogo, Seg, SkeletonRows } from './ui';
@@ -36,25 +48,6 @@ interface Row {
 type Sort = 'status' | 'due' | 'pay' | 'cost' | 'value';
 const ORDER = Object.keys(STATUSES) as Status[];
 const statusRank = (s?: Status) => (s ? ORDER.indexOf(s) : -1);
-
-/** Whole days from today to a YYYY-MM-DD date, in the reader's time zone. */
-function daysUntil(due: string): number {
-  const [y, m, d] = due.split('-').map(Number);
-  const today = new Date();
-  return Math.round((new Date(y, m - 1, d).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86_400_000);
-}
-
-/** "Due Jan 15, in 12 days", "Due today", or "Deadline passed". */
-function dueLabel(due: string): string {
-  const days = daysUntil(due);
-  if (days < 0) return 'Deadline passed';
-  if (days === 0) return 'Due today';
-  const date = new Date(`${due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `Due ${date}, in ${days === 1 ? '1 day' : `${days} days`}`;
-}
-
-/** Still waiting on the application, so a deadline matters. */
-const awaiting = (s?: Status) => !s || s === 'considering' || s === 'applying';
 
 /**
  * One board row. A saved program shows that program; a saved college shows the reader's intended
@@ -137,23 +130,36 @@ function StatusPill({ item, readOnly }: { item: SavedItem; readOnly: boolean }) 
   );
 }
 
-/** Dollar input that saves on blur or Enter; empty clears it. Keyed by the saved offer, so a change from elsewhere remounts it. */
-function OfferInput({ item }: { item: SavedItem }) {
-  const [text, setText] = useState(item.offer != null ? String(item.offer) : '');
+/** Dollar input for a saved number that saves on blur or Enter; empty clears it. Keyed by the
+ * saved value, so a change from elsewhere remounts it. */
+function DollarInput({
+  item,
+  field,
+  label,
+  placeholder,
+  max,
+}: {
+  item: SavedItem;
+  field: 'offer' | 'loans';
+  label: string;
+  placeholder: string;
+  max: number;
+}) {
+  const [text, setText] = useState(item[field] != null ? String(item[field]) : '');
   // Read the input itself: Enter can blur it before the last keystroke has re-rendered.
   const commit = (raw: string) => {
     const n = Math.round(Number(raw.replace(/[^\d.]/g, '')));
-    updateSaved(item.key, { offer: raw.trim() && Number.isFinite(n) ? Math.min(n, 200_000) : undefined });
+    updateSaved(item.key, { [field]: raw.trim() && Number.isFinite(n) ? Math.min(n, max) : undefined });
   };
   return (
     <label class="block text-sm">
-      <span class="mb-1.5 block font-medium">Yearly cost from your aid offer</span>
+      <span class="mb-1.5 block font-medium">{label}</span>
       <span class="relative block">
         <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">$</span>
         <input
           class="field w-full pl-6 tnum"
           inputMode="numeric"
-          placeholder="Cost after grants and scholarships"
+          placeholder={placeholder}
           value={text}
           onInput={(e) => setText((e.target as HTMLInputElement).value)}
           onBlur={(e) => commit((e.target as HTMLInputElement).value)}
@@ -161,6 +167,27 @@ function OfferInput({ item }: { item: SavedItem }) {
         />
       </span>
     </label>
+  );
+}
+
+/** What borrowing the offer's loans for four years means: total, monthly payment, share of pay. */
+function LoanMath({ row }: { row: Row }) {
+  const loans = row.item.loans;
+  if (!loans) return null;
+  const total = loans * 4;
+  const monthly = monthlyPayment(total);
+  const pay = row.earn[0] != null ? row.earn[0] / 12 : null;
+  return (
+    <p class="rounded-lg bg-white/70 p-3 text-xs leading-relaxed text-ink-2">
+      Borrowing <span class="font-semibold text-ink tnum">{money(total)}</span> over four years means about{' '}
+      <span class="font-semibold text-ink tnum">{money(monthly)} a month</span> for 10 years
+      {pay ? (
+        <>
+          , <span class="font-semibold text-ink tnum">{Math.round((monthly / pay) * 100)}%</span> of a typical first-year paycheck before taxes
+        </>
+      ) : null}
+      . Assumes a {Math.round(LOAN_RATE * 1000) / 10}% federal loan rate.
+    </p>
   );
 }
 
@@ -230,9 +257,25 @@ function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
       {!readOnly && (
         <div class="space-y-3">
           <div class="grid gap-3 sm:grid-cols-2">
-            <OfferInput key={row.item.offer ?? 'none'} item={row.item} />
-            <DueInput item={row.item} />
+            <DollarInput
+              key={`offer-${row.item.offer}`}
+              item={row.item}
+              field="offer"
+              label="Yearly cost from your aid offer"
+              placeholder="After grants and scholarships"
+              max={200_000}
+            />
+            <DollarInput
+              key={`loans-${row.item.loans}`}
+              item={row.item}
+              field="loans"
+              label="Loans per year in the offer"
+              placeholder="Federal and private loans"
+              max={100_000}
+            />
           </div>
+          <LoanMath row={row} />
+          <DueInput item={row.item} />
           <NoteInput item={row.item} />
         </div>
       )}
@@ -288,6 +331,11 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
     { label: 'Best value', row: best(rows, (r) => r.value, true), fact: (r: Row) => `${ratio(r.value)} cost to first-year pay` },
     { label: 'Highest pay', row: best(rows, (r) => r.earn[2], false), fact: (r: Row) => `${money(r.earn[2])} five years out` },
     { label: 'Lowest yearly cost', row: best(rows, (r) => r.yearly, true), fact: (r: Row) => `${money(r.yearly)} a year` },
+    {
+      label: 'Lowest loan payment',
+      row: best(rows, (r) => (r.item.loans ? monthlyPayment(r.item.loans * 4) : null), true),
+      fact: (r: Row) => `${money(monthlyPayment((r.item.loans ?? 0) * 4))} a month after graduating`,
+    },
   ];
   const picks: { labels: string[]; facts: string[]; row: Row }[] = [];
   for (const w of wins) {
@@ -297,9 +345,8 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
     else picks.push({ labels: [w.label], facts: [w.fact(w.row)], row: w.row });
   }
   const counts = ORDER.map((s) => ({ s, n: rows.filter((r) => (r.item.status ?? 'considering') === s).length })).filter((c) => c.n > 0);
-  const next = rows
-    .filter((r) => r.item.due && awaiting(r.item.status) && daysUntil(r.item.due) >= 0)
-    .sort((a, b) => daysUntil(a.item.due as string) - daysUntil(b.item.due as string))[0];
+  const soonest = nextDeadline(rows.map((r) => r.item));
+  const next = rows.find((r) => r.item === soonest);
   return (
     <div class="pane p-5">
       <p class="text-xs text-ink-3">{readOnly ? 'Their list' : 'Your list'}</p>
@@ -337,7 +384,7 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
         ))}
       </dl>
       {!readOnly && !signedIn && (
-        <div class="mt-5 border-t border-white/70 pt-4">
+        <div class="mt-5 border-t border-white/70 pt-4 print:hidden">
           <p class="text-xs text-ink-2">Saved in this browser. Sign in to keep it on every device and share it with family or a counselor.</p>
           <button type="button" class="btn btn-sm mt-3 w-full" onClick={onSignIn}>
             Sign in, no password
@@ -348,7 +395,7 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
   );
 }
 
-export default function Board({ states }: { states: { code: string; name: string }[] }) {
+export default function Board() {
   const token = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shared') : null;
   const readOnly = token != null;
   const [items, setItems] = useState<SavedItem[] | null>(null);
@@ -429,7 +476,11 @@ export default function Board({ states }: { states: { code: string; name: string
           <div class="window-bar flex-wrap">
             <span class="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: markSvg() }} />
             <span class="font-medium text-ink-2">{readOnly ? 'Shared list' : 'My colleges'}</span>
-            <span class="ml-auto flex items-center gap-1">
+            <span class="ml-auto flex items-center gap-1 print:hidden">
+              <button type="button" class="btn btn-ghost btn-sm" onClick={() => window.print()}>
+                <Icon name="file" size={14} />
+                Print
+              </button>
               {!readOnly && (
                 <button type="button" class="btn btn-ghost btn-sm" aria-expanded={editing} onClick={() => setEditing(!editing)}>
                   <Icon name="sliders" size={14} />
@@ -445,7 +496,7 @@ export default function Board({ states }: { states: { code: string; name: string
               )}
             </span>
           </div>
-          <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+          <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 print:hidden">
             <Seg
               label="Sort by"
               value={sort}
@@ -462,7 +513,7 @@ export default function Board({ states }: { states: { code: string; name: string
           </div>
           {editing && (
             <div class="border-b border-line bg-sunken/40 p-4 sm:p-5">
-              <ProfileForm states={states} />
+              <ProfileForm />
               <p class="mt-3 text-xs text-ink-3">
                 Fit compares your SAT with each college's average and its admission rate. It's a rough guide, not a prediction.
               </p>

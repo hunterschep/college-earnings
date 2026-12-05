@@ -6,7 +6,7 @@ interface Props {
 const { items } = Astro.props;
 ---
 
-<div class="sticky top-[4.75rem] z-30 mt-8 px-3">
+<div class="sticky top-[4.75rem] z-30 mt-8 px-3 print:hidden">
   <nav class="glass-bg mx-auto flex h-11 max-w-7xl items-center gap-1 overflow-x-auto rounded-xl px-2" aria-label="On this page" data-spy>
     {
       items.map((s) => (

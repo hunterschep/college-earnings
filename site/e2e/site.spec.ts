@@ -300,6 +300,9 @@ test('the college board tracks status and aid offers against cost and pay', asyn
   await page.getByLabel('Yearly cost from your aid offer').fill('12000');
   await page.getByLabel('Yearly cost from your aid offer').press('Enter');
   await expect(board.getByText('Your offer')).toBeVisible();
+  await page.getByLabel('Loans per year in the offer').fill('5500');
+  await page.getByLabel('Loans per year in the offer').press('Enter');
+  await expect(board.getByText(/\$250 a month/)).toBeVisible();
   await expect(board.getByText('$12,000').first()).toBeVisible();
   const soon = new Date(Date.now() + 10 * 86_400_000);
   const due = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
@@ -355,6 +358,20 @@ test('compare uses the profile: out-of-state price, fit and the major pinned on 
   await expect(page.getByText(/with out-of-state tuition/).first()).toBeVisible();
   await expect(page.getByText('Your fit, SAT 1450')).toBeVisible();
   await expect(page.getByRole('button', { name: /Your major/ })).toBeVisible();
+});
+
+test('college pages show the price, fit and major pay for the reader', async ({ page }) => {
+  await page.goto(SCHOOL);
+  await expect(page.getByRole('button', { name: 'Add your profile' })).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem('income-bracket', '3');
+    localStorage.setItem('sat-score', '1420');
+    localStorage.setItem('intended-major', JSON.stringify({ id: '2701', name: 'Mathematics' }));
+  });
+  await page.reload();
+  await expect(page.getByText('Your price, $75-110K income')).toBeVisible();
+  await expect(page.getByText('Your fit')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Your major: Mathematics/ })).toBeVisible();
 });
 
 test('a shared list opens read-only', async ({ page }) => {

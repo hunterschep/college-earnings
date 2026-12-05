@@ -26,6 +26,8 @@ export interface SavedItem {
   status?: Status;
   /** Yearly cost after grants from the user's aid offer, in dollars. */
   offer?: number;
+  /** Loans per year in that aid offer, in dollars. */
+  loans?: number;
   /** Application deadline, YYYY-MM-DD. */
   due?: string;
   note?: string;
@@ -33,7 +35,7 @@ export interface SavedItem {
   at?: number;
 }
 
-export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'due' | 'note'>>;
+export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'loans' | 'due' | 'note'>>;
 
 import { track } from './analytics';
 import { isSitePath, readList, writeStored } from './storage';
@@ -50,10 +52,37 @@ const isSavedItem = (i: unknown): i is SavedItem => {
     isSitePath(x.url) &&
     (x.status === undefined || x.status in STATUSES) &&
     (x.offer === undefined || Number.isFinite(x.offer)) &&
+    (x.loans === undefined || Number.isFinite(x.loans)) &&
     (x.due === undefined || (typeof x.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.due))) &&
     (x.note === undefined || typeof x.note === 'string')
   );
 };
+
+/** Whole days from today to a YYYY-MM-DD date, in the reader's time zone. */
+export function daysUntil(due: string): number {
+  const [y, m, d] = due.split('-').map(Number);
+  const today = new Date();
+  return Math.round((new Date(y, m - 1, d).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86_400_000);
+}
+
+/** "Due Jan 15, in 12 days", "Due today", or "Deadline passed". */
+export function dueLabel(due: string): string {
+  const days = daysUntil(due);
+  if (days < 0) return 'Deadline passed';
+  if (days === 0) return 'Due today';
+  const date = new Date(`${due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `Due ${date}, in ${days === 1 ? '1 day' : `${days} days`}`;
+}
+
+/** Still waiting on the application, so a deadline matters. */
+export const awaiting = (s?: Status) => !s || s === 'considering' || s === 'applying';
+
+/** The soonest upcoming deadline among applications still in progress. */
+export function nextDeadline(items: SavedItem[]): SavedItem | undefined {
+  return items
+    .filter((i) => i.due && awaiting(i.status) && daysUntil(i.due) >= 0)
+    .sort((a, b) => daysUntil(a.due as string) - daysUntil(b.due as string))[0];
+}
 
 export function loadSaved(): SavedItem[] {
   return readList(STORAGE_KEY, isSavedItem);
