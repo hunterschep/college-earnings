@@ -389,6 +389,13 @@ test('each college on the board can show a different major', async ({ page }) =>
   await expect(page.locator('table.dt tbody tr').first()).toContainText('Economics');
 });
 
+test('an empty board can start from examples', async ({ page }) => {
+  await page.goto('/list/');
+  await page.getByRole('button', { name: 'Try it with four examples' }).click();
+  await expect(page.locator('table.dt tbody tr')).toHaveCount(4);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('saved-items'))) ?? '[]')).toHaveLength(4);
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
