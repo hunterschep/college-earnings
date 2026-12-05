@@ -2,7 +2,7 @@
 // highlighted. Data comes from /data/fields/{cip}.json, shared by all pages for the field.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { money, rank as rankLabel, yearsOut } from '../../lib/format';
+import { clip, money, rank as rankLabel, shortSchool, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { linear, niceDomain, niceTicks, swarm } from '../../lib/scale';
 import type { FieldYear } from '../../lib/types';
@@ -171,7 +171,7 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
                   x={chart.x(chart.values[hiIndex])}
                   y={chart.mid + chart.ys[hiIndex] - 16}
                   width={width}
-                  text={`${hi.name.length > 30 ? `${hi.name.slice(0, 28)}...` : hi.name} ${money(hi.e[yi], true)}`}
+                  text={`${clip(shortSchool(hi.name), 30)} ${money(hi.e[yi], true)}`}
                 />
               </g>
             )}
