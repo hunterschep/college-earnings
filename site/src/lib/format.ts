@@ -110,8 +110,9 @@ export function fitTitle(core: string, ...extras: string[]): string {
  * cut a single long sentence at a word boundary. */
 export function clip(text: string, max: number): string {
   if (text.length <= max) return text;
-  // A sentence ends at . ! or ? followed by a capital, so "U.S. colleges" stays whole.
-  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z$#\d])/);
+  // A sentence ends at . ! or ? after a lowercase word or a number and before a capital, so
+  // "U.S. colleges", "St. Francis" and "Ana G. Mendez" stay whole.
+  const sentences = text.split(/(?<=[a-z\d%)]{2}[.!?])\s+(?=[A-Z$#\d])/);
   while (sentences.length > 1 && sentences.join(' ').length > max) sentences.pop();
   const fit = sentences.join(' ');
   if (fit.length <= max) return fit;

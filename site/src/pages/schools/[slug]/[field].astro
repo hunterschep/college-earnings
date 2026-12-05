@@ -71,10 +71,10 @@ const title = `${degreeLabel(f)} at ${s.display}`;
 const searchTitle = `${degreeLabel(f, shortMajor(f.name))} at ${shortSchool(s.display)}`;
 const description =
   value != null
-    ? `${shortSchool(s.display)} ${shortMajor(f.name)} graduates earn a median ${money(value)} ${yearsOut(hy, true)}${
+    ? `${shortSchool(s.display)} ${degreeLabel(f, shortMajor(f.name))} graduates earn a median ${money(value)} ${yearsOut(hy, true)}${
         p.r[hi] != null ? `, ${rank(p.r[hi], n)} nationwide` : ''
       }. Debt, cost and earnings by year.`
-    : `Earnings, debt and cost for ${shortMajor(f.name)} at ${shortSchool(s.display)}.`;
+    : `Earnings, debt and cost for ${degreeLabel(f, shortMajor(f.name))} at ${shortSchool(s.display)}.`;
 
 const faq = [
   {

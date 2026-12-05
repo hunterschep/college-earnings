@@ -40,6 +40,7 @@ describe('clip', () => {
   it('keeps short text, drops trailing sentences, then cuts at a word', () => {
     expect(clip('Short.', 20)).toBe('Short.');
     expect(clip('Ranked among U.S. colleges. More detail here.', 30)).toBe('Ranked among U.S. colleges.');
+    expect(clip('Mount St. Mary graduates earn $50,000. More detail here.', 45)).toBe('Mount St. Mary graduates earn $50,000.');
     expect(clip('First sentence here. Second one.', 25)).toBe('First sentence here.');
     expect(clip('One very long sentence without any break at all', 20)).toBe('One very long…');
     expect(clip('One very long sentence without any break at all', 20).length).toBeLessThanOrEqual(20);
