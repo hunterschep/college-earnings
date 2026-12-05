@@ -9,6 +9,7 @@ import Avatar from '../components/ui/Avatar.astro';
 import Layout from '../layouts/Layout.astro';
 import { fields, meta, rankingPath, school, schoolPath, schools } from '../lib/data';
 import { money, number, shortMajor, shortSchool } from '../lib/format';
+import { quarterGap } from '../lib/insights';
 import { SITE_NAME, TAGLINE } from '../lib/site';
 import type { Field } from '../lib/types';
 
@@ -62,6 +63,12 @@ const boards = [
       .map((f) => ({ name: shortMajor(f.name), sub: `${f.degree} degree`, href: rankingPath(f), value: natMedian(f) })),
   },
 ];
+// Does the major matter more than the college? The spread between majors' typical pay, against
+// the typical spread between top- and bottom-quarter programs within one major.
+const majorMedians = fields.filter((f) => f.cred === 3 && f.years[2].n >= 20 && f.years[2].nat).map(natMedian).sort((a, b) => a - b);
+const majorSpread = majorMedians[majorMedians.length - 1] / majorMedians[0];
+const gaps = fields.map(quarterGap).filter((g): g is number => g != null).sort((a, b) => a - b);
+const typicalGap = gaps[Math.floor(gaps.length / 2)];
 const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Math.max(...rows.map((r) => ('value' in r ? r.value : 0)));
 
 ---
@@ -119,7 +126,8 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
         </div>
         <a class="btn btn-secondary" href="/rankings/">All rankings</a>
       </div>
-      <div class="card mt-8 overflow-hidden" data-tabs>
+      <div class="backdrop mt-8 grid items-start gap-4 rounded-2xl p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-6 lg:p-8">
+      <div class="card overflow-hidden" data-tabs>
         <div class="border-b border-line p-3">
           <div class="seg max-w-full overflow-x-auto" role="tablist" aria-label="Leaderboards">
             {
@@ -162,6 +170,15 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
             </div>
           ))
         }
+      </div>
+      <div class="pane p-5">
+        <p class="text-xs text-ink-3">Does the major matter more than the college?</p>
+        <p class="mt-1 text-2xl font-semibold tracking-tight tnum">{majorSpread.toFixed(1)}x</p>
+        <p class="mt-1 text-sm text-ink-2">The best-paying major's typical graduate earns {majorSpread.toFixed(1)} times the lowest-paying major's.</p>
+        <p class="mt-5 border-t border-white/70 pt-4 text-2xl font-semibold tracking-tight tnum">+{typicalGap}%</p>
+        <p class="mt-1 text-sm text-ink-2">Within a typical major, top-quarter programs pay that much more than bottom-quarter ones.</p>
+        <p class="mt-4 text-xs text-ink-3">In this data the major accounts for more of the gap than the college. Each major's page shows how much the college matters for it.</p>
+      </div>
       </div>
     </section>
 
