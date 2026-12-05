@@ -374,6 +374,13 @@ test('college pages show the price, fit and major pay for the reader', async ({ 
   await expect(page.getByRole('link', { name: /Your major: Mathematics/ })).toBeVisible();
 });
 
+test('program pages show the same major at the other colleges on the list', async ({ page }) => {
+  const michigan = { key: 'school:170976', kind: 'school', name: 'University of Michigan', sub: '', url: '/schools/', schoolId: 170976, at: 1 };
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify([michigan]));
+  await page.goto('/schools/boston-college-164924/computer-science-11-07/');
+  await expect(page.getByRole('link', { name: /Same major, University of Michigan/ })).toBeVisible();
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');

@@ -1,11 +1,12 @@
 // "For you" on college and program pages: this college through the reader's profile. Their net
 // price (with out-of-state tuition), how they compare with its students, what their major pays
-// here and where it stands on their board. With no profile yet, an invitation to add one.
+// here and where it stands on their board. On a program page, also what the same major pays at
+// the other colleges on their list. With no profile yet, an invitation to add one.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountsEnabled, hasSession } from '../../lib/account';
 import { FIT_LABELS, fit, majorProgram, outOfStateExtra } from '../../lib/fit';
-import { INCOME_BRACKETS, money, shortMajor } from '../../lib/format';
+import { INCOME_BRACKETS, money, shortMajor, shortSchool } from '../../lib/format';
 import { loadSchool, type SchoolData } from '../../lib/load';
 import { STATUSES, loadSaved, onSavedChange, type Status } from '../../lib/saved';
 import ProfileForm, { useProfile } from './ProfileForm';
@@ -39,17 +40,32 @@ export default function ForYou({ schoolId, fieldId }: Props) {
   const [school, setSchool] = useState<SchoolData | null>(null);
   const [status, setStatus] = useState<Status | undefined>(undefined);
   const [signedIn, setSignedIn] = useState(true);
+  const [peers, setPeers] = useState<{ name: string; value: number; url: string }[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     void loadSchool(schoolId).then(setSchool, () => undefined);
     setSignedIn(hasSession());
-    const sync = () => setStatus(loadSaved().find((i) => i.schoolId === schoolId && i.status)?.status);
+    const sync = () => {
+      const saved = loadSaved();
+      setStatus(saved.find((i) => i.schoolId === schoolId && i.status)?.status);
+      if (!fieldId) return;
+      // The same major at up to three other colleges on the list.
+      const others = [...new Set(saved.map((i) => i.schoolId).filter((id): id is number => id != null && id !== schoolId))].slice(0, 3);
+      void Promise.all(others.map((id) => loadSchool(id).catch(() => null))).then((list) =>
+        setPeers(
+          list.flatMap((s) => {
+            const p = s && majorProgram(s.programs, fieldId);
+            return s && p?.e[2] != null ? [{ name: shortSchool(s.name), value: p.e[2], url: p.url }] : [];
+          }),
+        ),
+      );
+    };
     sync();
     return onSavedChange(sync);
-  }, [schoolId]);
+  }, [schoolId, fieldId]);
 
-  const empty = profile.income < 0 && !profile.state && !profile.major && profile.sat == null;
+  const empty = profile.income < 0 && !profile.state && !profile.major && profile.sat == null && peers.length === 0;
   const net = school && (profile.income >= 0 ? (school.netByIncome[profile.income] ?? school.netPrice) : school.netPrice);
   const extra = school ? outOfStateExtra(profile.state, school) : 0;
   const theirFit = school && fit(profile.sat, school.sat, school.admit);
@@ -93,6 +109,9 @@ export default function ForYou({ schoolId, fieldId }: Props) {
               href={major?.url}
             />
           )}
+          {peers.map((p) => (
+            <Fact label={`Same major, ${p.name}`} value={money(p.value)} note="On your list, 5 years out" href={p.url} />
+          ))}
           {status && (
             <Fact
               label="On your board"
