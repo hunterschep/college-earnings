@@ -35,15 +35,16 @@ export default function SavedMenu() {
     <div ref={box} class="relative">
       <button
         type="button"
-        class="btn btn-ghost btn-icon relative"
+        class="btn btn-ghost relative px-2.5 xl:px-3"
         aria-label={`My list, ${items.length} saved`}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="bookmark" size={17} />
+        <span class="hidden xl:inline">My colleges</span>
         {items.length > 0 && (
-          <span class="absolute right-0.5 top-0.5 grid min-w-4 h-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold text-primary-ink tnum">
+          <span class="absolute left-5 top-0.5 grid min-w-4 h-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold text-primary-ink tnum">
             {items.length}
           </span>
         )}
