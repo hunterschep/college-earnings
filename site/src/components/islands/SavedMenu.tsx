@@ -44,7 +44,7 @@ export default function SavedMenu() {
         <Icon name="bookmark" size={17} />
         <span class="hidden xl:inline">My colleges</span>
         {items.length > 0 && (
-          <span class="absolute left-5 top-0.5 grid min-w-4 h-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold text-primary-ink tnum">
+          <span class="absolute left-3.5 top-0.5 grid min-w-4 h-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold text-primary-ink tnum">
             {items.length}
           </span>
         )}

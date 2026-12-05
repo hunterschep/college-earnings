@@ -6,6 +6,7 @@ import { FIT_LABELS, fit, outOfStateExtra, siblingId } from '../../lib/fit';
 import { INCOME_BRACKETS, money, ordinal, share, shortMajor, shortSchool, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { hasSession, loadMe, saveCompares } from '../../lib/account';
+import { compareIds, loadSaved } from '../../lib/saved';
 import { track } from '../../lib/analytics';
 import { savedIncome } from '../../lib/prefs';
 import { useProfile } from './ProfileForm';
@@ -16,9 +17,9 @@ import { loadSchool, type SchoolData } from '../../lib/load';
 const YEARS = [1, 4, 5, 7];
 const MAX = 4;
 const SUGGESTED = [
-  { label: 'Harvard, Stanford, MIT', ids: [166027, 243744, 166683] },
-  { label: 'UCLA, USC, UC Berkeley', ids: [110662, 123961, 110635] },
-  { label: 'Michigan, Ohio State, Penn State', ids: [170976, 204796, 214777] },
+  { label: 'Harvard, Stanford, MIT', sub: 'Private research universities', ids: [166027, 243744, 166683] },
+  { label: 'UCLA, USC, UC Berkeley', sub: 'California, public and private', ids: [110662, 123961, 110635] },
+  { label: 'Michigan, Ohio State, Penn State', sub: 'Big Ten flagships', ids: [170976, 204796, 214777] },
 ];
 
 /** Ramp step 1-5 for an earnings value on a shared scale. */
@@ -77,6 +78,8 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const [cred, setCred] = useState(3);
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // Colleges on the reader's list, for the empty state's "Compare my colleges".
+  const [mine, setMine] = useState<number[]>([]);
   const ready = useRef(false);
   const { results } = useSearch(query, ['school'], 6);
   const profile = useProfile();
@@ -85,6 +88,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
   useEffect(() => {
     setIds(idsFromUrl());
     setIncome(savedIncome());
+    setMine(compareIds(loadSaved(), MAX));
     ready.current = true;
   }, []);
 
@@ -237,13 +241,28 @@ export default function CompareGrid({ families }: { families: Record<string, str
       {errors.length > 0 && <p class="text-sm text-debt-ink">{errors.join('. ')}.</p>}
 
       {ids.length === 0 ? (
-        <div class="card px-6 py-14 text-center">
-          <p class="text-lg font-semibold">Add up to four colleges to compare</p>
-          <p class="mt-1 text-sm text-ink-2">Search above, or start from one of these.</p>
-          <div class="mt-6 flex flex-wrap justify-center gap-2">
+        <div class="backdrop rounded-2xl p-3 sm:p-8 lg:p-10">
+          <div class="pane mx-auto max-w-2xl p-6 text-center sm:p-8">
+            <p class="text-lg font-semibold">Add up to four colleges</p>
+            <p class="mt-1 text-sm text-ink-2">Search above, or start from your list or one of these sets.</p>
+            {mine.length >= 2 && (
+              <button type="button" class="btn mt-5" onClick={() => setIds(mine)}>
+                Compare my colleges
+              </button>
+            )}
+          </div>
+          <div class="mx-auto mt-4 grid max-w-4xl gap-3 sm:grid-cols-3">
             {SUGGESTED.map((g) => (
-              <button type="button" class="btn btn-secondary btn-sm" onClick={() => setIds(g.ids)}>
-                {g.label}
+              <button type="button" class="card lift p-4 text-left" onClick={() => setIds(g.ids)}>
+                <span class="flex -space-x-2">
+                  {g.ids.map((id) => (
+                    <span class="rounded-[10px] ring-2 ring-surface">
+                      <SchoolLogo id={id} name="" logo size="md" />
+                    </span>
+                  ))}
+                </span>
+                <span class="mt-3 block text-sm font-semibold">{g.label}</span>
+                <span class="mt-0.5 block text-xs text-ink-3">{g.sub}</span>
               </button>
             ))}
           </div>
