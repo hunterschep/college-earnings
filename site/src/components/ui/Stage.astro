@@ -23,5 +23,6 @@ const { title, id, class: className, sticky = false } = Astro.props;
     </div>
     <div class="flex-1"><slot /></div>
   </div>
-  <div class:list={['pane flex flex-col p-5 sm:p-6', sticky && 'self-start lg:sticky lg:top-24']}><slot name="pane" /></div>
+  <!-- On phones the key numbers come first, above the window. -->
+  <div class:list={['pane order-first flex flex-col p-5 sm:p-6 lg:order-none', sticky && 'self-start lg:sticky lg:top-24']}><slot name="pane" /></div>
 </section>
