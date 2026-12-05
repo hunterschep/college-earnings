@@ -12,7 +12,19 @@ import { loadSchool, type SchoolData } from '../../lib/load';
 import { FIT_LABELS, LOAN_RATE, fit, majorProgram, monthlyPayment, outOfStateExtra, type Fit } from '../../lib/fit';
 import type { Profile } from '../../lib/prefs';
 import type { ProgramRow } from '../../lib/rows';
-import { STATUSES, loadSaved, onSavedChange, removeSaved, updateSaved, type SavedItem, type Status } from '../../lib/saved';
+import {
+  STATUSES,
+  awaiting,
+  daysUntil,
+  dueLabel,
+  loadSaved,
+  nextDeadline,
+  onSavedChange,
+  removeSaved,
+  updateSaved,
+  type SavedItem,
+  type Status,
+} from '../../lib/saved';
 import ProfileForm, { useProfile } from './ProfileForm';
 import { SignInDialog } from './SignIn';
 import { Empty, Icon, SchoolLogo, Seg, SkeletonRows } from './ui';
@@ -36,25 +48,6 @@ interface Row {
 type Sort = 'status' | 'due' | 'pay' | 'cost' | 'value';
 const ORDER = Object.keys(STATUSES) as Status[];
 const statusRank = (s?: Status) => (s ? ORDER.indexOf(s) : -1);
-
-/** Whole days from today to a YYYY-MM-DD date, in the reader's time zone. */
-function daysUntil(due: string): number {
-  const [y, m, d] = due.split('-').map(Number);
-  const today = new Date();
-  return Math.round((new Date(y, m - 1, d).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86_400_000);
-}
-
-/** "Due Jan 15, in 12 days", "Due today", or "Deadline passed". */
-function dueLabel(due: string): string {
-  const days = daysUntil(due);
-  if (days < 0) return 'Deadline passed';
-  if (days === 0) return 'Due today';
-  const date = new Date(`${due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `Due ${date}, in ${days === 1 ? '1 day' : `${days} days`}`;
-}
-
-/** Still waiting on the application, so a deadline matters. */
-const awaiting = (s?: Status) => !s || s === 'considering' || s === 'applying';
 
 /**
  * One board row. A saved program shows that program; a saved college shows the reader's intended
@@ -352,9 +345,8 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
     else picks.push({ labels: [w.label], facts: [w.fact(w.row)], row: w.row });
   }
   const counts = ORDER.map((s) => ({ s, n: rows.filter((r) => (r.item.status ?? 'considering') === s).length })).filter((c) => c.n > 0);
-  const next = rows
-    .filter((r) => r.item.due && awaiting(r.item.status) && daysUntil(r.item.due) >= 0)
-    .sort((a, b) => daysUntil(a.item.due as string) - daysUntil(b.item.due as string))[0];
+  const soonest = nextDeadline(rows.map((r) => r.item));
+  const next = rows.find((r) => r.item === soonest);
   return (
     <div class="pane p-5">
       <p class="text-xs text-ink-3">{readOnly ? 'Their list' : 'Your list'}</p>
@@ -392,7 +384,7 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
         ))}
       </dl>
       {!readOnly && !signedIn && (
-        <div class="mt-5 border-t border-white/70 pt-4">
+        <div class="mt-5 border-t border-white/70 pt-4 print:hidden">
           <p class="text-xs text-ink-2">Saved in this browser. Sign in to keep it on every device and share it with family or a counselor.</p>
           <button type="button" class="btn btn-sm mt-3 w-full" onClick={onSignIn}>
             Sign in, no password
@@ -484,7 +476,11 @@ export default function Board() {
           <div class="window-bar flex-wrap">
             <span class="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: markSvg() }} />
             <span class="font-medium text-ink-2">{readOnly ? 'Shared list' : 'My colleges'}</span>
-            <span class="ml-auto flex items-center gap-1">
+            <span class="ml-auto flex items-center gap-1 print:hidden">
+              <button type="button" class="btn btn-ghost btn-sm" onClick={() => window.print()}>
+                <Icon name="file" size={14} />
+                Print
+              </button>
               {!readOnly && (
                 <button type="button" class="btn btn-ghost btn-sm" aria-expanded={editing} onClick={() => setEditing(!editing)}>
                   <Icon name="sliders" size={14} />
@@ -500,7 +496,7 @@ export default function Board() {
               )}
             </span>
           </div>
-          <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+          <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 print:hidden">
             <Seg
               label="Sort by"
               value={sort}
