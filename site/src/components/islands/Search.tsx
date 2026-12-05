@@ -235,7 +235,7 @@ export default function Search() {
                       {r.v != null && (
                         <span class="text-right">
                           <span class="block text-sm font-semibold tnum">{money(r.v, true)}</span>
-                          <span class="block text-[0.6875rem] text-ink-3">5 yrs out</span>
+                          <span class="block text-[0.6875rem] text-ink-3">5 years out</span>
                         </span>
                       )}
                     </>,
