@@ -1,5 +1,6 @@
 ---
 import HeroRidges from '../components/charts/HeroRidges.astro';
+import BoardPreview from '../components/home/BoardPreview.astro';
 import HeroLine from '../components/home/HeroLine.astro';
 import HeroSearch from '../components/islands/HeroSearch';
 import { Percentile, Rank } from '../components/islands/ui';
@@ -164,15 +165,6 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
       </div>
     </section>
 
-    <section class="backdrop overflow-hidden rounded-2xl px-6 py-16 sm:px-12">
-      <div class="pane mx-auto max-w-2xl p-8 text-center sm:p-10">
-        <h2 class="text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">Compare the colleges on your list.</h2>
-        <p class="mx-auto mt-3 max-w-md text-ink-2">Earnings, cost and debt for every major they offer, in one grid.</p>
-        <div class="mt-7 flex flex-wrap justify-center gap-2.5">
-          <a class="btn btn-lg" href="/compare/">Compare colleges</a>
-          <a class="btn btn-lg btn-glass" href="/explore/">Explore programs</a>
-        </div>
-      </div>
-    </section>
+    <BoardPreview />
   </div>
 </Layout>
