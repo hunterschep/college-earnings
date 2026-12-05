@@ -12,6 +12,8 @@ export interface Config {
   region: string;
   userPoolId: string;
   clientId: string;
+  /** The app client's secret: Cognito accepts sign-up and sign-in calls only from holders of it. */
+  clientSecret: string;
   /** Managed login origin, e.g. https://prefix.auth.us-east-1.amazoncognito.com */
   authDomain: string;
   /** Federated sign-in providers configured in the user pool: google, microsoft. */
@@ -35,6 +37,7 @@ export function config(): Config {
     region: process.env.AWS_REGION ?? 'us-east-1',
     userPoolId: need('USER_POOL_ID'),
     clientId: need('CLIENT_ID'),
+    clientSecret: need('CLIENT_SECRET'),
     authDomain: need('AUTH_DOMAIN').replace(/\/$/, ''),
     providers: (process.env.PROVIDERS ?? '').split(',').filter(Boolean),
   };

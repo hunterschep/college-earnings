@@ -1,8 +1,8 @@
-// Sign-in choices: Google, Microsoft (when configured) or a one-time code by email. No passwords.
+// Sign-in: Google, Microsoft (when configured) or a one-time code by email. No passwords.
 // Used by the header button and the account page.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { providers, startSignIn } from '../../lib/account';
+import { providers, requestCode, startSignIn, verifyCode } from '../../lib/account';
 import { Icon } from './ui';
 
 // Brand marks as each provider's sign-in guidelines require.
@@ -29,7 +29,85 @@ const MICROSOFT = (
 export function SignInChoices() {
   const [available, setAvailable] = useState<string[]>([]);
   const [adult, setAdult] = useState(false);
+  const [email, setEmail] = useState('');
+  const [pending, setPending] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => void providers().then(setAvailable), []);
+
+  async function run(step: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    try {
+      await step();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sendCode = () =>
+    run(async () => {
+      setPending(await requestCode(email));
+      setCode('');
+    });
+
+  const signIn = () =>
+    run(async () => {
+      try {
+        await verifyCode(pending!, code);
+      } catch (err) {
+        const data = (err as { data?: { pending?: string } }).data;
+        if (data?.pending) setPending(data.pending);
+        throw err;
+      }
+      location.reload();
+    });
+
+  const submit = (step: () => void) => (e: Event) => {
+    e.preventDefault();
+    step();
+  };
+  const alert = error && (
+    <p role="alert" class="text-sm text-ink">
+      {error}
+    </p>
+  );
+
+  if (pending) {
+    return (
+      <form class="space-y-3" onSubmit={submit(signIn)}>
+        <p class="text-sm text-ink-2">
+          We sent a code to <span class="font-medium text-ink">{email}</span>. It can take a minute to arrive.
+        </p>
+        <input
+          class="field w-full text-center text-lg tracking-[0.3em] tabular-nums"
+          aria-label="Code from the email"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={8}
+          required
+          autoFocus
+          value={code}
+          onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ''))}
+        />
+        {alert}
+        <button type="submit" class="btn w-full justify-center" disabled={busy || code.length < 6}>
+          Sign in
+        </button>
+        <div class="flex justify-between text-sm">
+          <button type="button" class="link" onClick={() => (setPending(null), setError(''))}>
+            Use a different email
+          </button>
+          <button type="button" class="link" disabled={busy} onClick={sendCode}>
+            Send a new code
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   const choice = (id: string, label: string, mark: preact.ComponentChildren) => (
     <button type="button" class="btn btn-secondary w-full justify-center gap-2.5" disabled={!adult} onClick={() => startSignIn(id)}>
@@ -41,7 +119,28 @@ export function SignInChoices() {
     <div class="space-y-2.5">
       {available.includes('google') && choice('google', 'Continue with Google', GOOGLE)}
       {available.includes('microsoft') && choice('microsoft', 'Continue with Microsoft', MICROSOFT)}
-      {choice('email', 'Continue with email', <Icon name="mail" size={16} />)}
+      {available.length > 0 && (
+        <p class="flex items-center gap-3 py-1 text-xs text-ink-3 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+          or
+        </p>
+      )}
+      <form class="space-y-2.5" onSubmit={submit(sendCode)}>
+        <input
+          class="field w-full"
+          type="email"
+          aria-label="Email address"
+          placeholder="you@example.com"
+          autoComplete="email"
+          required
+          value={email}
+          onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+        />
+        {alert}
+        <button type="submit" class="btn w-full justify-center gap-2.5" disabled={!adult || busy}>
+          <Icon name="mail" size={16} />
+          Email me a code
+        </button>
+      </form>
       <label class="flex items-start gap-2.5 pt-2 text-sm text-ink-2">
         <input
           type="checkbox"

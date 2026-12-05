@@ -66,13 +66,32 @@ export async function providers(): Promise<string[]> {
   return r?.ok ? ((await r.json()) as { providers: string[] }).providers : [];
 }
 
-function signInUrl(provider: string, next = location.pathname + location.search): string {
-  return `/api/auth/login?${new URLSearchParams({ provider, next })}`;
-}
-
+/** Sign in with Google or Microsoft, coming back to this page. */
 export function startSignIn(provider: string) {
   track('sign_in_start', { provider });
-  location.href = signInUrl(provider);
+  location.href = `/api/auth/login?${new URLSearchParams({ provider, next: location.pathname + location.search })}`;
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+  const data = ((await r?.json().catch(() => null)) ?? {}) as T & { error?: string };
+  if (!r?.ok) throw Object.assign(new Error(data.error ?? 'Something went wrong. Try again.'), { data });
+  return data;
+}
+
+/** Email a one-time code. Returns the state to send back with the code. */
+export async function requestCode(email: string): Promise<string> {
+  track('sign_in_start', { provider: 'email' });
+  return (await post<{ pending: string }>('/api/auth/email', { email })).pending;
+}
+
+/**
+ * Check the code and start the session. On a wrong code the error carries a fresh state to retry
+ * with (data.pending); data.expired means a new code is needed.
+ */
+export async function verifyCode(pending: string, code: string): Promise<void> {
+  await post('/api/auth/code', { pending, code });
+  track('sign_in', { provider: 'email' });
 }
 
 export async function signOut() {

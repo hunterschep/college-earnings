@@ -173,9 +173,16 @@ Resources:
           # without one, and the site only offers email codes, Google and Microsoft.
           AllowedFirstAuthFactors: [PASSWORD, EMAIL_OTP]
       MfaConfiguration: 'OFF' # one-time codes are the factor; required MFA would block them
+      # No self-service password reset: accounts have no password to reset.
       AccountRecoverySetting:
         RecoveryMechanisms:
-          - { Name: verified_email, Priority: 1 }
+          - { Name: admin_only, Priority: 1 }
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+        EmailSubject: Your College Earnings code
+        EmailMessage: 'Your College Earnings code is {####}. It expires in 24 hours.'
+      LambdaConfig:
+        PreSignUp: !GetAtt SignUpGuard.Arn
       AdminCreateUserConfig:
         AllowAdminCreateUserOnly: false
       EmailConfiguration: !If
@@ -183,6 +190,50 @@ Resources:
         - EmailSendingAccount: DEVELOPER
           SourceArn: !Ref EmailSenderArn
         - EmailSendingAccount: COGNITO_DEFAULT
+
+  # Accounts are created only by the site's email-code flow (which tags its sign-ups) or by Google
+  # and Microsoft sign-in. This turns away managed login's own sign-up page, which asks for a
+  # password. Only holders of the app client's secret can call SignUp at all.
+  SignUpGuard:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Lets accounts be created only through the site or Google and Microsoft sign-in
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 128
+      Timeout: 3
+      Role: !GetAtt SignUpGuardRole.Arn
+      Code:
+        ZipFile: |
+          exports.handler = async (event) => {
+            if (event.triggerSource === 'PreSignUp_SignUp' && event.request.clientMetadata?.source !== 'site') {
+              throw new Error('Sign up on the site');
+            }
+            return event;
+          };
+
+  SignUpGuardRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+
+  SignUpGuardPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SignUpGuard
+      Action: lambda:InvokeFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !GetAtt UserPool.Arn
 
   UserPoolDomain:
     Type: AWS::Cognito::UserPoolDomain
@@ -232,7 +283,8 @@ Resources:
     Properties:
       UserPoolId: !Ref UserPool
       ClientName: site
-      GenerateSecret: false # PKCE protects the code exchange, which happens on the server
+      # The secret stays in the API: Cognito then refuses sign-up and sign-in calls from anyone else.
+      GenerateSecret: true
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid, email, profile]
@@ -245,7 +297,7 @@ Resources:
       ExplicitAuthFlows: [ALLOW_USER_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
       PreventUserExistenceErrors: ENABLED
       EnableTokenRevocation: true
-      AuthSessionValidity: 5
+      AuthSessionValidity: 10 # minutes to enter an emailed code
       IdTokenValidity: 60
       AccessTokenValidity: 60
       RefreshTokenValidity: 30
@@ -334,6 +386,7 @@ Resources:
           BUCKET: !Ref AnalyticsBucket
           USER_POOL_ID: !Ref UserPool
           CLIENT_ID: !Ref UserPoolClient
+          CLIENT_SECRET: !GetAtt UserPoolClient.ClientSecret
           AUTH_DOMAIN: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
           PROVIDERS: !Join [',', [!If [HasGoogle, google, !Ref AWS::NoValue], !If [HasMicrosoft, microsoft, !Ref AWS::NoValue]]]
 

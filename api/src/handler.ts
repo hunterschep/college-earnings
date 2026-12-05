@@ -1,7 +1,7 @@
 // Lambda entry point for /api/*, reached only through CloudFront.
 
 import { deleteMe, exportMe, getMe, patchPrefs, putCompares, putSaved, recordSignIn } from './account.js';
-import { authConfig, callback, clearSession, login, logout, session, type Session } from './auth.js';
+import { authConfig, callback, clearSession, emailCode, login, logout, session, verifyCode, type Session } from './auth.js';
 import { config } from './config.js';
 import { collect } from './events.js';
 import { fromEvent, json, type LambdaEvent, type Request, type Response } from './http.js';
@@ -18,6 +18,8 @@ const signedIn =
 const routes: Record<string, Handler> = {
   'POST /api/events': collect,
   'GET /api/auth/config': authConfig,
+  'POST /api/auth/email': emailCode,
+  'POST /api/auth/code': (req) => verifyCode(req, recordSignIn),
   'GET /api/auth/login': login,
   'GET /api/auth/callback': (req) => callback(req, recordSignIn),
   'POST /api/auth/logout': logout,

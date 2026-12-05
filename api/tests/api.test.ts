@@ -1,5 +1,12 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import {
+  CodeMismatchException,
+  CognitoIdentityProviderClient,
+  ConfirmSignUpCommand,
+  InitiateAuthCommand,
+  SignUpCommand,
+  UsernameExistsException,
+} from '@aws-sdk/client-cognito-identity-provider';
 import { gunzipSync } from 'node:zlib';
 import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
@@ -18,6 +25,7 @@ Object.assign(process.env, {
   AWS_REGION: 'us-east-1',
   USER_POOL_ID: POOL,
   CLIENT_ID: CLIENT,
+  CLIENT_SECRET: 'client-secret',
   AUTH_DOMAIN: AUTH,
   PROVIDERS: 'google',
 });
@@ -141,14 +149,18 @@ describe('sign-in', () => {
     expect(res.cookies![0]).toMatch(/^__Secure-ce_oauth=.+; Path=\/api\/auth; Max-Age=600; Secure; SameSite=Lax; HttpOnly$/);
   });
 
-  it('never redirects off the site after sign-in', async () => {
-    const res = await handler(event('GET', '/api/auth/login', { queryStringParameters: { next: '//evil.example/' } }));
+  it('never redirects off the site after sign-in, and only starts configured providers', async () => {
+    const res = await handler(event('GET', '/api/auth/login', { queryStringParameters: { provider: 'google', next: '//evil.example/' } }));
     const pending = res.cookies![0].split(';')[0].split('=')[1];
     expect(Buffer.from(pending.split('.')[2], 'base64url').toString()).toBe('/account/');
+    for (const provider of ['microsoft', 'email', '']) {
+      const other = await handler(event('GET', '/api/auth/login', { queryStringParameters: { provider } }));
+      expect(other.headers!.location).toBe(`${SITE}/account/?error=sign-in`);
+    }
   });
 
   it('completes sign-in, sets httpOnly session cookies and records the user', async () => {
-    const start = await handler(event('GET', '/api/auth/login', { queryStringParameters: { next: '/compare/' } }));
+    const start = await handler(event('GET', '/api/auth/login', { queryStringParameters: { provider: 'google', next: '/compare/' } }));
     const pending = start.cookies![0].split(';')[0];
     const state = new URL(start.headers!.location).searchParams.get('state')!;
     const calls = stubFetch({ id_token: idToken(), refresh_token: 'refresh-1' });
@@ -163,11 +175,70 @@ describe('sign-in', () => {
   });
 
   it('refuses a callback whose state does not match', async () => {
-    const start = await handler(event('GET', '/api/auth/login', {}));
+    const start = await handler(event('GET', '/api/auth/login', { queryStringParameters: { provider: 'google' } }));
     const res = await handler(
       event('GET', '/api/auth/callback', { cookies: [start.cookies![0].split(';')[0]], queryStringParameters: { code: 'c', state: 'forged' } }),
     );
     expect(res.headers!.location).toBe(`${SITE}/account/?error=sign-in`);
+  });
+});
+
+describe('email codes', () => {
+  const SESSION = 's'.repeat(40);
+  const meta = { $metadata: {}, message: 'x' };
+  const pendingOf = (res: { body?: string }) => JSON.parse(Buffer.from(JSON.parse(res.body!).pending, 'base64url').toString());
+  const post = (path: string, body: object) => handler(event('POST', path, { body: JSON.stringify(body) }));
+
+  it('signs up a new address without a password, only through the site', async () => {
+    const send = vi.spyOn(CognitoIdentityProviderClient.prototype, 'send').mockResolvedValue({ Session: SESSION } as never);
+    const res = await post('/api/auth/email', { email: ' New@Example.com ' });
+    expect(res.statusCode).toBe(200);
+    expect(pendingOf(res)).toEqual({ flow: 'new', email: 'new@example.com', session: SESSION });
+    const input = (send.mock.calls[0][0] as SignUpCommand).input;
+    expect(input).toMatchObject({ Username: 'new@example.com', ClientMetadata: { source: 'site' } });
+    expect(input.SecretHash).toBeTruthy();
+    expect(input).not.toHaveProperty('Password');
+    expect((await post('/api/auth/email', { email: 'not-an-email' })).statusCode).toBe(400);
+  });
+
+  it('emails a sign-in code to an existing address', async () => {
+    const send = vi.spyOn(CognitoIdentityProviderClient.prototype, 'send').mockImplementation((async (cmd: unknown) => {
+      if (cmd instanceof SignUpCommand) throw new UsernameExistsException(meta);
+      return { ChallengeName: 'EMAIL_OTP', Session: SESSION };
+    }) as never);
+    const res = await post('/api/auth/email', { email: 'a@b.example' });
+    expect(pendingOf(res).flow).toBe('existing');
+    expect((send.mock.calls[1][0] as InitiateAuthCommand).input.AuthParameters).toMatchObject({
+      USERNAME: 'a@b.example',
+      PREFERRED_CHALLENGE: 'EMAIL_OTP',
+    });
+  });
+
+  it('confirms a new account with one code and starts the session', async () => {
+    stubFetch();
+    const db = vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockResolvedValue({} as never);
+    const send = vi
+      .spyOn(CognitoIdentityProviderClient.prototype, 'send')
+      .mockImplementation((async (cmd: unknown) =>
+        cmd instanceof ConfirmSignUpCommand
+          ? { Session: SESSION }
+          : { AuthenticationResult: { IdToken: idToken(), RefreshToken: 'refresh-2' } }) as never);
+    const pending = Buffer.from(JSON.stringify({ flow: 'new', email: 'a@b.example', session: SESSION })).toString('base64url');
+    const res = await post('/api/auth/code', { pending, code: '123456' });
+    expect(res.statusCode).toBe(200);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(res.cookies!.some((c) => c.startsWith('__Secure-ce_rt=refresh-2') && c.includes('HttpOnly'))).toBe(true);
+    expect(db).toHaveBeenCalledOnce();
+  });
+
+  it('rejects wrong codes and malformed state', async () => {
+    vi.spyOn(CognitoIdentityProviderClient.prototype, 'send').mockRejectedValue(new CodeMismatchException(meta));
+    const pending = Buffer.from(JSON.stringify({ flow: 'new', email: 'a@b.example', session: SESSION })).toString('base64url');
+    const wrong = await post('/api/auth/code', { pending, code: '000000' });
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.cookies ?? []).toHaveLength(0);
+    expect((await post('/api/auth/code', { pending: 'garbage', code: '123456' })).statusCode).toBe(400);
+    expect((await post('/api/auth/code', { pending, code: 'abc' })).statusCode).toBe(400);
   });
 });
 
@@ -190,7 +261,8 @@ describe('account', () => {
   });
 
   it('refreshes an expired session with the refresh token', async () => {
-    stubFetch({ id_token: idToken() });
+    stubFetch();
+    vi.spyOn(CognitoIdentityProviderClient.prototype, 'send').mockResolvedValue({ AuthenticationResult: { IdToken: idToken() } } as never);
     vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockResolvedValue({ Item: profile } as never);
     const res = await handler(event('GET', '/api/me', { cookies: ['__Secure-ce_rt=refresh-1'] }));
     expect(res.statusCode).toBe(200);
@@ -208,6 +280,6 @@ describe('account', () => {
     expect(del.statusCode).toBe(204);
     expect(del.cookies!.every((c) => c.includes('Max-Age=0'))).toBe(true);
     expect(db).toHaveBeenCalledTimes(2);
-    expect(cognito).toHaveBeenCalledOnce();
+    expect(cognito).toHaveBeenCalledTimes(2); // revoke the refresh token, then delete the user
   });
 });
