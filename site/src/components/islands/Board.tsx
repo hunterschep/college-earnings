@@ -348,7 +348,7 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
   );
 }
 
-export default function Board({ states }: { states: { code: string; name: string }[] }) {
+export default function Board() {
   const token = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shared') : null;
   const readOnly = token != null;
   const [items, setItems] = useState<SavedItem[] | null>(null);
@@ -462,7 +462,7 @@ export default function Board({ states }: { states: { code: string; name: string
           </div>
           {editing && (
             <div class="border-b border-line bg-sunken/40 p-4 sm:p-5">
-              <ProfileForm states={states} />
+              <ProfileForm />
               <p class="mt-3 text-xs text-ink-3">
                 Fit compares your SAT with each college's average and its admission rate. It's a rough guide, not a prediction.
               </p>

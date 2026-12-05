@@ -345,6 +345,20 @@ test('the profile personalizes the board: major pay, out-of-state cost and fit',
   expect(await page.evaluate(() => localStorage.getItem('home-state'))).toBe('MI');
 });
 
+test('college pages show the price, fit and major pay for the reader', async ({ page }) => {
+  await page.goto(SCHOOL);
+  await expect(page.getByRole('button', { name: 'Add your profile' })).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem('income-bracket', '3');
+    localStorage.setItem('sat-score', '1420');
+    localStorage.setItem('intended-major', JSON.stringify({ id: '2701', name: 'Mathematics' }));
+  });
+  await page.reload();
+  await expect(page.getByText('Your price, $75-110K income')).toBeVisible();
+  await expect(page.getByText('Your fit')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Your major: Mathematics/ })).toBeVisible();
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
