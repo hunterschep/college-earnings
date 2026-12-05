@@ -1,19 +1,56 @@
 ---
 import SchoolRankings from '../../components/islands/SchoolRankings';
+import Avatar from '../../components/ui/Avatar.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
+import Stage from '../../components/ui/Stage.astro';
 import Layout from '../../layouts/Layout.astro';
+import { schoolPath, schools } from '../../lib/data';
+import { money, number, ordinal, shortSchool } from '../../lib/format';
+
+const ranked = schools.filter((s) => s.rank5 != null);
+const topEarn = [...ranked].sort((a, b) => (a.rank5 as number) - (b.rank5 as number))[0];
+const topMix = schools.filter((s) => s.mixRank != null).sort((a, b) => (a.mixRank as number) - (b.mixRank as number))[0];
+const leaders = [
+  { label: 'Highest graduate earnings', s: topEarn, value: money(topEarn.earn[2], true) },
+  { label: 'Best within each major', s: topMix, value: ordinal(Math.round(topMix.mixPct ?? 0)) },
+];
 ---
 
 <Layout title="Colleges ranked by graduate earnings" description="Every U.S. college ranked by graduates' earnings, or by how well each major pays compared with the same major elsewhere.">
   <PageHeader
     title="Colleges ranked by graduate earnings"
     crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: 'Colleges' }]}
-    lede="Rank by overall graduate earnings, or by how each college's majors compare with the same major everywhere else. The second view separates colleges that pay well within each major from ones that mostly offer high-paying majors."
+    lede="Every college with reported earnings, by overall graduate pay or by how its majors compare with the same major everywhere else."
   />
   <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
-    <div class="min-h-[60rem]"><SchoolRankings client:load /></div>
-    <p class="mt-4 text-xs text-ink-3">
-      Rankings describe graduates, not the effect of the college. <a class="link-quiet underline underline-offset-2" href="/methodology/#limits">What this data can't tell you</a>
-    </p>
+    <Stage title="Rankings / Colleges" sticky>
+      <div class="min-h-[60rem]"><SchoolRankings client:load /></div>
+      <Fragment slot="pane">
+        <p class="text-xs text-ink-3">Colleges ranked</p>
+        <p class="mt-1 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] tnum">{number(ranked.length)}</p>
+        <p class="mt-3 text-sm text-ink-2">
+          Two views. Graduate earnings ranks every college by its graduates' median pay. Within each major ranks each college's majors against the same major
+          elsewhere, so a college full of high-paying majors doesn't win just for that.
+        </p>
+        <div class="mt-5 space-y-2.5">
+          {
+            leaders.map((l) => (
+              <a class="flex items-center gap-3 rounded-xl bg-white/60 p-3 hover:bg-white/80" href={schoolPath(l.s)}>
+                <Avatar id={l.s.id} name={l.s.name} size="md" />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[11px] text-ink-3">{l.label}</span>
+                  <span class="block truncate text-sm font-medium">{shortSchool(l.s.display)}</span>
+                </span>
+                <span class="text-sm font-semibold tnum">{l.value}</span>
+              </a>
+            ))
+          }
+        </div>
+        <p class="mt-5 border-t border-white/70 pt-4 text-[11px] leading-relaxed text-ink-3">
+          Rankings describe graduates, not the effect of the college.{' '}
+          <a class="underline underline-offset-2 hover:text-ink" href="/methodology/#limits">What this data can't tell you</a>
+        </p>
+      </Fragment>
+    </Stage>
   </div>
 </Layout>

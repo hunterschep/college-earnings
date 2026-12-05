@@ -41,7 +41,7 @@ export default function SchoolRankings() {
   const pageRows = list.slice(page * PAGE, page * PAGE + PAGE);
 
   return (
-    <div class="card overflow-hidden">
+    <div>
       <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <Seg
           label="Rank by"
@@ -83,10 +83,10 @@ export default function SchoolRankings() {
                 <th scope="col" data-num class="hidden sm:table-cell">
                   {mode === 'earn' ? 'Within each major' : '5 years out'}
                 </th>
-                <th scope="col" data-num class="hidden md:table-cell">
+                <th scope="col" data-num class="hidden lg:table-cell">
                   Net price
                 </th>
-                <th scope="col" data-num class="hidden md:table-cell">
+                <th scope="col" data-num class="hidden xl:table-cell">
                   Admission rate
                 </th>
               </tr>
@@ -101,17 +101,17 @@ export default function SchoolRankings() {
                     <td>
                       <Rank n={i + 1} />
                     </td>
-                    <td class="min-w-[15rem]">
+                    <td class="w-full max-w-0 sm:min-w-[13rem]">
                       <CollegeCell id={r.id} name={r.name} logo={r.logo} url={r.url} st={r.st} ctl={r.ctl} />
                     </td>
                     <td data-num>{mode === 'earn' ? earn : mix}</td>
                     <td data-num class="hidden sm:table-cell">
                       {mode === 'earn' ? mix : earn}
                     </td>
-                    <td data-num class="hidden tnum text-ink-2 md:table-cell">
+                    <td data-num class="hidden tnum text-ink-2 lg:table-cell">
                       {r.net != null ? money(r.net) : '-'}
                     </td>
-                    <td data-num class="hidden tnum text-ink-2 md:table-cell">
+                    <td data-num class="hidden tnum text-ink-2 xl:table-cell">
                       {r.admit != null ? share(r.admit) : '-'}
                     </td>
                   </tr>
