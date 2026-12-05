@@ -319,6 +319,7 @@ describe('account', () => {
       { due: '2027-1-5' },
       { loans: -5 },
       { loans: 200000 },
+      { field: 'economics' },
     ]) {
       expect((await handler(event('PUT', '/api/me/saved', { ...auth, body: JSON.stringify({ items: [{ ...item, ...bad }] }) }))).statusCode).toBe(
         400,

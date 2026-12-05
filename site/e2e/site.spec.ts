@@ -381,6 +381,14 @@ test('program pages show the same major at the other colleges on the list', asyn
   await expect(page.getByRole('link', { name: /Same major, University of Michigan/ })).toBeVisible();
 });
 
+test('each college on the board can show a different major', async ({ page }) => {
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify([LIST[0]]));
+  await page.goto('/list/');
+  await page.getByRole('button', { name: 'Show details for Boston College' }).click();
+  await page.getByLabel('Major to compare here').selectOption({ label: 'Economics' });
+  await expect(page.locator('table.dt tbody tr').first()).toContainText('Economics');
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');

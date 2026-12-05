@@ -19,6 +19,7 @@ export interface SavedItem {
   offer?: number;
   loans?: number;
   due?: string;
+  field?: string;
   note?: string;
   at?: number;
 }
@@ -39,6 +40,7 @@ export function savedItems(v: unknown): SavedItem[] | null {
     if (i.offer !== undefined && !(Number.isInteger(i.offer) && (i.offer as number) >= 0 && (i.offer as number) <= 200_000)) return null;
     if (i.loans !== undefined && !(Number.isInteger(i.loans) && (i.loans as number) >= 0 && (i.loans as number) <= 100_000)) return null;
     if (i.due !== undefined && !(typeof i.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.due))) return null;
+    if (i.field !== undefined && !(typeof i.field === 'string' && /^\d{4}(-\d)?$/.test(i.field))) return null;
     if (i.note !== undefined && !str(i.note, 500)) return null;
     if (i.at !== undefined && !Number.isInteger(i.at)) return null;
     out.push({
@@ -53,6 +55,7 @@ export function savedItems(v: unknown): SavedItem[] | null {
       offer: i.offer as number | undefined,
       loans: i.loans as number | undefined,
       due: i.due as string | undefined,
+      field: i.field as string | undefined,
       note: i.note as string | undefined,
       at: i.at as number | undefined,
     });
