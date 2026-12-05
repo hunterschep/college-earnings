@@ -27,6 +27,8 @@ export interface Me {
   saved: SavedItem[];
   prefs: Prefs;
   compares: CompareSet[];
+  /** Token of the read-only link to My list, or null when sharing is off. */
+  share: string | null;
 }
 
 export const hasSession = () => accountsEnabled && document.cookie.split('; ').includes('ce_user=1');
@@ -94,6 +96,22 @@ export async function verifyCode(pending: string, code: string): Promise<void> {
   track('sign_in', { provider: 'email' });
 }
 
+/** Turn on the read-only link to My list; returns its token. */
+export async function createShare(): Promise<string> {
+  track('share', { what: 'list' });
+  return (await post<{ share: string }>('/api/me/share', {})).share;
+}
+
+export const deleteShare = () => send('DELETE', '/api/me/share');
+
+export const shareUrl = (token: string) => `${location.origin}/list/?shared=${token}`;
+
+/** Someone's shared list, or null when the link is wrong or turned off. */
+export async function loadShared(token: string): Promise<{ items: SavedItem[]; income: number | null } | null> {
+  const r = await fetch(`/api/share?${new URLSearchParams({ t: token })}`).catch(() => null);
+  return r?.ok ? ((await r.json()) as { items: SavedItem[]; income: number | null }) : null;
+}
+
 export async function signOut() {
   track('sign_out');
   const r = await fetch('/api/auth/logout', { method: 'POST' });
@@ -106,10 +124,15 @@ export async function deleteAccount() {
   location.href = '/';
 }
 
-/** Local entries first, then the account's entries this browser doesn't have. */
+/** Everything in either list; where both have an entry, the one edited last wins. */
 export function mergeSaved(local: SavedItem[], remote: SavedItem[]): SavedItem[] {
+  const theirs = new Map(remote.map((i) => [i.key, i]));
+  const merged = local.map((i) => {
+    const r = theirs.get(i.key);
+    return r && (r.at ?? 0) > (i.at ?? 0) ? r : i;
+  });
   const keys = new Set(local.map((i) => i.key));
-  return [...local, ...remote.filter((i) => !keys.has(i.key))];
+  return [...merged, ...remote.filter((i) => !keys.has(i.key))];
 }
 
 /** On each page: bring the account's list and income into this browser and keep them in step. */
@@ -118,8 +141,9 @@ export async function initAccountSync() {
   if (!user) return;
   const local = loadSaved();
   const merged = mergeSaved(local, user.saved);
-  if (merged.length !== local.length) replaceSaved(merged);
-  if (merged.length !== user.saved.length) queueList();
+  const same = (a: SavedItem[]) => JSON.stringify(a) === JSON.stringify(merged);
+  if (!same(local)) replaceSaved(merged);
+  if (!same(user.saved)) queueList();
   if (user.prefs.income != null && savedIncome() === -1) saveIncome(user.prefs.income, true);
   onSavedChange(queueList);
   window.addEventListener(PREFS_EVENT, (e) => savePrefs((e as CustomEvent<Prefs>).detail).catch(() => undefined));

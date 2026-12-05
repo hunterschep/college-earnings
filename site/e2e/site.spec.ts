@@ -137,17 +137,15 @@ test('unknown pages return the not found page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page doesn't exist");
 });
 
-test('my list saves a college and opens it in compare', async ({ page }) => {
+test('my list saves a college and opens it on the board', async ({ page }) => {
   await page.goto(SCHOOL);
   await page.locator('astro-island[component-url*="SaveButton"]:not([ssr])').waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /My list, 1 saved/ }).click();
-  await page
-    .getByRole('dialog', { name: 'My list' })
-    .getByRole('link', { name: /Compare this college/ })
-    .click();
-  await expect(page).toHaveURL(/compare\/\?s=164924/);
+  await page.getByRole('dialog', { name: 'My list' }).getByRole('link', { name: 'Open my colleges' }).click();
+  await expect(page).toHaveURL(/\/list\/$/);
+  await expect(page.locator('table.dt').getByRole('link', { name: 'Boston College' })).toBeVisible();
 });
 
 test('product pages and brand assets are served', async ({ page, request }) => {
@@ -273,7 +271,48 @@ const ME = {
   ],
   prefs: { income: 2 },
   compares: [{ name: 'Finalists', ids: [164924, 166683] }],
+  share: null,
 };
+
+const LIST = [
+  { key: 'school:164924', kind: 'school', name: 'Boston College', sub: 'Chestnut Hill, MA', url: SCHOOL, schoolId: 164924, at: 1 },
+  {
+    key: 'program:166683:1107',
+    kind: 'program',
+    name: 'Computer Science at MIT',
+    sub: "Bachelor's",
+    url: '/majors/',
+    schoolId: 166683,
+    status: 'applied',
+    at: 1,
+  },
+];
+
+test('the college board tracks status and aid offers against cost and pay', async ({ page }) => {
+  await page.addInitScript((v) => !localStorage.getItem('saved-items') && localStorage.setItem('saved-items', v), JSON.stringify(LIST));
+  await page.goto('/list/');
+  const board = page.locator('table.dt');
+  await expect(board.getByRole('link', { name: 'Boston College' })).toBeVisible();
+  await expect(board.getByRole('link', { name: 'MIT' })).toBeVisible();
+  await page.getByLabel('Status for Boston College').locator('visible=true').selectOption('admitted');
+  await page.getByRole('button', { name: 'Show details for MIT' }).click();
+  await page.getByLabel('Yearly cost from your aid offer').fill('12000');
+  await page.getByLabel('Yearly cost from your aid offer').press('Enter');
+  await expect(board.getByText('Your offer')).toBeVisible();
+  await expect(board.getByText('$12,000').first()).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('saved-items') ?? '[]'));
+  expect(saved.find((i: { key: string }) => i.key === 'school:164924').status).toBe('admitted');
+  expect(saved.find((i: { key: string }) => i.key === 'program:166683:1107').offer).toBe(12000);
+  await expect(page.getByText('Best value')).toBeVisible();
+});
+
+test('a shared list opens read-only', async ({ page }) => {
+  await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
+  await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
+  await expect(page.getByText('Shared list')).toBeVisible();
+  await expect(page.locator('table.dt').getByRole('link', { name: 'Boston College' })).toBeVisible();
+  await expect(page.locator('select.status')).toHaveCount(0);
+});
 
 test('analytics sends an anonymous page view', async ({ page }) => {
   await page.route('**/api/events', (route) => route.fulfill({ status: 204 }));

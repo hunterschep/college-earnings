@@ -1,4 +1,4 @@
-// Header menu for "My list": everything saved in this browser, with a shortcut to compare.
+// Header menu for "My list": everything saved, with shortcuts to the full board (/list/) and compare.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { clearSaved, compareIds, loadSaved, onSavedChange, removeSaved, type SavedItem } from '../../lib/saved';
@@ -90,12 +90,19 @@ export default function SavedMenu() {
                   </li>
                 ))}
               </ul>
-              {ids.length > 0 && (
-                <a class="btn mt-2 w-full" href={`/compare/?s=${ids.join(',')}`}>
-                  <Icon name="compare" size={15} />
-                  Compare {ids.length === 1 ? 'this college' : `${ids.length} colleges`}
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <a class="btn" href="/list/">
+                  Open my colleges
                 </a>
-              )}
+                {ids.length > 1 ? (
+                  <a class="btn btn-secondary" href={`/compare/?s=${ids.join(',')}`}>
+                    <Icon name="compare" size={15} />
+                    Compare {ids.length}
+                  </a>
+                ) : (
+                  <span />
+                )}
+              </div>
             </>
           )}
         </div>

@@ -1,5 +1,19 @@
-// "My list": colleges, majors and programs saved in this browser. No account; the list
-// lives in localStorage and every island listening for SAVED_EVENT updates together.
+// "My list": colleges, majors and programs saved in this browser, and synced to the account when
+// signed in (lib/account.ts). Colleges and programs also carry the user's own decision notes:
+// where the application stands, the yearly cost from their aid offer, and a note. Every island
+// listening for SAVED_EVENT updates together.
+
+/** Where an application stands, in decision order. */
+export const STATUSES = {
+  considering: 'Considering',
+  applying: 'Applying',
+  applied: 'Applied',
+  admitted: 'Admitted',
+  waitlisted: 'Waitlisted',
+  committed: 'Committed',
+  declined: 'Not going',
+} as const;
+export type Status = keyof typeof STATUSES;
 
 export interface SavedItem {
   key: string; // "school:164924", "program:164924:1107", "major:1107"
@@ -9,7 +23,15 @@ export interface SavedItem {
   url: string;
   schoolId?: number;
   logo?: boolean;
+  status?: Status;
+  /** Yearly cost after grants from the user's aid offer, in dollars. */
+  offer?: number;
+  note?: string;
+  /** When this entry last changed (ms), so devices keep the newest edit. */
+  at?: number;
 }
+
+export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'note'>>;
 
 import { track } from './analytics';
 import { isSitePath, readList, writeStored } from './storage';
@@ -20,7 +42,14 @@ const MAX_ITEMS = 50;
 
 const isSavedItem = (i: unknown): i is SavedItem => {
   const x = i as Partial<SavedItem> | null;
-  return typeof x?.key === 'string' && typeof x.name === 'string' && isSitePath(x.url);
+  return (
+    typeof x?.key === 'string' &&
+    typeof x.name === 'string' &&
+    isSitePath(x.url) &&
+    (x.status === undefined || x.status in STATUSES) &&
+    (x.offer === undefined || Number.isFinite(x.offer)) &&
+    (x.note === undefined || typeof x.note === 'string')
+  );
 };
 
 export function loadSaved(): SavedItem[] {
@@ -35,7 +64,7 @@ function store(items: SavedItem[]) {
 export function toggleSaved(item: SavedItem): boolean {
   const items = loadSaved();
   const exists = items.some((i) => i.key === item.key);
-  store(exists ? items.filter((i) => i.key !== item.key) : [item, ...items]);
+  store(exists ? items.filter((i) => i.key !== item.key) : [{ ...item, at: Date.now() }, ...items]);
   track(exists ? 'unsave' : 'save', { kind: item.kind });
   return !exists;
 }
@@ -44,6 +73,14 @@ export function toggleSaved(item: SavedItem): boolean {
 export function replaceSaved(items: SavedItem[]) {
   store(items);
 }
+
+/** Change an entry's status, offer or note; undefined values clear them. */
+export function updateSaved(key: string, notes: SavedNotes) {
+  store(loadSaved().map((i) => (i.key === key ? clean({ ...i, ...notes, at: Date.now() }) : i)));
+}
+
+const clean = (i: SavedItem): SavedItem =>
+  Object.fromEntries(Object.entries(i).filter(([, v]) => v !== undefined && v !== '')) as unknown as SavedItem;
 
 export function removeSaved(key: string) {
   store(loadSaved().filter((i) => i.key !== key));

@@ -8,7 +8,7 @@ import { track } from '../../lib/analytics';
 import { savedIncome } from '../../lib/prefs';
 import { ResultIcon, useSearch } from './Search';
 import { Icon, SchoolLogo, Seg, SelectField } from './ui';
-import { cached, loadJson } from '../../lib/load';
+import { loadSchool, type SchoolData } from '../../lib/load';
 
 const YEARS = [1, 4, 5, 7];
 const MAX = 4;
@@ -17,24 +17,6 @@ const SUGGESTED = [
   { label: 'UCLA, USC, UC Berkeley', ids: [110662, 123961, 110635] },
   { label: 'Michigan, Ohio State, Penn State', ids: [170976, 204796, 214777] },
 ];
-
-interface SchoolData {
-  id: number;
-  name: string;
-  city: string;
-  state: string;
-  url: string;
-  earn: (number | null)[];
-  netPrice: number | null;
-  netByIncome: (number | null)[];
-  debt: number | null;
-  admit: number | null;
-  completion: number | null;
-  logo: boolean;
-  programs: ProgramRow[];
-}
-
-const loadSchool = cached((id: number) => loadJson<SchoolData>(`/data/schools/${id}.json`, `College ${id}`));
 
 /** Ramp step 1-5 for an earnings value on a shared scale. */
 function step(v: number, lo: number, hi: number): number {

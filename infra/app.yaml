@@ -356,7 +356,7 @@ Resources:
                 Action: s3:PutObject
                 Resource: !Sub '${AnalyticsBucket.Arn}/events/*'
               - Effect: Allow
-                Action: [dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
                 Resource: !GetAtt UsersTable.Arn
               - Effect: Allow
                 Action: cognito-idp:AdminDeleteUser

@@ -173,6 +173,21 @@ describe('account sync', () => {
     const item = (key: string) => ({ key, kind: 'school' as const, name: key, sub: '', url: `/schools/${key}/` });
     expect(mergeSaved([item('a'), item('b')], [item('b'), item('c')]).map((i) => i.key)).toEqual(['a', 'b', 'c']);
   });
+  it('keeps the newest edit of an entry from either side', async () => {
+    const { mergeSaved } = await import('../src/lib/account');
+    const item = { key: 'school:1', kind: 'school' as const, name: 'A', sub: '', url: '/schools/a-1/' };
+    const local = { ...item, status: 'considering' as const, at: 1 };
+    const remote = { ...item, status: 'admitted' as const, at: 2 };
+    expect(mergeSaved([local], [remote])[0].status).toBe('admitted');
+    expect(mergeSaved([{ ...local, at: 3 }], [remote])[0].status).toBe('considering');
+  });
+  it('drops saved notes with values the board does not know', async () => {
+    const { loadSaved } = await import('../src/lib/saved');
+    const good = { key: 'school:1', kind: 'school', name: 'A', sub: '', url: '/schools/a-1/', status: 'applied', offer: 21000, note: 'Visit in May' };
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify([good, { ...good, key: 'school:2', status: 'maybe' }]) });
+    expect(loadSaved()).toEqual([good]);
+    vi.unstubAllGlobals();
+  });
 });
 
 describe('consent', () => {

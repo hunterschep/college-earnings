@@ -1,0 +1,14 @@
+---
+import Board from '../components/islands/Board';
+import PageHeader from '../components/ui/PageHeader.astro';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="My colleges" description="Your college list: cost at your family income, what graduates earn, and your applications, offers and notes." noindex>
+  <PageHeader title="My colleges" eyebrow="My list" lede="Your colleges side by side: what each costs your family, what graduates earn, and where every application stands." />
+  <div class="mx-auto mt-8 max-w-7xl px-4 pb-12 sm:px-6">
+    <div class="min-h-[28rem]">
+      <Board client:load />
+    </div>
+  </div>
+</Layout>

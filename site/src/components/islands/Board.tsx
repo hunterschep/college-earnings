@@ -1,0 +1,509 @@
+// /list/: My colleges, a decision board for every college and program on My list. Each row joins
+// the user's own notes (application status, the yearly cost from their aid offer, a note) with
+// the data: net price at their family income, four years of cost, debt and graduate earnings.
+// Signed-in users can share a read-only link (?shared=token), which this island also renders.
+
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { createShare, deleteShare, hasSession, loadMe, loadShared, shareUrl, type Me } from '../../lib/account';
+import { markSvg } from '../../lib/brand';
+import { INCOME_BRACKETS, money, ratio, share as pct, shortMajor, shortSchool } from '../../lib/format';
+import { loadSchool, type SchoolData } from '../../lib/load';
+import { PREFS_EVENT, saveIncome, savedIncome } from '../../lib/prefs';
+import type { ProgramRow } from '../../lib/rows';
+import { STATUSES, loadSaved, onSavedChange, removeSaved, updateSaved, type SavedItem, type Status } from '../../lib/saved';
+import { SignInDialog } from './SignIn';
+import { Empty, Icon, SchoolLogo, Seg, SelectField, SkeletonRows } from './ui';
+
+interface Row {
+  item: SavedItem;
+  school: SchoolData;
+  program?: ProgramRow;
+  title: string;
+  sub: string;
+  earn: (number | null)[];
+  /** Yearly cost: the user's offer, else net price at their income. */
+  yearly: number | null;
+  fromOffer: boolean;
+  debt: number | null;
+  /** Four years of cost against first-year pay; lower is better. */
+  value: number | null;
+}
+
+type Sort = 'status' | 'pay' | 'cost' | 'value';
+const ORDER = Object.keys(STATUSES) as Status[];
+const statusRank = (s?: Status) => (s ? ORDER.indexOf(s) : -1);
+
+function buildRow(item: SavedItem, school: SchoolData, income: number): Row {
+  const program = item.kind === 'program' ? school.programs.find((p) => item.key === `program:${p.s}:${p.c}`) : undefined;
+  const earn = program?.e ?? school.earn;
+  const net = income >= 0 ? (school.netByIncome[income] ?? school.netPrice) : school.netPrice;
+  const yearly = item.offer ?? net;
+  return {
+    item,
+    school,
+    program,
+    title: shortSchool(school.name),
+    sub: program ? shortMajor(program.major) : 'All majors',
+    earn,
+    yearly,
+    fromOffer: item.offer != null,
+    debt: program?.debt ?? school.debt,
+    value: yearly != null && earn[0] ? (yearly * 4) / earn[0] : null,
+  };
+}
+
+function sortRows(rows: Row[], sort: Sort): Row[] {
+  const last = (v: number | null, dir: 1 | -1) => (v == null ? Infinity : dir * v);
+  const by: Record<Sort, (r: Row) => number> = {
+    status: (r) => -statusRank(r.item.status),
+    pay: (r) => last(r.earn[2], -1),
+    cost: (r) => last(r.yearly, 1),
+    value: (r) => last(r.value, 1),
+  };
+  return [...rows].sort((a, b) => by[sort](a) - by[sort](b) || a.title.localeCompare(b.title));
+}
+
+/** The best row by a measure, ignoring missing values. */
+function best(rows: Row[], pick: (r: Row) => number | null, lowest: boolean): Row | undefined {
+  return rows
+    .filter((r) => pick(r) != null && r.item.status !== 'declined')
+    .sort((a, b) => (lowest ? 1 : -1) * ((pick(a) as number) - (pick(b) as number)))[0];
+}
+
+function StatusPill({ item, readOnly }: { item: SavedItem; readOnly: boolean }) {
+  const value = item.status ?? 'considering';
+  if (readOnly)
+    return (
+      <span class="status inline-flex items-center" data-status={value}>
+        {STATUSES[value]}
+      </span>
+    );
+  return (
+    <select
+      class="status"
+      data-status={value}
+      aria-label={`Status for ${item.name}`}
+      value={value}
+      onChange={(e) => updateSaved(item.key, { status: (e.target as HTMLSelectElement).value as Status })}
+    >
+      {ORDER.map((s) => (
+        <option value={s}>{STATUSES[s]}</option>
+      ))}
+    </select>
+  );
+}
+
+/** Dollar input that saves on blur or Enter; empty clears it. */
+function OfferInput({ item }: { item: SavedItem }) {
+  const [text, setText] = useState(item.offer != null ? String(item.offer) : '');
+  useEffect(() => setText(item.offer != null ? String(item.offer) : ''), [item.offer]);
+  const commit = () => {
+    const n = Math.round(Number(text.replace(/[^\d.]/g, '')));
+    updateSaved(item.key, { offer: text.trim() && Number.isFinite(n) ? Math.min(n, 200_000) : undefined });
+  };
+  return (
+    <label class="block text-sm">
+      <span class="mb-1.5 block font-medium">Yearly cost from your aid offer</span>
+      <span class="relative block">
+        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">$</span>
+        <input
+          class="field w-full pl-6 tnum"
+          inputMode="numeric"
+          placeholder="Cost after grants and scholarships"
+          value={text}
+          onInput={(e) => setText((e.target as HTMLInputElement).value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        />
+      </span>
+    </label>
+  );
+}
+
+function NoteInput({ item }: { item: SavedItem }) {
+  const [text, setText] = useState(item.note ?? '');
+  return (
+    <label class="block text-sm">
+      <span class="mb-1.5 block font-medium">Notes</span>
+      <textarea
+        class="field h-[4.5rem] w-full resize-none py-2"
+        maxLength={500}
+        placeholder="Visit dates, deadlines, what you liked"
+        value={text}
+        onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
+        onBlur={() => text !== (item.note ?? '') && updateSaved(item.key, { note: text.trim() || undefined })}
+      />
+    </label>
+  );
+}
+
+function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
+  const facts: [string, string][] = [
+    ['1 year out', money(row.earn[0])],
+    ['5 years out', money(row.earn[2])],
+    ['7 years out', money(row.earn[3])],
+    ['Typical debt', money(row.debt)],
+    ['Admission rate', pct(row.school.admit)],
+    ['Graduation rate', pct(row.school.completion)],
+  ];
+  return (
+    <div class="grid gap-5 bg-sunken/40 px-4 py-4 sm:px-5 lg:grid-cols-[1fr_1fr]">
+      <dl class="grid grid-cols-3 gap-x-4 gap-y-3 text-sm">
+        {facts.map(([k, v]) => (
+          <div>
+            <dt class="text-xs text-ink-3">{k}</dt>
+            <dd class="mt-0.5 font-semibold tnum">{v}</dd>
+          </div>
+        ))}
+        <div class="col-span-3 flex flex-wrap gap-2 pt-1">
+          <a class="btn btn-secondary btn-sm" href={row.item.url}>
+            Open {row.program ? 'program' : 'college'}
+          </a>
+          {!readOnly && (
+            <button type="button" class="btn btn-ghost btn-sm" onClick={() => removeSaved(row.item.key)}>
+              Remove from list
+            </button>
+          )}
+        </div>
+      </dl>
+      {!readOnly && (
+        <div class="space-y-3">
+          <OfferInput item={row.item} />
+          <NoteInput item={row.item} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ShareControl({ me, onChange }: { me: Me; onChange: (token: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const toggle = async () => onChange(me.share ? (await deleteShare(), null) : await createShare());
+  const copy = async () => {
+    await navigator.clipboard.writeText(shareUrl(me.share!));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div class="relative">
+      <button type="button" class="btn btn-ghost btn-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="share" size={14} />
+        Share
+      </button>
+      {open && (
+        <div class="glass absolute right-0 top-9 z-30 w-72 rounded-xl p-4 text-left text-sm text-ink reveal">
+          <p class="font-medium">Share a read-only link</p>
+          <p class="mt-1 text-xs text-ink-2">Anyone with the link sees your colleges, statuses and offers. Notes stay private.</p>
+          {me.share ? (
+            <>
+              <input class="field mt-3 w-full text-xs" readOnly value={shareUrl(me.share)} onFocus={(e) => (e.target as HTMLInputElement).select()} />
+              <div class="mt-2 flex gap-2">
+                <button type="button" class="btn btn-sm flex-1" onClick={() => void copy()}>
+                  {copied ? 'Copied' : 'Copy link'}
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" onClick={() => void toggle()}>
+                  Turn off
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" class="btn btn-sm mt-3 w-full" onClick={() => void toggle()}>
+              Create link
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn: boolean; readOnly: boolean; onSignIn: () => void }) {
+  // The standouts; a college that wins several shows once, with each fact it wins on.
+  const wins = [
+    { label: 'Best value', row: best(rows, (r) => r.value, true), fact: (r: Row) => `${ratio(r.value)} cost to first-year pay` },
+    { label: 'Highest pay', row: best(rows, (r) => r.earn[2], false), fact: (r: Row) => `${money(r.earn[2])} five years out` },
+    { label: 'Lowest yearly cost', row: best(rows, (r) => r.yearly, true), fact: (r: Row) => `${money(r.yearly)} a year` },
+  ];
+  const picks: { labels: string[]; facts: string[]; row: Row }[] = [];
+  for (const w of wins) {
+    if (!w.row) continue;
+    const same = picks.find((p) => p.row === w.row);
+    if (same) (same.labels.push(w.label), same.facts.push(w.fact(w.row)));
+    else picks.push({ labels: [w.label], facts: [w.fact(w.row)], row: w.row });
+  }
+  const counts = ORDER.map((s) => ({ s, n: rows.filter((r) => (r.item.status ?? 'considering') === s).length })).filter((c) => c.n > 0);
+  return (
+    <div class="pane p-5">
+      <p class="text-xs text-ink-3">{readOnly ? 'Their list' : 'Your list'}</p>
+      <p class="mt-1 text-2xl font-semibold tracking-tight tnum">
+        {rows.length} {rows.length === 1 ? 'choice' : 'choices'}
+      </p>
+      <div class="mt-3 flex flex-wrap gap-1.5">
+        {counts.map((c) => (
+          <span class="status inline-flex items-center gap-1" data-status={c.s}>
+            {STATUSES[c.s]} <span class="tnum">{c.n}</span>
+          </span>
+        ))}
+      </div>
+      <dl class="mt-5 space-y-3 border-t border-white/70 pt-4">
+        {picks.map((p) => (
+          <div>
+            <dt class="text-xs text-ink-3">{p.labels.join(', ')}</dt>
+            <dd class="mt-1 flex items-start gap-2 text-sm">
+              <SchoolLogo id={p.row.school.id} name={p.row.school.name} logo={p.row.school.logo} size="sm" />
+              <span class="min-w-0">
+                <span class="block truncate font-medium">{p.row.title}</span>
+                {p.facts.map((f) => (
+                  <span class="block text-xs text-ink-2 tnum">{f}</span>
+                ))}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {!readOnly && !signedIn && (
+        <div class="mt-5 border-t border-white/70 pt-4">
+          <p class="text-xs text-ink-2">Saved in this browser. Sign in to keep it on every device and share it with family or a counselor.</p>
+          <button type="button" class="btn btn-sm mt-3 w-full" onClick={onSignIn}>
+            Sign in, no password
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Board() {
+  const token = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shared') : null;
+  const readOnly = token != null;
+  const [items, setItems] = useState<SavedItem[] | null>(null);
+  const [data, setData] = useState<Map<number, SchoolData>>(new Map());
+  const [income, setIncome] = useState(-1);
+  const [sort, setSort] = useState<Sort>('status');
+  const [open, setOpen] = useState<string | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const [dialog, setDialog] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (token) {
+      void loadShared(token).then((shared) => {
+        if (!shared) return setError("This link doesn't work any more. Ask for a new one.");
+        setItems(shared.items);
+        setIncome(shared.income ?? -1);
+      });
+      return;
+    }
+    const sync = () => setItems(loadSaved());
+    const syncIncome = () => setIncome(savedIncome());
+    sync();
+    syncIncome();
+    if (hasSession()) void loadMe().then(setMe);
+    window.addEventListener(PREFS_EVENT, syncIncome);
+    const off = onSavedChange(sync);
+    return () => {
+      off();
+      window.removeEventListener(PREFS_EVENT, syncIncome);
+    };
+  }, []);
+
+  const colleges = useMemo(() => (items ?? []).filter((i) => i.kind !== 'major' && i.schoolId != null), [items]);
+  const majors = (items ?? []).filter((i) => i.kind === 'major');
+
+  useEffect(() => {
+    const missing = [...new Set(colleges.map((i) => i.schoolId as number))].filter((id) => !data.has(id));
+    if (!missing.length) return;
+    Promise.all(missing.map(loadSchool))
+      .then((loaded) => setData((d) => new Map([...d, ...loaded.map((s) => [s.id, s] as const)])))
+      .catch((e: Error) => setError(e.message));
+  }, [colleges]);
+
+  const rows = sortRows(
+    colleges.filter((i) => data.has(i.schoolId as number)).map((i) => buildRow(i, data.get(i.schoolId as number)!, income)),
+    sort,
+  );
+  const compare = [...new Set(rows.filter((r) => r.item.status !== 'declined').map((r) => r.school.id))].slice(0, 4);
+
+  if (error) return <Empty title="Couldn't load this list">{error}</Empty>;
+  if (items === null) return <SkeletonRows rows={6} />;
+  if (!colleges.length)
+    return (
+      <div class="backdrop rounded-2xl p-3 sm:p-10">
+        <div class="pane mx-auto max-w-lg p-6 text-center sm:p-8">
+          <div class="mx-auto grid size-11 place-items-center rounded-xl bg-white/80 text-ink">
+            <Icon name="bookmark" />
+          </div>
+          <h2 class="mt-4 text-lg font-semibold">{readOnly ? 'Nothing on this list yet' : 'Build your college list'}</h2>
+          {!readOnly && (
+            <>
+              <p class="mt-2 text-sm text-ink-2">
+                Save colleges and programs as you browse. Each one lands here with its cost at your family income, what graduates earn, and room for
+                your application status, aid offer and notes.
+              </p>
+              <button type="button" class="btn mt-5" onClick={() => document.dispatchEvent(new CustomEvent('open-search'))}>
+                <Icon name="search" size={15} />
+                Find a college
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+
+  return (
+    <>
+      <div class="backdrop grid items-start gap-4 rounded-2xl p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-6 lg:p-8">
+        <div class="card overflow-hidden">
+          <div class="window-bar flex-wrap">
+            <span class="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: markSvg() }} />
+            <span class="font-medium text-ink-2">{readOnly ? 'Shared list' : 'My colleges'}</span>
+            <span class="ml-auto flex items-center gap-1">
+              <SelectField
+                class="h-8 text-xs"
+                label="Family income for net price"
+                value={String(income)}
+                onChange={(v) => (readOnly ? setIncome(Number(v)) : saveIncome(Number(v)))}
+              >
+                <option value="-1">Average family</option>
+                {INCOME_BRACKETS.map((b, i) => (
+                  <option value={String(i)}>{b} income</option>
+                ))}
+              </SelectField>
+              {me && !readOnly && <ShareControl me={me} onChange={(share) => setMe({ ...me, share })} />}
+              {compare.length > 1 && (
+                <a class="btn btn-ghost btn-sm" href={`/compare/?s=${compare.join(',')}`}>
+                  <Icon name="compare" size={14} />
+                  Compare
+                </a>
+              )}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+            <Seg
+              label="Sort by"
+              value={sort}
+              options={[
+                { value: 'status', label: 'Status' },
+                { value: 'pay', label: 'Pay' },
+                { value: 'cost', label: 'Cost' },
+                { value: 'value', label: 'Value' },
+              ]}
+              onChange={setSort}
+            />
+            <p class="hidden text-xs text-ink-3 sm:block">
+              {income >= 0 ? `Net price for ${INCOME_BRACKETS[income]} family income` : 'Average net price'}
+            </p>
+          </div>
+          {rows.length < colleges.length && <SkeletonRows rows={Math.min(3, colleges.length - rows.length)} />}
+          <table class="dt">
+            <thead>
+              <tr>
+                <th scope="col">College</th>
+                <th scope="col" class="hidden sm:table-cell">
+                  Status
+                </th>
+                <th scope="col" data-num>
+                  Yearly cost
+                </th>
+                <th scope="col" data-num class="hidden md:table-cell">
+                  4 years
+                </th>
+                <th scope="col" data-num class="hidden sm:table-cell">
+                  5 years out
+                </th>
+                <th scope="col" data-num class="hidden lg:table-cell" title="Four years of cost against first-year pay">
+                  Cost to pay
+                </th>
+                <th scope="col" class="w-10">
+                  <span class="sr-only">Details</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const expanded = open === r.item.key;
+                return (
+                  <>
+                    <tr key={r.item.key} class={expanded ? 'bg-sunken/40' : ''}>
+                      <td class="w-full max-w-0">
+                        <span class="flex items-center gap-3">
+                          <SchoolLogo id={r.school.id} name={r.school.name} logo={r.school.logo} />
+                          <span class="min-w-0">
+                            <a class="block truncate font-medium hover:underline" href={r.item.url}>
+                              {r.title}
+                            </a>
+                            <span class="block truncate text-xs text-ink-3">
+                              {r.sub}
+                              {r.item.note ? ` · ${r.item.note}` : ''}
+                            </span>
+                            <span class="mt-1.5 block sm:hidden">
+                              <StatusPill item={r.item} readOnly={readOnly} />
+                            </span>
+                          </span>
+                        </span>
+                      </td>
+                      <td class="hidden sm:table-cell">
+                        <StatusPill item={r.item} readOnly={readOnly} />
+                      </td>
+                      <td data-num class="tnum">
+                        <span class="font-semibold">{money(r.yearly)}</span>
+                        {r.fromOffer && <span class="block text-[11px] text-earn-ink">Your offer</span>}
+                      </td>
+                      <td data-num class="hidden text-ink-2 tnum md:table-cell">
+                        {r.yearly != null ? money(r.yearly * 4) : money(null)}
+                      </td>
+                      <td data-num class="hidden font-semibold tnum sm:table-cell">
+                        {money(r.earn[2])}
+                      </td>
+                      <td data-num class="hidden tnum lg:table-cell">
+                        {ratio(r.value)}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-icon size-8"
+                          aria-expanded={expanded}
+                          aria-label={`${expanded ? 'Hide' : 'Show'} details for ${r.title}`}
+                          onClick={() => setOpen(expanded ? null : r.item.key)}
+                        >
+                          <Icon name="chevronDown" size={15} class={expanded ? 'rotate-180' : ''} />
+                        </button>
+                      </td>
+                    </tr>
+                    {expanded && (
+                      <tr key={`${r.item.key}-detail`}>
+                        <td colSpan={7} class="!p-0">
+                          <Detail row={r} readOnly={readOnly} />
+                        </td>
+                      </tr>
+                    )}
+                  </>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <Summary rows={rows} signedIn={me != null} readOnly={readOnly} onSignIn={() => setDialog(true)} />
+      </div>
+
+      {majors.length > 0 && (
+        <section class="mt-10">
+          <h2 class="text-lg font-semibold tracking-tight">Majors you saved</h2>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {majors.map((m) => (
+              <a class="card lift flex items-center justify-between gap-3 p-4" href={m.url}>
+                <span class="min-w-0">
+                  <span class="block truncate font-medium">{m.name}</span>
+                  <span class="block text-xs text-ink-3">{m.sub}</span>
+                </span>
+                <Icon name="chevronRight" size={15} class="text-ink-3" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+      <SignInDialog open={dialog} onClose={() => setDialog(false)} />
+    </>
+  );
+}

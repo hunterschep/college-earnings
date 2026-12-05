@@ -15,9 +15,14 @@ export interface SavedItem {
   url: string;
   schoolId?: number;
   logo?: boolean;
+  status?: string;
+  offer?: number;
+  note?: string;
+  at?: number;
 }
 
 export const MAX_SAVED = 50;
+const STATUSES = new Set(['considering', 'applying', 'applied', 'admitted', 'waitlisted', 'committed', 'declined']);
 
 export function savedItems(v: unknown): SavedItem[] | null {
   if (!Array.isArray(v) || v.length > MAX_SAVED) return null;
@@ -28,6 +33,10 @@ export function savedItems(v: unknown): SavedItem[] | null {
     if (!str(i.name, 200) || !str(i.sub, 200) || !isSitePath(i.url)) return null;
     if (i.schoolId !== undefined && !Number.isInteger(i.schoolId)) return null;
     if (i.logo !== undefined && typeof i.logo !== 'boolean') return null;
+    if (i.status !== undefined && !(typeof i.status === 'string' && STATUSES.has(i.status))) return null;
+    if (i.offer !== undefined && !(Number.isInteger(i.offer) && (i.offer as number) >= 0 && (i.offer as number) <= 200_000)) return null;
+    if (i.note !== undefined && !str(i.note, 500)) return null;
+    if (i.at !== undefined && !Number.isInteger(i.at)) return null;
     out.push({
       key: i.key,
       kind: i.kind,
@@ -36,6 +45,10 @@ export function savedItems(v: unknown): SavedItem[] | null {
       url: i.url,
       schoolId: i.schoolId as number | undefined,
       logo: i.logo as boolean | undefined,
+      status: i.status as string | undefined,
+      offer: i.offer as number | undefined,
+      note: i.note as string | undefined,
+      at: i.at as number | undefined,
     });
   }
   return out;
