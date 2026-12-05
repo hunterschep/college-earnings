@@ -2,17 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { markSvg } from '../../lib/brand';
+import { siblingId } from '../../lib/fit';
 import { control, money, number, yearsOut } from '../../lib/format';
 import { moneyColor } from '../../lib/colors';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
 import { ControlSelect, Empty, Icon, Pager, Percentile, Seg, SelectField, SkeletonRows, SortHeader, StateSelect } from './ui';
 import { loadJson } from '../../lib/load';
+import { useProfile } from './ProfileForm';
 
 const YEARS = [1, 4, 5, 7];
 const PAGE = 50;
 
 type SchoolTuple = [string, string, string | null, string, number | null];
-type FieldTuple = [string, string, string, number];
+type FieldTuple = [string, string, string, number, string];
 type Row = [number, number, number | null, number | null, number | null, number | null, number | null, number | null, number | null];
 
 interface Dump {
@@ -42,6 +44,9 @@ export default function Explorer({ families }: { families: { id: string; name: s
   const [state, setState] = useState('');
   const [ctl, setCtl] = useState('');
   const [text, setText] = useState('');
+  const [mineOnly, setMineOnly] = useState(false);
+  const profile = useProfile();
+  const majorIds = profile.major ? [profile.major.id, siblingId(profile.major.id)] : [];
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'e', desc: true });
   const [xAxis, setXAxis] = useState<'debt' | 'net'>('debt');
   const [page, setPage] = useState(0);
@@ -63,6 +68,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
       const school = dump.schools[r[0]];
       const field = dump.fields[r[1]];
       if (field[3] !== cred) continue;
+      if (mineOnly && !majorIds.includes(field[4])) continue;
       if (family && field[2] !== family) continue;
       if (state && school[1] !== state) continue;
       if (ctl && school[2] !== ctl) continue;
@@ -77,7 +83,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
       if (vb == null) return -1;
       return sort.desc ? vb - va : va - vb;
     });
-  }, [dump, yi, family, state, ctl, text, sort, cred]);
+  }, [dump, yi, family, state, ctl, text, sort, cred, mineOnly, majorIds.join()]);
 
   // The five filtered programs that pay the most for each dollar on the horizontal axis.
   const value = useMemo(
@@ -112,6 +118,12 @@ export default function Explorer({ families }: { families: { id: string; name: s
             class="field w-full pl-8"
           />
         </div>
+        {profile.major && (
+          <button type="button" class="btn btn-secondary" aria-pressed={mineOnly} onClick={() => setMineOnly(!mineOnly)}>
+            {mineOnly && <Icon name="check" size={14} />}
+            Your major
+          </button>
+        )}
         <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
         <SelectField label="Degree level" value={String(cred)} onChange={(v) => setCred(Number(v))}>
           <option value="3">Bachelor's</option>
