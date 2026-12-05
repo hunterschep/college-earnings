@@ -52,9 +52,13 @@ test('home search finds a college and opens it', async ({ page }) => {
 test('home tour switches between product views', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('tabpanel', { name: 'Rankings' })).toContainText('Carnegie Mellon');
+  // every tab fills the same frame, so switching never moves the page
+  const frame = async () => (await page.locator('[role=tabpanel]:not([inert]) .backdrop').boundingBox())?.height;
+  const height = await frame();
   await page.getByRole('tab', { name: 'Compare' }).click();
   const compare = page.getByRole('tabpanel', { name: 'Compare' });
   await expect(compare).toBeVisible();
+  expect(await frame()).toBe(height);
   await expect(compare.getByText('USC').first()).toBeVisible();
   await expect(page.getByRole('tabpanel', { name: 'Rankings' })).toBeHidden();
 });

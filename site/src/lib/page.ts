@@ -47,16 +47,18 @@ function flash(btn: HTMLElement, text: string) {
   setTimeout(() => (label.textContent = before), 1600);
 }
 
-/** [data-tabs] with [role=tab] buttons whose aria-controls name the panels. */
+/** [data-tabs] with [role=tab] buttons whose aria-controls name the panels. Closed panels are
+ * hidden, or with data-tabs="stack" made inert, so they keep their space in a .tab-stack. */
 function initTabs() {
   document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const closed = root.dataset.tabs === 'stack' ? 'inert' : 'hidden';
     const select = (tab: HTMLButtonElement) => {
       tabs.forEach((t) => {
         const on = t === tab;
         t.setAttribute('aria-selected', String(on));
         t.tabIndex = on ? 0 : -1;
-        document.getElementById(t.getAttribute('aria-controls') ?? '')?.toggleAttribute('hidden', !on);
+        document.getElementById(t.getAttribute('aria-controls') ?? '')?.toggleAttribute(closed, !on);
       });
     };
     tabs.forEach((t, i) => {
