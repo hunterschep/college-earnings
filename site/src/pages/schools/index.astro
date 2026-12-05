@@ -12,8 +12,14 @@ const groups = states.map((st) => ({ ...st, schools: st.schools.filter((s) => in
 <Layout title="All colleges" description={`Earnings by major for ${number(pageSchools.length)} U.S. colleges, grouped by state.`}>
   <PageHeader title="All colleges" eyebrow="Directory" lede={`${number(pageSchools.length)} colleges that report graduate earnings, grouped by state. Press / to search any of them.`} />
   <div class="mx-auto mt-8 max-w-7xl space-y-6 px-4 sm:px-6">
-    <nav class="flex flex-wrap gap-1.5" aria-label="States">
-      {groups.map((st) => <a class="badge tnum hover:text-ink" href={`#state-${st.code}`}>{st.code}</a>)}
+    <nav class="flex flex-wrap gap-x-3 gap-y-1.5 text-sm" aria-label="States">
+      {
+        groups.map((st) => (
+          <a class="text-ink-2 underline-offset-4 hover:text-ink hover:underline" href={`#state-${st.code}`} title={st.name}>
+            {st.code}
+          </a>
+        ))
+      }
     </nav>
     {
       groups.map((st) => (
@@ -30,7 +36,7 @@ const groups = states.map((st) => ({ ...st, schools: st.schools.filter((s) => in
                 <a class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={schoolPath(s)}>
                   <Avatar id={s.id} name={s.name} size="xs" />
                   <span class="min-w-0 flex-1 truncate">{s.display}</span>
-                  {s.earn[2] != null && <span class="shrink-0 text-xs text-ink-3 tnum">{money(s.earn[2], true)}</span>}
+                  <span class="shrink-0 text-xs text-ink-3 tnum">{s.earn[2] != null ? money(s.earn[2], true) : 'Not reported'}</span>
                 </a>
               </li>
             ))}
