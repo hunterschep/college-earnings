@@ -208,6 +208,61 @@
     -webkit-backdrop-filter: blur(28px) saturate(150%);
     backdrop-filter: blur(28px) saturate(150%);
   }
+  /* Title bar of a framed product view (a .card on the backdrop): the mark, a title, tools on the right. */
+  .window-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--line);
+    background: rgb(240 236 230 / 0.5);
+    padding: 0.375rem 0.75rem 0.375rem 1rem;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  /* Application status, as a pill-shaped select or label. */
+  .status {
+    appearance: none;
+    height: 1.625rem;
+    border-radius: 999px;
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 550;
+    white-space: nowrap;
+    color: var(--ink-2);
+    background: var(--sunken);
+    box-shadow: inset 0 0 0 1px rgb(28 25 23 / 0.06);
+  }
+  select.status {
+    cursor: pointer;
+    padding-right: 1.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23736b63' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.45rem center;
+    background-size: 0.7rem;
+  }
+  .status[data-status='applying'],
+  .status[data-status='applied'] {
+    color: var(--debt-ink);
+    background-color: #e3ebf5;
+  }
+  .status[data-status='admitted'],
+  .status[data-status='committed'] {
+    color: var(--earn-ink);
+    background-color: var(--earn-faint);
+  }
+  .status[data-status='committed'] {
+    box-shadow: inset 0 0 0 1px rgb(31 107 69 / 0.35);
+  }
+  .status[data-status='waitlisted'] {
+    color: #7a5a1c;
+    background-color: #f6eedb;
+  }
+  .status[data-status='declined'] {
+    color: var(--ink-3);
+    text-decoration: line-through;
+  }
+
   /* Monochrome icon chip, as in the command palette. */
   .icon-chip {
     display: grid;

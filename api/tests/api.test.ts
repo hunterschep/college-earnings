@@ -282,4 +282,52 @@ describe('account', () => {
     expect(db).toHaveBeenCalledTimes(2);
     expect(cognito).toHaveBeenCalledTimes(2); // revoke the refresh token, then delete the user
   });
+
+  it('keeps board notes on the list and rejects unknown statuses', async () => {
+    stubFetch();
+    const db = vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockResolvedValue({} as never);
+    const auth = { cookies: [`__Secure-ce_id=${idToken()}`] };
+    const item = {
+      key: 'school:1',
+      kind: 'school',
+      name: 'A',
+      sub: 'B',
+      url: '/schools/a-1/',
+      status: 'admitted',
+      offer: 18500,
+      note: 'Visit',
+      at: 5,
+    };
+    expect((await handler(event('PUT', '/api/me/saved', { ...auth, body: JSON.stringify({ items: [item] }) }))).statusCode).toBe(204);
+    expect(
+      (db.mock.calls[0][0] as unknown as { input: { ExpressionAttributeValues: Record<string, unknown> } }).input.ExpressionAttributeValues[':v'],
+    ).toEqual([{ ...item }]);
+    for (const bad of [{ status: 'maybe' }, { offer: -1 }, { offer: 1.5 }, { note: 'x'.repeat(501) }]) {
+      expect((await handler(event('PUT', '/api/me/saved', { ...auth, body: JSON.stringify({ items: [{ ...item, ...bad }] }) }))).statusCode).toBe(
+        400,
+      );
+    }
+  });
+
+  it('shares the list read-only, without notes, and only while the link is on', async () => {
+    stubFetch();
+    const token = 'abcdefghijklmnopqrstuvwx';
+    const saved = [{ key: 'school:1', kind: 'school', name: 'A', sub: 'B', url: '/schools/a-1/', status: 'applied', note: 'private' }];
+    const db = vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockImplementation((async (cmd: { input: { Key?: { id: string } } }) => {
+      const id = cmd.input.Key?.id;
+      if (id === `share#${token}`) return { Item: { id, owner: 'user-1' } };
+      if (id === 'user-1') return { Item: { ...profile, saved, share: token } };
+      return {};
+    }) as never);
+    const res = await handler(event('GET', '/api/share', { queryStringParameters: { t: token } }));
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body!);
+    expect(body.items).toEqual([{ key: 'school:1', kind: 'school', name: 'A', sub: 'B', url: '/schools/a-1/', status: 'applied' }]);
+    expect(body).toMatchObject({ income: 2 });
+    expect((await handler(event('GET', '/api/share', { queryStringParameters: { t: 'short' } }))).statusCode).toBe(404);
+    expect((await handler(event('GET', '/api/share', { queryStringParameters: { t: 'zyxwvutsrqponmlkjihgfedc' } }))).statusCode).toBe(404);
+    const made = await handler(event('POST', '/api/me/share', { cookies: [`__Secure-ce_id=${idToken()}`] }));
+    expect(JSON.parse(made.body!).share).toBe(token);
+    expect(db).toHaveBeenCalled();
+  });
 });

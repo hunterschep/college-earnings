@@ -87,6 +87,9 @@ export function shortMajor(name: string): string {
 const KNOWN_AS: Record<string, string> = {
   'University of California-Los Angeles': 'UCLA',
   'University of Southern California': 'USC',
+  'Massachusetts Institute of Technology': 'MIT',
+  'California Institute of Technology': 'Caltech',
+  'Georgia Institute of Technology-Main Campus': 'Georgia Tech',
 };
 
 /** The name people use for a college, for tight spaces: "UC Berkeley", "Columbia University". */

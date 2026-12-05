@@ -1,6 +1,6 @@
 // Lambda entry point for /api/*, reached only through CloudFront.
 
-import { deleteMe, exportMe, getMe, patchPrefs, putCompares, putSaved, recordSignIn } from './account.js';
+import { createShare, deleteMe, deleteShare, exportMe, getMe, getShare, patchPrefs, putCompares, putSaved, recordSignIn } from './account.js';
 import { authConfig, callback, clearSession, emailCode, login, logout, session, verifyCode, type Session } from './auth.js';
 import { config } from './config.js';
 import { collect } from './events.js';
@@ -29,6 +29,9 @@ const routes: Record<string, Handler> = {
   'PATCH /api/me/prefs': signedIn(patchPrefs),
   'GET /api/me/export': signedIn(exportMe),
   'DELETE /api/me': signedIn(deleteMe),
+  'POST /api/me/share': signedIn(createShare),
+  'DELETE /api/me/share': signedIn(deleteShare),
+  'GET /api/share': getShare,
 };
 
 export async function handler(event: LambdaEvent): Promise<Response> {

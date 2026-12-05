@@ -1,16 +1,25 @@
-// /account/: the signed-in user's list, saved comparisons, preferences and privacy controls,
-// or the sign-in choices when signed out.
+// /account/: for a signed-in user, an overview of their college list, sharing, saved comparisons,
+// preferences and data controls; signed out, what an account is for beside the sign-in choices.
 
 import { useEffect, useState } from 'preact/hooks';
-import { accountsEnabled, deleteAccount, loadMe, saveCompares, savePrefs, signOut, type CompareSet, type Me } from '../../lib/account';
-import { INCOME_BRACKETS } from '../../lib/format';
+import { accountsEnabled, deleteAccount, loadMe, saveCompares, savePrefs, shareUrl, signOut, type CompareSet, type Me } from '../../lib/account';
+import { markSvg } from '../../lib/brand';
+import { INCOME_BRACKETS, money } from '../../lib/format';
 import { saveIncome } from '../../lib/prefs';
-import { loadSaved, onSavedChange, removeSaved, type SavedItem } from '../../lib/saved';
+import { STATUSES, loadSaved, onSavedChange, type SavedItem } from '../../lib/saved';
 import { ChoicesForm } from './PrivacyChoices';
 import { SignInChoices } from './SignIn';
-import { Empty, SelectField, SkeletonRows } from './ui';
+import { Empty, Icon, SchoolLogo, SelectField, SkeletonRows } from './ui';
 
-const KIND = { school: 'College', program: 'Program', major: 'Major' } as const;
+const BENEFITS = [
+  [
+    'bookmark',
+    "A board for every college you're considering",
+    'Track where each application stands, enter your aid offers, and see what each one costs against what graduates earn.',
+  ],
+  ['share', 'Share it with family or a counselor', 'Send a read-only link to your list. Your notes stay private.'],
+  ['compare', 'Your comparisons and income, everywhere', 'Saved comparisons and your family income follow you, so every page shows your price.'],
+] as const;
 const PROVIDER: Record<string, string> = { email: 'email code', google: 'Google', microsoft: 'Microsoft' };
 
 function Panel({ title, text, children }: { title: string; text?: string; children: preact.ComponentChildren }) {
@@ -55,11 +64,29 @@ export default function AccountPage({ states }: { states: { code: string; name: 
   if (me === undefined) return <SkeletonRows rows={6} />;
   if (me === null)
     return (
-      <div class="mx-auto max-w-md">
-        {error && <p class="mb-4 rounded-lg border border-line bg-surface p-3 text-sm">Sign-in didn't finish. Please try again.</p>}
-        <Panel title="Sign in" text="Keep your list, comparisons and family income on every device. No password: we email you a code.">
+      <div class="backdrop grid items-center gap-6 rounded-2xl p-4 sm:p-8 lg:grid-cols-[1fr_24rem] lg:p-12">
+        <div class="max-w-lg px-2 sm:px-0">
+          <h2 class="text-2xl font-semibold tracking-tight sm:text-3xl">Your college decision, in one place</h2>
+          <ul class="mt-6 space-y-5">
+            {BENEFITS.map(([icon, title, text]) => (
+              <li class="flex gap-3.5">
+                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white/75 text-ink shadow-sm">
+                  <Icon name={icon} size={17} />
+                </span>
+                <span>
+                  <span class="block font-medium">{title}</span>
+                  <span class="mt-0.5 block text-sm text-ink-2">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="pane p-6">
+          {error && <p class="mb-4 rounded-lg bg-white/70 p-3 text-sm">Sign-in didn't finish. Please try again.</p>}
+          <h2 class="text-lg font-semibold">Sign in</h2>
+          <p class="mb-5 mt-1 text-sm text-ink-2">No password. We email you a code.</p>
           <SignInChoices />
-        </Panel>
+        </div>
       </div>
     );
 
@@ -75,32 +102,85 @@ export default function AccountPage({ states }: { states: { code: string; name: 
     void update(() => saveCompares(next));
   };
 
+  const colleges = saved.filter((i) => i.kind !== 'major');
+  const counts = (Object.keys(STATUSES) as (keyof typeof STATUSES)[])
+    .map((k) => ({ k, n: colleges.filter((i) => (i.status ?? 'considering') === k).length }))
+    .filter((c) => c.n > 0);
   return (
-    <div class="grid gap-5 lg:grid-cols-[1fr_20rem]">
-      <div class="space-y-5">
-        <Panel title="My list" text="Saved on this account and kept in step on every device you sign in on.">
-          {saved.length === 0 ? (
-            <p class="text-sm text-ink-2">Nothing saved yet. Use Save on any college, major or program.</p>
+    <div class="space-y-8">
+      <div class="backdrop grid items-start gap-4 rounded-2xl p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-6 lg:p-8">
+        <div class="card overflow-hidden">
+          <div class="window-bar">
+            <span class="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: markSvg() }} />
+            <span class="font-medium text-ink-2">My colleges</span>
+            <a class="btn btn-ghost btn-sm ml-auto" href="/list/">
+              Open the board
+            </a>
+          </div>
+          {colleges.length === 0 ? (
+            <div class="px-6 py-10 text-center">
+              <p class="font-medium">No colleges saved yet</p>
+              <p class="mt-1 text-sm text-ink-2">
+                Save a college or program and it shows up here, with its cost at your income and what graduates earn.
+              </p>
+            </div>
           ) : (
             <ul class="divide-y divide-line">
-              {saved.map((it) => (
-                <li class="flex items-center gap-3 py-2.5">
+              {colleges.slice(0, 6).map((it) => (
+                <li class="flex items-center gap-3 px-4 py-3">
+                  <SchoolLogo id={it.schoolId ?? 0} name={it.name} logo={it.logo === true} />
                   <a href={it.url} class="min-w-0 flex-1">
                     <span class="block truncate text-sm font-medium">{it.name}</span>
-                    <span class="block truncate text-xs text-ink-3">
-                      {KIND[it.kind]}
-                      {it.sub ? `, ${it.sub}` : ''}
-                    </span>
+                    <span class="block truncate text-xs text-ink-3">{it.note ?? it.sub}</span>
                   </a>
-                  <button type="button" class="btn btn-ghost btn-sm" onClick={() => removeSaved(it.key)}>
-                    Remove
-                  </button>
+                  {it.offer != null && <span class="hidden text-sm font-semibold tnum sm:block">{money(it.offer)}/yr</span>}
+                  <span class="status inline-flex items-center" data-status={it.status ?? 'considering'}>
+                    {STATUSES[it.status ?? 'considering']}
+                  </span>
                 </li>
               ))}
+              {colleges.length > 6 && (
+                <li class="px-4 py-3 text-sm">
+                  <a class="link" href="/list/">
+                    {colleges.length - 6} more on the board
+                  </a>
+                </li>
+              )}
             </ul>
           )}
-        </Panel>
+        </div>
+        <div class="pane p-5">
+          <p class="truncate text-sm font-medium">{me.email}</p>
+          <p class="mt-1 text-xs text-ink-3">
+            Signs in with {me.signInWith.map((p) => PROVIDER[p] ?? p).join(', ')}. Member since{' '}
+            {new Date(me.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.
+          </p>
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            {counts.map((c) => (
+              <span class="status inline-flex items-center gap-1" data-status={c.k}>
+                {STATUSES[c.k]} <span class="tnum">{c.n}</span>
+              </span>
+            ))}
+          </div>
+          <div class="mt-4 border-t border-white/70 pt-4 text-xs text-ink-2">
+            {me.share ? (
+              <>
+                <p>Your list is shared with a read-only link.</p>
+                <a class="link mt-1 inline-block break-all" href={shareUrl(me.share)}>
+                  Open the shared view
+                </a>
+              </>
+            ) : (
+              <p>Share a read-only link to your list from the board, for family or a counselor.</p>
+            )}
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm mt-4 w-full" onClick={() => void signOut()}>
+            Sign out
+          </button>
+        </div>
+      </div>
 
+      <div class="grid gap-5 lg:grid-cols-2">
         <Panel title="Saved comparisons" text="Save a comparison from the compare page to come back to it here.">
           {compares.length === 0 ? (
             <p class="text-sm text-ink-2">No saved comparisons yet.</p>
@@ -162,19 +242,6 @@ export default function AccountPage({ states }: { states: { code: string; name: 
           <p class="mt-3 h-4 text-xs text-ink-3" aria-live="polite">
             {status}
           </p>
-        </Panel>
-      </div>
-
-      <div class="space-y-5">
-        <Panel title="Account">
-          <p class="truncate text-sm font-medium">{me.email}</p>
-          <p class="mt-1 text-xs text-ink-3">
-            Signs in with {me.signInWith.map((p) => PROVIDER[p] ?? p).join(', ')}. Member since{' '}
-            {new Date(me.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.
-          </p>
-          <button type="button" class="btn btn-secondary btn-sm mt-4" onClick={() => void signOut()}>
-            Sign out
-          </button>
         </Panel>
         <Panel title="Privacy">
           <ChoicesForm />
