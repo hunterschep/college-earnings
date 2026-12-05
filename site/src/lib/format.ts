@@ -19,6 +19,11 @@ export function number(v: N): string {
   return v == null ? NOT_REPORTED : int.format(Math.round(v));
 }
 
+/** A count with its noun: "1 college", "2,442 colleges". */
+export function count(n: number, noun: string): string {
+  return `${number(n)} ${n === 1 ? noun : `${noun}s`}`;
+}
+
 export function share(v: N, digits = 0): string {
   return v == null ? NOT_REPORTED : `${(v * 100).toFixed(digits)}%`;
 }

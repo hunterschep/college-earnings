@@ -1,8 +1,9 @@
 ---
+import Avatar from '../../components/ui/Avatar.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { pageSchools, schoolPath, statePath, states } from '../../lib/data';
-import { money, number } from '../../lib/format';
+import { count, money, number } from '../../lib/format';
 
 const included = new Set(pageSchools.map((s) => s.id));
 const groups = states.map((st) => ({ ...st, schools: st.schools.filter((s) => included.has(s.id)) })).filter((st) => st.schools.length);
@@ -21,13 +22,14 @@ const groups = states.map((st) => ({ ...st, schools: st.schools.filter((s) => in
             <a class="text-base font-semibold hover:text-ink-2" href={statePath(st.code)}>
               {st.name}
             </a>
-            <span class="text-xs text-ink-3">{st.schools.length} colleges</span>
+            <span class="text-xs text-ink-3">{count(st.schools.length, 'college')}</span>
           </h2>
           <ul class="mt-3 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
             {st.schools.map((s) => (
               <li>
-                <a class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={schoolPath(s)}>
-                  <span class="min-w-0 truncate">{s.display}</span>
+                <a class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={schoolPath(s)}>
+                  <Avatar id={s.id} name={s.name} size="xs" />
+                  <span class="min-w-0 flex-1 truncate">{s.display}</span>
                   {s.earn[2] != null && <span class="shrink-0 text-xs text-ink-3 tnum">{money(s.earn[2], true)}</span>}
                 </a>
               </li>
