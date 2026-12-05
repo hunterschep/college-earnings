@@ -3,7 +3,7 @@ import '../styles/global.css';
 import SiteFooter from '../components/layout/SiteFooter.astro';
 import SiteHeader from '../components/layout/SiteHeader.astro';
 import { BRAND } from '../lib/brand';
-import { scriptJson } from '../lib/format';
+import { clip, scriptJson } from '../lib/format';
 import { SITE_NAME } from '../lib/site';
 
 interface Props {
@@ -14,9 +14,11 @@ interface Props {
   jsonLd?: Record<string, unknown>;
 }
 
-const { title, description, ogImage = '/og/default.png', noindex = false, jsonLd } = Astro.props;
+const { title, ogImage = '/og/default.png', noindex = false, jsonLd } = Astro.props;
+// Search results show about 60 characters of a title and 160 of a description.
+const description = clip(Astro.props.description, 160);
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
+const fullTitle = title === SITE_NAME || title.length + SITE_NAME.length + 3 > 60 ? title : `${title} | ${SITE_NAME}`;
 // Cookie-free Cloudflare Web Analytics, only when a token is configured at build time.
 const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 ---
@@ -42,6 +44,9 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(ogImage, Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
     {jsonLd && <script type="application/ld+json" set:html={scriptJson(jsonLd)} />}
     {

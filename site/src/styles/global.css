@@ -360,6 +360,21 @@
   }
 
   /* Separate pill tabs, for a few large choices such as the home page tour. */
+  /* Tab panels stacked in one grid cell: the block keeps the tallest panel's size, so switching
+     tabs never moves the page. Closed panels are inert (no focus, out of the accessibility tree)
+     and invisible, but keep their space. */
+  .tab-stack {
+    display: grid;
+  }
+  .tab-stack > [role='tabpanel'] {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .tab-stack > [inert] {
+    visibility: hidden;
+  }
+
   .pill-tab {
     flex-shrink: 0;
     height: 2.5rem;

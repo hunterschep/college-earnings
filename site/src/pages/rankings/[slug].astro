@@ -5,7 +5,7 @@ import Icon from '../../components/ui/Icon.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { degreeLabel, fieldPath, fields, programPath, ranked, school } from '../../lib/data';
-import { money, number } from '../../lib/format';
+import { fitTitle, money, number, shortMajor } from '../../lib/format';
 import { toRow } from '../../lib/rows';
 import type { Field } from '../../lib/types';
 
@@ -18,8 +18,8 @@ const top = ranked(f.id, 5);
 const initial = top.slice(0, 25).map(toRow);
 const leader = top[0];
 const description = leader
-  ? `The highest-paying ${f.name} programs in the U.S., ranked by graduates' median earnings. ${school(leader.s).display} leads at ${money(leader.e[2])} five years after graduating.`
-  : `Every ${f.name} program ranked by graduates' earnings.`;
+  ? `${number(f.years[2].n)} ${degreeLabel(f)} programs ranked by graduates' median earnings. ${school(leader.s).display} leads at ${money(leader.e[2])} five years out.`
+  : `Every ${degreeLabel(f)} program ranked by graduates' earnings.`;
 // The top ten as an ItemList, so search engines can read the ranking.
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -35,7 +35,7 @@ const jsonLd = {
 };
 ---
 
-<Layout title={`Best-paying ${degreeLabel(f)} programs`} description={description} ogImage={`/og/majors/${f.id}.png`} jsonLd={jsonLd}>
+<Layout title={fitTitle(degreeLabel(f, shortMajor(f.name)), ': best-paying programs', ' rankings')} description={description} ogImage={`/og/majors/${f.id}.png`} jsonLd={jsonLd}>
   <PageHeader
     title={`Best-paying ${degreeLabel(f)} programs`}
     crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]}

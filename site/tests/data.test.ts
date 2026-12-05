@@ -161,4 +161,8 @@ describe('pipeline output matches the site types', () => {
     const fieldIds = new Set(fields.map((f) => f.id));
     expect(programs.filter((p) => !schoolIds.has(p.s) || !fieldIds.has(p.c)).length).toBe(0);
   });
+  it('college display names, which page titles use, are unique', () => {
+    const names = schools.map((s) => s.display);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
 });

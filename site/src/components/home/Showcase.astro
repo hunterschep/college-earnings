@@ -1,10 +1,11 @@
 ---
 // Home page product tour: one tab per core job (rank, compare, cost, explore). Each panel is
-// a framed view of the product built from real rows, standing on the sky backdrop with a
-// glass detail card over it. Tab switching is initTabs in lib/page.ts.
+// a framed view of the product built from real rows, beside a glass detail card, on the sky
+// backdrop. Panels share one grid cell (.tab-stack) so the block keeps one size whichever tab is
+// open. Tab switching is initTabs in lib/page.ts.
 import { markSvg } from '../../lib/brand';
-import { field, meta, programs, rankingPath, ranked, school, schoolPath, schoolPrograms } from '../../lib/data';
-import { INCOME_BRACKETS, money, number, ordinal, shortMajor, shortSchool } from '../../lib/format';
+import { field, programs, rankingPath, ranked, school, schoolPath, schoolPrograms } from '../../lib/data';
+import { INCOME_BRACKETS, money, number, ordinal, share, shortMajor, shortSchool } from '../../lib/format';
 import { Percentile, Rank } from '../islands/ui';
 import Avatar from '../ui/Avatar.astro';
 import Icon from '../ui/Icon.astro';
@@ -40,14 +41,14 @@ const lowDebt = programs
   .sort((a, b) => (b.e[2] as number) - (a.e[2] as number));
 
 const tabs = [
-  { id: 'rank', label: 'Rankings', caption: `Every program in a major, ranked against the same major at every other college.` },
-  { id: 'compare', label: 'Compare', caption: 'Up to four colleges side by side, major by major. Darker green pays more.' },
-  { id: 'cost', label: 'Cost', caption: "What a family at each income actually pays, next to the debt graduates leave with." },
-  { id: 'explore', label: 'Explore', caption: `Filter all ${number(meta.counts.programs)} programs by major, state, degree and debt.` },
+  { id: 'rank', label: 'Rankings' },
+  { id: 'compare', label: 'Compare' },
+  { id: 'cost', label: 'Cost' },
+  { id: 'explore', label: 'Explore' },
 ];
 ---
 
-<section data-tabs>
+<section data-tabs="stack">
   <div class="mx-auto max-w-2xl text-center">
     <h2 class="text-4xl font-semibold tracking-[-0.035em] text-balance sm:text-5xl">Check a degree before you pay for it</h2>
     <p class="mt-4 text-lg text-ink-2">Earnings, rank and cost for every program at every college, from federal tax and student aid records.</p>
@@ -65,14 +66,12 @@ const tabs = [
     </div>
   </div>
 
-  {
-    tabs.map((t, i) => (
-      <div id={`show-${t.id}`} role="tabpanel" aria-labelledby={`tab-show-${t.id}`} hidden={i !== 0}>
-        <p class="mx-auto mt-5 max-w-xl text-center text-ink-2">{t.caption}</p>
-        <div class="relative mt-10">
-          <div class="backdrop absolute inset-x-0 top-24 bottom-0 rounded-2xl" aria-hidden="true" />
-          <div class="relative mx-auto max-w-6xl px-3 pb-10 sm:px-12 sm:pb-16">
-            <div class="card overflow-hidden lg:mr-[18rem]">
+  <div class="tab-stack mx-auto mt-10 max-w-6xl">
+    {
+      tabs.map((t, i) => (
+        <div id={`show-${t.id}`} role="tabpanel" aria-labelledby={`tab-show-${t.id}`} inert={i !== 0}>
+          <div class="backdrop grid flex-1 items-center gap-4 rounded-2xl p-3 sm:p-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-6 lg:p-12">
+            <div class="card flex flex-col self-stretch overflow-hidden">
               <div class="flex items-center gap-2 border-b border-line bg-sunken/50 px-4 py-2.5 text-xs text-ink-3">
                 <span class="size-4 shrink-0" set:html={markSvg()} />
                 <span class="font-medium text-ink-2">
@@ -101,7 +100,7 @@ const tabs = [
                     {csTop.map((p, r) => (
                       <tr>
                         <td><Rank n={r + 1} /></td>
-                        <td>
+                        <td class="w-full max-w-0">
                           <span class="flex items-center gap-3">
                             <Avatar id={p.s} name={school(p.s).name} size="sm" />
                             <a class="row-link truncate font-medium" href={schoolPath(school(p.s))}>{shortSchool(school(p.s).display)}</a>
@@ -116,7 +115,7 @@ const tabs = [
               )}
 
               {t.id === 'compare' && (
-                <div class="overflow-x-auto p-4 sm:p-6">
+                <div class="flex-1 content-center overflow-x-auto p-4 sm:p-6">
                   <div class="grid min-w-[30rem] grid-cols-[1.4fr_repeat(3,1fr)] items-center gap-2 pb-3 text-xs font-medium text-ink-2">
                     <span />
                     {trio.map((s) => (
@@ -139,10 +138,10 @@ const tabs = [
               )}
 
               {t.id === 'cost' && (
-                <div class="grid gap-6 p-5 sm:grid-cols-[1.5fr_1fr] sm:p-7">
+                <div class="grid flex-1 content-center gap-6 p-5 sm:grid-cols-[1.5fr_1fr] sm:p-7">
                   <div>
                     <p class="text-sm font-medium">Net price per year, by family income</p>
-                    <ul class="mt-4 space-y-2.5">
+                    <ul class="mt-5 space-y-4">
                       {INCOME_BRACKETS.map((b, k) => (
                         <li class="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3 text-sm">
                           <span class="text-ink-2 tnum">{b}</span>
@@ -154,7 +153,11 @@ const tabs = [
                       ))}
                     </ul>
                   </div>
-                  <dl class="grid content-start gap-4 border-line sm:border-l sm:pl-6">
+                  <dl class="grid content-start gap-5 border-line sm:border-l sm:pl-6">
+                    <div>
+                      <dt class="text-xs text-ink-3">Average net price per year</dt>
+                      <dd class="text-2xl font-semibold tracking-tight tnum">{money(um.netPrice)}</dd>
+                    </div>
                     <div>
                       <dt class="text-xs text-ink-3">Typical debt at graduation</dt>
                       <dd class="text-2xl font-semibold tracking-tight text-debt-ink tnum">{money(umDebt)}</dd>
@@ -162,6 +165,10 @@ const tabs = [
                     <div>
                       <dt class="text-xs text-ink-3">Median pay one year out</dt>
                       <dd class="text-2xl font-semibold tracking-tight text-earn-ink tnum">{money(firstYear)}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs text-ink-3">Graduation rate</dt>
+                      <dd class="text-2xl font-semibold tracking-tight tnum">{share(um.completion)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -186,7 +193,7 @@ const tabs = [
                     <tbody>
                       {lowDebt.slice(0, 6).map((p) => (
                         <tr>
-                          <td>
+                          <td class="w-full max-w-0">
                             <span class="flex items-center gap-3">
                               <Avatar id={p.s} name={school(p.s).name} size="sm" />
                               <span class="min-w-0">
@@ -205,7 +212,7 @@ const tabs = [
               )}
             </div>
 
-            <div class="pane mt-4 p-5 sm:ml-auto sm:max-w-sm lg:absolute lg:max-w-none lg:right-12 lg:bottom-28 lg:mt-0 lg:w-72">
+            <div class="pane p-5">
               {t.id === 'rank' && (
                 <>
                   <p class="text-xs text-ink-3">Typical {shortMajor(cs.name)} graduate</p>
@@ -261,27 +268,27 @@ const tabs = [
               )}
             </div>
           </div>
+          <p class="mt-8 text-center">
+            <a
+              class="btn btn-secondary"
+              href={
+                t.id === 'rank'
+                  ? rankingPath(cs)
+                  : t.id === 'compare'
+                    ? `/compare/?s=${trio.map((s) => s.id).join(',')}`
+                    : t.id === 'cost'
+                      ? schoolPath(um)
+                      : '/explore/'
+              }
+            >
+              {t.id === 'rank' && `See all ${number(cs.years[2].n)} ${shortMajor(cs.name)} programs`}
+              {t.id === 'compare' && 'Compare these colleges'}
+              {t.id === 'cost' && `Open ${shortSchool(um.display)}`}
+              {t.id === 'explore' && 'Explore every program'}
+            </a>
+          </p>
         </div>
-        <p class="mt-8 text-center">
-          <a
-            class="btn btn-secondary"
-            href={
-              t.id === 'rank'
-                ? rankingPath(cs)
-                : t.id === 'compare'
-                  ? `/compare/?s=${trio.map((s) => s.id).join(',')}`
-                  : t.id === 'cost'
-                    ? schoolPath(um)
-                    : '/explore/'
-            }
-          >
-            {t.id === 'rank' && `See all ${number(cs.years[2].n)} ${shortMajor(cs.name)} programs`}
-            {t.id === 'compare' && 'Compare these colleges'}
-            {t.id === 'cost' && `Open ${shortSchool(um.display)}`}
-            {t.id === 'explore' && 'Explore every program'}
-          </a>
-        </p>
-      </div>
-    ))
-  }
+      ))
+    }
+  </div>
 </section>

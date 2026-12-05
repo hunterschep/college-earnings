@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initials } from '../src/lib/avatar';
-import { money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
+import { clip, fitTitle, money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
 import { cached } from '../src/lib/load';
 import { compareIds, type SavedItem } from '../src/lib/saved';
 import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
@@ -24,6 +24,24 @@ describe('format', () => {
     expect(premium(120, 100)).toBe('+20%');
     expect(premium(90, 100)).toBe('-10%');
     expect(premium(90, null)).toBe('');
+  });
+});
+
+describe('fitTitle', () => {
+  it('keeps the descriptor only when it fits', () => {
+    expect(fitTitle('MIT', ' earnings by major', ' earnings')).toBe('MIT earnings by major');
+    expect(fitTitle('A'.repeat(50), ' earnings by major', ' earnings')).toBe(`${'A'.repeat(50)} earnings`);
+    expect(fitTitle('A'.repeat(70), ' earnings by major', '')).toBe('A'.repeat(70));
+  });
+});
+
+describe('clip', () => {
+  it('keeps short text, drops trailing sentences, then cuts at a word', () => {
+    expect(clip('Short.', 20)).toBe('Short.');
+    expect(clip('Ranked among U.S. colleges. More detail here.', 30)).toBe('Ranked among U.S. colleges.');
+    expect(clip('First sentence here. Second one.', 25)).toBe('First sentence here.');
+    expect(clip('One very long sentence without any break at all', 20)).toBe('One very long…');
+    expect(clip('One very long sentence without any break at all', 20).length).toBeLessThanOrEqual(20);
   });
 });
 

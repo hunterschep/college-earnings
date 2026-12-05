@@ -128,7 +128,17 @@ def _schools(con, similar: dict[int, list[int]], programs: list[dict]) -> list[d
     for p in programs:
         for b in p["branches"]:
             system.setdefault(b, Counter())[p["s"]] += 1
+    # Display names are unique: a shared name gets its city, and a branch sharing its main
+    # campus's name and city is marked as the branch.
     names = Counter(r["name"] for r in rows)
+    places = Counter((r["name"], r["city"], r["state"]) for r in rows)
+
+    def display(r: dict) -> str:
+        if names[r["name"]] == 1:
+            return r["name"]
+        branch = places[(r["name"], r["city"], r["state"])] > 1 and r["id"] in system
+        return f"{r['name']} ({r['city']}, {r['state']}{', branch campus' if branch else ''})"
+
     out = []
     for r in rows:
         group, label = carnegie(r["ccbasic"])
@@ -137,7 +147,7 @@ def _schools(con, similar: dict[int, list[int]], programs: list[dict]) -> list[d
                 "id": r["id"],
                 "slug": f"{slugify(r['name'])}-{r['id']}",
                 "name": r["name"],
-                "display": r["name"] if names[r["name"]] == 1 else f"{r['name']} ({r['city']}, {r['state']})",
+                "display": display(r),
                 "aliases": [a.strip() for a in re.split(r"[|,;]", r["alias"] or "") if a.strip()],
                 "city": r["city"],
                 "state": r["state"],
