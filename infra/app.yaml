@@ -1,0 +1,437 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  College Earnings app services behind the site's /api/* path: an HTTP API on Lambda, an
+  analytics pipeline (Firehose to S3, queried with Athena), passwordless accounts (Cognito
+  managed login) and a DynamoDB table of user data. Everything is pay-per-use.
+
+Parameters:
+  SiteUrl:
+    Type: String
+    Description: Public site origin, e.g. https://example.com. Sign-in returns here.
+    AllowedPattern: '^https://[a-z0-9.-]+$'
+  CodeBucket:
+    Type: String
+    Description: Bucket holding the API bundle (scripts/deploy_app.sh creates it).
+  CodeKey:
+    Type: String
+    Description: Key of the API bundle zip in CodeBucket.
+  GoogleClientId:
+    Type: String
+    Default: ''
+    Description: OAuth client id from Google Cloud. Leave empty to hide Google sign-in.
+  GoogleClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+  MicrosoftClientId:
+    Type: String
+    Default: ''
+    Description: Application (client) id from Microsoft Entra. Leave empty to hide Microsoft sign-in.
+  MicrosoftClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+  MicrosoftIssuer:
+    Type: String
+    Default: 'https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0'
+    Description: OIDC issuer. The default accepts personal Microsoft accounts; use your tenant's issuer for work accounts.
+  EmailSenderArn:
+    Type: String
+    Default: ''
+    Description: SES identity ARN for sign-in emails. Empty uses Cognito's built-in sender (50 emails a day, for testing).
+
+Conditions:
+  HasGoogle: !Not [!Equals [!Ref GoogleClientId, '']]
+  HasMicrosoft: !Not [!Equals [!Ref MicrosoftClientId, '']]
+  HasSes: !Not [!Equals [!Ref EmailSenderArn, '']]
+
+Resources:
+  # ---------- Analytics: Lambda -> Firehose -> S3 (gzip JSON by day) -> Athena ----------
+
+  AnalyticsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-events
+            Status: Enabled
+            Prefix: events/
+            ExpirationInDays: 400
+          - Id: expire-errors
+            Status: Enabled
+            Prefix: errors/
+            ExpirationInDays: 30
+          - Id: expire-query-results
+            Status: Enabled
+            Prefix: athena-results/
+            ExpirationInDays: 7
+
+  AnalyticsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AnalyticsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt AnalyticsBucket.Arn
+              - !Sub '${AnalyticsBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  FirehoseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: firehose.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: write-events
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:AbortMultipartUpload, s3:GetBucketLocation, s3:ListBucket, s3:ListBucketMultipartUploads, s3:PutObject]
+                Resource:
+                  - !GetAtt AnalyticsBucket.Arn
+                  - !Sub '${AnalyticsBucket.Arn}/*'
+
+  EventsStream:
+    Type: AWS::KinesisFirehose::DeliveryStream
+    Properties:
+      DeliveryStreamType: DirectPut
+      DeliveryStreamEncryptionConfigurationInput:
+        KeyType: AWS_OWNED_CMK
+      ExtendedS3DestinationConfiguration:
+        BucketARN: !GetAtt AnalyticsBucket.Arn
+        RoleARN: !GetAtt FirehoseRole.Arn
+        Prefix: 'events/dt=!{timestamp:yyyy-MM-dd}/'
+        ErrorOutputPrefix: 'errors/!{firehose:error-output-type}/dt=!{timestamp:yyyy-MM-dd}/'
+        CompressionFormat: GZIP
+        BufferingHints:
+          IntervalInSeconds: 60
+          SizeInMBs: 5
+
+  AnalyticsDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: college_earnings_analytics
+
+  # Partition projection: Athena finds each day's folder without crawlers or partition loads.
+  EventsTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref AnalyticsDatabase
+      TableInput:
+        Name: events
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: json
+          projection.enabled: 'true'
+          projection.dt.type: date
+          projection.dt.format: yyyy-MM-dd
+          projection.dt.range: '2026-12-01,NOW'
+          projection.dt.interval: '1'
+          projection.dt.interval.unit: DAYS
+          storage.location.template: !Sub 's3://${AnalyticsBucket}/events/dt=${!dt}/'
+        PartitionKeys:
+          - { Name: dt, Type: string }
+        StorageDescriptor:
+          Location: !Sub 's3://${AnalyticsBucket}/events/'
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+          Columns:
+            - { Name: ts, Type: string, Comment: 'Server time, ISO 8601' }
+            - { Name: client_ts, Type: bigint, Comment: 'Browser time, ms since epoch' }
+            - { Name: event, Type: string }
+            - { Name: path, Type: string }
+            - { Name: ref, Type: string, Comment: Referring host }
+            - { Name: sid, Type: string, Comment: Random id for one browser tab session }
+            - { Name: country, Type: string }
+            - { Name: device, Type: string }
+            - { Name: props, Type: string, Comment: JSON object of event properties }
+
+  AnalyticsWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: !Sub '${AWS::StackName}-analytics'
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        BytesScannedCutoffPerQuery: 1073741824 # 1 GB, about half a cent; stops runaway queries
+        ResultConfiguration:
+          OutputLocation: !Sub 's3://${AnalyticsBucket}/athena-results/'
+          EncryptionConfiguration:
+            EncryptionOption: SSE_S3
+
+  # ---------- Accounts: Cognito managed login (email code, Google, Microsoft) ----------
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-users'
+      UserPoolTier: ESSENTIALS
+      DeletionProtection: ACTIVE
+      UsernameAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AutoVerifiedAttributes: [email]
+      UserAttributeUpdateSettings:
+        AttributesRequireVerificationBeforeUpdate: [email]
+      Policies:
+        SignInPolicy:
+          AllowedFirstAuthFactors: [EMAIL_OTP]
+      MfaConfiguration: 'OFF' # one-time codes are the factor; required MFA would block them
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - { Name: verified_email, Priority: 1 }
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      EmailConfiguration: !If
+        - HasSes
+        - EmailSendingAccount: DEVELOPER
+          SourceArn: !Ref EmailSenderArn
+        - EmailSendingAccount: COGNITO_DEFAULT
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      # A prefix from the stack's id: unique and doesn't reveal the account number.
+      Domain: !Sub
+        - 'ce-${Id}'
+        - Id: !Select [0, !Split ['-', !Select [2, !Split ['/', !Ref AWS::StackId]]]]
+      ManagedLoginVersion: 2
+
+  GoogleProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasGoogle
+    Properties:
+      UserPoolId: !Ref UserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Ref GoogleClientSecret
+        authorize_scopes: openid email profile
+      AttributeMapping:
+        email: email
+        email_verified: email_verified
+        name: name
+
+  MicrosoftProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasMicrosoft
+    Properties:
+      UserPoolId: !Ref UserPool
+      ProviderName: Microsoft
+      ProviderType: OIDC
+      ProviderDetails:
+        client_id: !Ref MicrosoftClientId
+        client_secret: !Ref MicrosoftClientSecret
+        oidc_issuer: !Ref MicrosoftIssuer
+        attributes_request_method: GET
+        authorize_scopes: openid email profile
+      AttributeMapping:
+        email: email
+        name: name
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: site
+      GenerateSecret: false # PKCE protects the code exchange, which happens on the server
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      CallbackURLs: [!Sub '${SiteUrl}/api/auth/callback']
+      LogoutURLs: [!Sub '${SiteUrl}/']
+      SupportedIdentityProviders:
+        - COGNITO
+        - !If [HasGoogle, !Ref GoogleProvider, !Ref AWS::NoValue]
+        - !If [HasMicrosoft, !Ref MicrosoftProvider, !Ref AWS::NoValue]
+      ExplicitAuthFlows: [ALLOW_USER_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AuthSessionValidity: 5
+      IdTokenValidity: 60
+      AccessTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        IdToken: minutes
+        AccessToken: minutes
+        RefreshToken: days
+
+  ManagedLoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref UserPoolClient
+      UseCognitoProvidedValues: true
+
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  # ---------- API: HTTP API -> one Lambda (api/src/handler.ts) ----------
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 30
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: api
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogs.Arn
+              - Effect: Allow
+                Action: firehose:PutRecordBatch
+                Resource: !GetAtt EventsStream.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource: !GetAtt UsersTable.Arn
+              - Effect: Allow
+                Action: cognito-idp:AdminDeleteUser
+                Resource: !GetAtt UserPool.Arn
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: College Earnings /api (analytics events, sign-in, accounts)
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      Handler: handler.handler
+      MemorySize: 256
+      Timeout: 10
+      Role: !GetAtt ApiRole.Arn
+      Code:
+        S3Bucket: !Ref CodeBucket
+        S3Key: !Ref CodeKey
+      LoggingConfig:
+        LogGroup: !Ref ApiLogs
+      Environment:
+        Variables:
+          NODE_OPTIONS: --enable-source-maps
+          SITE_URL: !Ref SiteUrl
+          ORIGIN_SECRET: !Select [2, !Split ['/', !Ref AWS::StackId]]
+          TABLE: !Ref UsersTable
+          STREAM: !Ref EventsStream
+          USER_POOL_ID: !Ref UserPool
+          CLIENT_ID: !Ref UserPoolClient
+          AUTH_DOMAIN: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+          PROVIDERS: !Join [',', [!If [HasGoogle, google, !Ref AWS::NoValue], !If [HasMicrosoft, microsoft, !Ref AWS::NoValue]]]
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${AWS::StackName}-api'
+      ProtocolType: HTTP
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 10000
+
+  ApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: 'ANY /api/{proxy+}'
+      Target: !Sub 'integrations/${ApiIntegration}'
+
+  # Throttling caps abuse and cost; raise it when real traffic needs more.
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 50
+        ThrottlingBurstLimit: 100
+
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*'
+
+Outputs:
+  ApiDomain:
+    Description: Origin for the site's /api/* behavior
+    Value: !Sub '${Api}.execute-api.${AWS::Region}.amazonaws.com'
+  OriginSecret:
+    Description: Header value CloudFront sends so the API accepts the request
+    Value: !Select [2, !Split ['/', !Ref AWS::StackId]]
+  UserPoolId:
+    Value: !Ref UserPool
+  AuthDomain:
+    Value: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+  AnalyticsBucket:
+    Value: !Ref AnalyticsBucket
+  AnalyticsWorkGroup:
+    Value: !Ref AnalyticsWorkGroup

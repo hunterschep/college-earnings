@@ -1,4 +1,5 @@
 ---
+import PrivacyChoices from '../islands/PrivacyChoices';
 import Logo from '../ui/Logo.astro';
 import { meta } from '../../lib/data';
 import { number } from '../../lib/format';
@@ -47,7 +48,13 @@ const columns = [
   <div class="border-t border-line">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-ink-3 sm:px-6">
       <p>Earnings are medians from federal tax records for graduates who received federal aid.</p>
-      <p><a class="link-quiet" href="/security/">Privacy</a> <span aria-hidden="true" class="mx-1.5">·</span> <a class="link-quiet" href="/methodology/#limits">Limits of the data</a></p>
+      <div class="flex items-center">
+        <a class="link-quiet" href="/security/">Privacy</a>
+        <span aria-hidden="true" class="mx-1.5">·</span>
+        <PrivacyChoices client:idle />
+        <span aria-hidden="true" class="mx-1.5">·</span>
+        <a class="link-quiet" href="/methodology/#limits">Limits of the data</a>
+      </div>
     </div>
   </div>
 </footer>

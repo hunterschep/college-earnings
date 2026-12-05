@@ -1,0 +1,23 @@
+---
+// A labeled ad slot with reserved height. Renders nothing unless the build turns ads on
+// (PUBLIC_ADS=1 and PUBLIC_ADSENSE_CLIENT); lib/ads.ts, started from initPage, fills it after
+// the visitor allows ads.
+interface Props {
+  /** Where the slot sits, for reporting: program, ranking, college. */
+  place: string;
+  class?: string;
+}
+const { place, class: className = '' } = Astro.props;
+const client = import.meta.env.PUBLIC_ADSENSE_CLIENT;
+const unit = import.meta.env.PUBLIC_ADSENSE_SLOT;
+const enabled = import.meta.env.PUBLIC_ADS === '1' && client && unit;
+---
+
+{
+  enabled && (
+    <aside class:list={['ad-slot', className]} aria-label="Advertisement">
+      <p class="eyebrow mb-2">Advertisement</p>
+      <ins class="adsbygoogle block min-h-[250px]" data-ad-client={client} data-ad-slot={unit} data-place={place} data-ad-format="auto" data-full-width-responsive="true" />
+    </aside>
+  )
+}

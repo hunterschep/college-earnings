@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { money } from '../../lib/format';
 import type { IconName } from '../../lib/icons';
 import { Icon, SchoolLogo } from './ui';
+import { track } from '../../lib/analytics';
 import { loadJson } from '../../lib/load';
 import { isSitePath, readList, writeStored } from '../../lib/storage';
 
@@ -82,6 +83,7 @@ const isResult = (r: unknown): r is Result => {
 };
 const loadRecent = (): Result[] => readList(RECENT_KEY, isResult).slice(0, 5);
 const remember = (r: Result) => {
+  track('select_result', { kind: r.kind });
   const list = [r, ...loadRecent().filter((x) => x.id !== r.id)].slice(0, 5);
   writeStored(RECENT_KEY, JSON.stringify(list));
 };

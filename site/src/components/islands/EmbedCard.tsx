@@ -1,6 +1,7 @@
 // Embeddable card: one program's earnings and where it ranks. Reads ?p=<schoolId>:<fieldId>.
 
 import { useEffect, useState } from 'preact/hooks';
+import { track } from '../../lib/analytics';
 import { money, number, topShare } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import FieldStrip, { loadField } from './FieldStrip';
@@ -21,6 +22,7 @@ export default function EmbedCard({ siteName }: { siteName: string }) {
         const row = d.rows.find((r) => r.s === Number(school));
         const n = d.rows.filter((r) => r.e[2] != null).length;
         setState(row ? { row, fieldId, n, field: d.name } : { error: 'This program no longer reports earnings.' });
+        if (row) track('embed_view', { program: `${school}:${fieldId}` });
       },
       () => setState({ error: 'This program could not be found.' }),
     );

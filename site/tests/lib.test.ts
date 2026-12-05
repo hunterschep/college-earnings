@@ -166,3 +166,25 @@ describe('storage', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('account sync', () => {
+  it('keeps local entries first and adds the account entries this browser lacks', async () => {
+    const { mergeSaved } = await import('../src/lib/account');
+    const item = (key: string) => ({ key, kind: 'school' as const, name: key, sub: '', url: `/schools/${key}/` });
+    expect(mergeSaved([item('a'), item('b')], [item('b'), item('c')]).map((i) => i.key)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('consent', () => {
+  it('defaults to analytics on and ads off, and honors Global Privacy Control', async () => {
+    const { loadConsent } = await import('../src/lib/consent');
+    vi.stubGlobal('localStorage', { getItem: () => null });
+    vi.stubGlobal('navigator', {});
+    expect(loadConsent()).toEqual({ analytics: true, ads: false, decided: false });
+    vi.stubGlobal('navigator', { globalPrivacyControl: true });
+    expect(loadConsent().analytics).toBe(false);
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ analytics: false, ads: true }) });
+    expect(loadConsent()).toEqual({ analytics: false, ads: true, decided: true });
+    vi.unstubAllGlobals();
+  });
+});

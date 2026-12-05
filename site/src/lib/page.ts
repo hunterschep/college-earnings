@@ -1,6 +1,7 @@
 // Page behavior that needs no framework: mobile menu, share and copy buttons,
 // tabs and the section nav that follows scrolling. Runs once per page load.
 
+import { initAnalytics, track } from './analytics';
 import { initTooltips } from './tooltip';
 
 function initMobileMenu() {
@@ -21,6 +22,7 @@ function initShare() {
   document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const url = window.location.href.split('?')[0];
+      track('share');
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
         await navigator.share({ title: document.title, url }).catch(() => undefined);
         return;
@@ -56,6 +58,7 @@ function initTabs() {
     const select = (tab: HTMLButtonElement) => {
       tabs.forEach((t) => {
         const on = t === tab;
+        if (on && t.getAttribute('aria-selected') !== 'true') track('tour_tab', { tab: t.id });
         t.setAttribute('aria-selected', String(on));
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute('aria-controls') ?? '')?.toggleAttribute(closed, !on);
@@ -101,6 +104,9 @@ function initSectionNav() {
 }
 
 export function initPage() {
+  initAnalytics();
+  // A build-time constant, so the ad code is left out of the bundle when ads are off.
+  if (import.meta.env.PUBLIC_ADS === '1') void import('./ads').then((m) => m.initAds());
   initTooltips();
   initMobileMenu();
   initShare();

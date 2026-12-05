@@ -11,9 +11,19 @@ Parameters:
     Default: ''
     Description: ACM certificate ARN in us-east-1 covering DomainName. Required when DomainName is set.
     AllowedPattern: '^$|^arn:aws[a-zA-Z-]*:acm:us-east-1:\d{12}:certificate/.+$'
+  ApiDomain:
+    Type: String
+    Default: ''
+    Description: Host of the app stack's HTTP API (infra/app.yaml output ApiDomain). Empty serves no /api/*.
+  ApiOriginSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: The app stack's OriginSecret output, sent to the API so it only answers CloudFront.
 
 Conditions:
   HasDomain: !Not [!Equals [!Ref DomainName, '']]
+  HasApi: !Not [!Equals [!Ref ApiDomain, '']]
 
 Resources:
   SiteBucket:
@@ -105,13 +115,12 @@ Resources:
           ReferrerPolicy:
             ReferrerPolicy: strict-origin-when-cross-origin
             Override: true
-          # Only this origin may run code, load data or frame pages. Cloudflare Web
-          # Analytics is allowed for when its token is set. The hashes are Astro's four
+          # Only this origin may run code, load data or frame pages. The hashes are Astro's four
           # inline island loaders, the only inline scripts the build emits; the e2e tests
           # run under this policy, so an Astro upgrade that changes them fails CI. Inline
           # styles stay allowed for the style attributes charts use.
           ContentSecurityPolicy:
-            ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'sha256-xKBggZ2csD5Lp4tQr9izOLUTCZc1Nf4gged/rUHQ2+Y=' 'sha256-xIb/Pa7FUshAu4ihwjchYcQpyCI8eS8kt40GpOAYCz8=' 'sha256-0O7iB6zr9x0r6X6eWYITC9V5q+yWCGAoFvcysBGbY9Q=' 'sha256-1BvDVWLr3QCC20uHhUDi27eDFVJpk1uMQJGIWKUks2I=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+            ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'sha256-xKBggZ2csD5Lp4tQr9izOLUTCZc1Nf4gged/rUHQ2+Y=' 'sha256-xIb/Pa7FUshAu4ihwjchYcQpyCI8eS8kt40GpOAYCz8=' 'sha256-0O7iB6zr9x0r6X6eWYITC9V5q+yWCGAoFvcysBGbY9Q=' 'sha256-1BvDVWLr3QCC20uHhUDi27eDFVJpk1uMQJGIWKUks2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
             Override: true
         CustomHeadersConfig:
           Items:
@@ -150,7 +159,7 @@ Resources:
             ReferrerPolicy: strict-origin-when-cross-origin
             Override: true
           ContentSecurityPolicy:
-            ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'sha256-xKBggZ2csD5Lp4tQr9izOLUTCZc1Nf4gged/rUHQ2+Y=' 'sha256-xIb/Pa7FUshAu4ihwjchYcQpyCI8eS8kt40GpOAYCz8=' 'sha256-0O7iB6zr9x0r6X6eWYITC9V5q+yWCGAoFvcysBGbY9Q=' 'sha256-1BvDVWLr3QCC20uHhUDi27eDFVJpk1uMQJGIWKUks2I=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests"
+            ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'sha256-xKBggZ2csD5Lp4tQr9izOLUTCZc1Nf4gged/rUHQ2+Y=' 'sha256-xIb/Pa7FUshAu4ihwjchYcQpyCI8eS8kt40GpOAYCz8=' 'sha256-0O7iB6zr9x0r6X6eWYITC9V5q+yWCGAoFvcysBGbY9Q=' 'sha256-1BvDVWLr3QCC20uHhUDi27eDFVJpk1uMQJGIWKUks2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests"
             Override: true
         CustomHeadersConfig:
           Items:
@@ -171,6 +180,21 @@ Resources:
             - Header: Server
             - Header: x-amz-server-side-encryption
             - Header: x-amz-version-id
+
+  # What /api/* passes to the API: cookies, query strings, and only the headers it reads.
+  ApiRequestPolicy:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Condition: HasApi
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub '${AWS::StackName}-api'
+        HeadersConfig:
+          HeaderBehavior: whitelist
+          Headers: [Origin, User-Agent, Content-Type, CloudFront-Viewer-Country, CloudFront-Is-Mobile-Viewer, CloudFront-Is-Tablet-Viewer]
+        CookiesConfig:
+          CookieBehavior: all
+        QueryStringsConfig:
+          QueryStringBehavior: all
 
   Distribution:
     Type: AWS::CloudFront::Distribution
@@ -199,6 +223,17 @@ Resources:
             OriginAccessControlId: !GetAtt OriginAccessControl.Id
             S3OriginConfig:
               OriginAccessIdentity: ''
+          - !If
+            - HasApi
+            - Id: api
+              DomainName: !Ref ApiDomain
+              CustomOriginConfig:
+                OriginProtocolPolicy: https-only
+                OriginSSLProtocols: [TLSv1.2]
+              OriginCustomHeaders:
+                - HeaderName: X-Origin-Verify
+                  HeaderValue: !Ref ApiOriginSecret
+            - !Ref AWS::NoValue
         DefaultCacheBehavior:
           TargetOriginId: site
           ViewerProtocolPolicy: redirect-to-https
@@ -210,6 +245,17 @@ Resources:
             - EventType: viewer-request
               FunctionARN: !GetAtt IndexFunction.FunctionMetadata.FunctionARN
         CacheBehaviors:
+          - !If
+            - HasApi
+            - PathPattern: api/*
+              TargetOriginId: api
+              ViewerProtocolPolicy: https-only
+              Compress: true
+              AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+              OriginRequestPolicyId: !Ref ApiRequestPolicy
+              ResponseHeadersPolicyId: !Ref SecurityHeaders
+            - !Ref AWS::NoValue
           - PathPattern: embed/*
             TargetOriginId: site
             ViewerProtocolPolicy: redirect-to-https
