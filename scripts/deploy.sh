@@ -38,7 +38,11 @@ main() {
   git -C "$ROOT" fetch --quiet origin main
   REF="origin/main"
   [[ "${ALLOW_UNMERGED:-}" == 1 ]] && REF="HEAD"
-  SRC="$(mktemp -d)"
+  # Always the same path: Astro hashes each component's file path into its island ids, so a
+  # new temporary folder per deploy would change every page and re-upload the whole site.
+  SRC="$ROOT/.deploy-src"
+  git -C "$ROOT" worktree remove --force "$SRC" >/dev/null 2>&1 || rm -rf "$SRC"
+  git -C "$ROOT" worktree prune
   trap 'git -C "$ROOT" worktree remove --force "$SRC" >/dev/null 2>&1 || true' EXIT
   git -C "$ROOT" worktree add --quiet --detach "$SRC" "$REF"
   echo "Building $REF at $(git -C "$SRC" rev-parse --short HEAD)"
