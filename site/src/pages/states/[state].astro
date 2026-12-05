@@ -4,7 +4,7 @@ import PageHeader from '../../components/ui/PageHeader.astro';
 import Section from '../../components/ui/Section.astro';
 import Layout from '../../layouts/Layout.astro';
 import { field, programPath, programsBySchool, schoolPath, states } from '../../lib/data';
-import { control, money, share, shortMajor } from '../../lib/format';
+import { control, count, money, share, shortMajor } from '../../lib/format';
 
 export function getStaticPaths() {
   return states.map((st) => ({ params: { state: st.code.toLowerCase() }, props: { st } }));
@@ -24,7 +24,7 @@ const schoolName = new Map(st.schools.map((s) => [s.id, s.display]));
   <PageHeader
     title={st.name}
     crumbs={[{ label: 'States', href: '/states/' }, { label: st.name }]}
-    lede={`${st.schools.length} colleges with reported earnings, ranked by their graduates' median earnings five years after graduating.`}
+    lede={`${count(st.schools.length, 'college')} with reported earnings, ranked by their graduates' median earnings five years after graduating.`}
   />
 
   <div class="mx-auto mt-8 max-w-7xl space-y-14 px-4 sm:px-6">

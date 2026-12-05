@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { initials } from '../src/lib/avatar';
-import { clip, fitTitle, money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
+import { clip, count, fitTitle, money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
 import { cached } from '../src/lib/load';
 import { compareIds, loadSaved, type SavedItem } from '../src/lib/saved';
 import { readStored, writeStored } from '../src/lib/storage';
@@ -164,6 +164,14 @@ describe('storage', () => {
     vi.stubGlobal('localStorage', { getItem: () => stored });
     expect(loadSaved()).toEqual([good]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('count', () => {
+  it('uses the singular for one', () => {
+    expect(count(1, 'college')).toBe('1 college');
+    expect(count(2442, 'college')).toBe('2,442 colleges');
+    expect(count(0, 'ranking')).toBe('0 rankings');
   });
 });
 

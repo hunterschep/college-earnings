@@ -5,7 +5,7 @@ import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { schools, statePath, states } from '../../lib/data';
 import { moneyColor } from '../../lib/colors';
-import { money } from '../../lib/format';
+import { count, money } from '../../lib/format';
 
 const rows = states.map((st) => {
   const ranked = st.schools.filter((s) => s.earn[2] != null).sort((a, b) => (b.earn[2] as number) - (a.earn[2] as number));
@@ -48,7 +48,7 @@ const legend = [0.1, 0.5, 0.9].map((p) => earnings[Math.floor(p * (earnings.leng
               <span class="font-semibold">{st.name}</span>
               <span class="badge tnum">{st.code}</span>
             </span>
-            <span class="mt-0.5 text-xs text-ink-3">{st.schools.length} colleges</span>
+            <span class="mt-0.5 text-xs text-ink-3">{count(st.schools.length, 'college')}</span>
             {st.top && (
               <span class="mt-4 border-t border-line pt-3 text-xs text-ink-2">
                 Highest earning: <span class="font-medium text-ink">{st.top.display}</span>, <span class="tnum">{money(st.top.earn[2], true)}</span>

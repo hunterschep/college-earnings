@@ -2,7 +2,7 @@
 import PageHeader from '../../components/ui/PageHeader.astro';
 import Layout from '../../layouts/Layout.astro';
 import { families, gradDegrees, rankingPath, schools } from '../../lib/data';
-import { money, number, shortMajor } from '../../lib/format';
+import { count, money, number, shortMajor } from '../../lib/format';
 import type { Field } from '../../lib/types';
 
 const median = (f: Field) => f.years[2].nat?.[1] ?? null;
@@ -42,7 +42,7 @@ const ranked = schools.filter((s) => s.rank5 != null).length;
           <section id={g.id} class="card break-inside-avoid scroll-mt-24 p-5">
             <h2 class="flex items-baseline justify-between text-base font-semibold">
               {g.title}
-              <span class="text-xs font-normal text-ink-3">{g.fields.length} rankings</span>
+              <span class="text-xs font-normal text-ink-3">{count(g.fields.length, 'ranking')}</span>
             </h2>
             <ul class="mt-3 space-y-0.5">
               {g.fields.map((f) => (
