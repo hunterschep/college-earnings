@@ -1,0 +1,31 @@
+---
+// Where one value sits against the field's national range for individual graduates: the middle
+// half (25th to 75th percentile) as a band, the median as a tick, and the value as a dot. The scale
+// stretches to fit the value when it falls outside the band.
+import { money } from '../../lib/format';
+
+interface Props {
+  range: [number, number, number];
+  value: number | null;
+  label: string;
+}
+const { range, value, label } = Astro.props;
+const [lo, mid, hi] = range;
+const min = Math.min(lo, value ?? lo);
+const max = Math.max(hi, value ?? hi);
+const pad = (max - min) * 0.08;
+const at = (v: number) => `${(((v - (min - pad)) / (max - min + 2 * pad)) * 100).toFixed(1)}%`;
+---
+
+<div role="img" aria-label={`${label}: ${money(value)}. Middle half of graduates nationally ${money(lo)} to ${money(hi)}, median ${money(mid)}.`}>
+  <div class="relative h-2 rounded-full bg-white/70">
+    <span class="absolute inset-y-0 rounded-full bg-earn-soft" style={`left:${at(lo)};right:calc(100% - ${at(hi)})`}></span>
+    <span class="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-ink-3" style={`left:${at(mid)}`}></span>
+    {value != null && <span class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-ink shadow" style={`left:${at(value)}`}></span>}
+  </div>
+  <div class="mt-2 flex justify-between text-[11px] text-ink-3 tnum">
+    <span>25th {money(lo, true)}</span>
+    <span>Median {money(mid, true)}</span>
+    <span>75th {money(hi, true)}</span>
+  </div>
+</div>

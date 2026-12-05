@@ -93,7 +93,7 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
   const set = (patch: Partial<Filters>) => setF((cur) => ({ ...cur, ...patch }));
 
   return (
-    <div class="card overflow-hidden">
+    <div>
       <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <Seg
           label="Years after graduating"
@@ -146,10 +146,10 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
                 <th scope="col" data-num class="hidden sm:table-cell">
                   Percentile
                 </th>
-                <th scope="col" data-num class="hidden md:table-cell">
+                <th scope="col" data-num class="hidden xl:table-cell">
                   Median debt
                 </th>
-                <th scope="col" data-num class="hidden md:table-cell">
+                <th scope="col" data-num class="hidden 2xl:table-cell">
                   Graduates
                 </th>
               </tr>
@@ -162,7 +162,7 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
                     <td>
                       <Rank n={i + 1} />
                     </td>
-                    <td class="min-w-[15rem]">
+                    <td class="w-full max-w-0 sm:min-w-[13rem]">
                       <CollegeCell id={r.s} name={r.name} logo={r.logo} url={r.url} st={r.st} ctl={r.ctl} />
                     </td>
                     <td data-num class="font-semibold tnum">
@@ -171,10 +171,10 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
                     <td data-num class="hidden sm:table-cell">
                       {r.p[yi] != null ? <Percentile value={r.p[yi] as number} /> : <span class="text-xs text-ink-3 tnum">#{r.r[yi]}</span>}
                     </td>
-                    <td data-num class="hidden tnum text-ink-2 md:table-cell">
+                    <td data-num class="hidden tnum text-ink-2 xl:table-cell">
                       {r.debt != null ? money(r.debt) : '-'}
                     </td>
-                    <td data-num class="hidden tnum text-ink-3 md:table-cell">
+                    <td data-num class="hidden tnum text-ink-3 2xl:table-cell">
                       {r.n[yi] != null ? number(r.n[yi]) : '-'}
                     </td>
                   </tr>

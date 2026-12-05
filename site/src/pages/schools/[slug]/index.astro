@@ -1,20 +1,21 @@
 ---
 import Bars from '../../../components/charts/Bars.astro';
-import Gauge from '../../../components/charts/Gauge.astro';
 import Rails from '../../../components/charts/Rails.astro';
 import IncomePicker from '../../../components/islands/IncomePicker';
 import MajorsTable, { type MajorRow } from '../../../components/islands/MajorsTable';
 import AdSlot from '../../../components/ui/AdSlot.astro';
 import SaveButton from '../../../components/islands/SaveButton';
 import Avatar from '../../../components/ui/Avatar.astro';
+import Facts from '../../../components/ui/Facts.astro';
 import Icon from '../../../components/ui/Icon.astro';
 import PageHeader from '../../../components/ui/PageHeader.astro';
 import Section from '../../../components/ui/Section.astro';
 import SectionNav from '../../../components/ui/SectionNav.astro';
+import Stage from '../../../components/ui/Stage.astro';
 import Stat from '../../../components/ui/Stat.astro';
 import Layout from '../../../layouts/Layout.astro';
 import { YEARS, logoIds, field, pageSchools, pairPath, programPath, school, schoolById, schoolPath, schoolPrograms, statePath } from '../../../lib/data';
-import { INCOME_BRACKETS, control, fitTitle, money, number, rank, share, shortSchool, topShare, yearsOut } from '../../../lib/format';
+import { INCOME_BRACKETS, control, fitTitle, money, number, ordinal, rank, share, shortSchool, topShare, yearsOut } from '../../../lib/format';
 import type { School } from '../../../lib/types';
 
 export function getStaticPaths() {
@@ -108,50 +109,49 @@ const sections = [
         </p>
       )
     }
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-[1.6fr_1fr_1fr]">
-      <div class="card col-span-2 grid items-center gap-6 p-6 sm:grid-cols-[1fr_auto] lg:col-span-1 lg:row-span-2">
-        <div>
-          <dl>
-            <dt class="text-sm text-ink-2">Median earnings {yearsOut(headlineYear, true)}, all majors</dt>
-            <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(headline)}</dd>
-          </dl>
-          {s.rank5 != null && <p class="mt-3 text-sm text-ink-2">{rank(s.rank5, s.rank5Of)} among colleges with reported earnings</p>}
-        </div>
+    <Stage id="majors" title={`Majors / ${shortSchool(s.display)}`} sticky>
+      {
+        majors.length > 0 ? (
+          <MajorsTable client:visible rows={majors} />
+        ) : (
+          <p class="p-6 text-sm text-ink-2">No major at this college has reported earnings, usually because programs are too small to publish.</p>
+        )
+      }
+      <Fragment slot="pane">
+        <p class="text-xs text-ink-3">Median earnings {yearsOut(headlineYear, true)}, all majors</p>
+        <p class="mt-1 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] tnum">{money(headline)}</p>
+        {s.rank5 != null && <p class="mt-3 text-sm text-ink-2">{rank(s.rank5, s.rank5Of)} among colleges with reported earnings</p>}
         {
           s.mixPct != null && (
-            <div data-tip="Within each major|Average percentile of this college's majors against the same major at every other college, weighted by graduates.">
-              <Gauge value={s.mixPct} label="within each major" />
+            <div class="mt-5 rounded-xl bg-white/60 p-3.5" data-tip="Within each major|Average percentile of this college's majors against the same major at every other college, weighted by graduates.">
+              <p class="flex items-baseline justify-between text-xs text-ink-3">
+                Within each major
+                <span class="text-sm font-semibold text-ink tnum">{ordinal(Math.round(s.mixPct))}</span>
+              </p>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
+                <span class="block h-full rounded-full bg-earn" style={`width:${s.mixPct}%`}></span>
+              </div>
+              <p class="mt-1.5 text-[11px] text-ink-3">Average percentile of its majors against the same major elsewhere</p>
             </div>
           )
         }
-      </div>
-      <Stat label="Admission rate" value={share(s.admit)} />
-      <Stat label="Average SAT" value={s.sat != null ? String(Math.round(s.sat)) : 'Not reported'} />
-      <Stat label="Average net price" value={money(s.netPrice)} tone="debt" sub="Per year, after grants" />
-      <Stat label="Graduation rate" value={share(s.completion)} />
-    </div>
+        <Facts
+          class="mt-5 border-t border-white/70 pt-4"
+          items={[
+            { label: 'Admission rate', value: share(s.admit) },
+            { label: 'Average SAT', value: s.sat != null ? String(Math.round(s.sat)) : 'Not reported' },
+            { label: 'Average net price', value: money(s.netPrice), sub: 'Per year, after grants', tone: 'debt' },
+            { label: 'Graduation rate', value: share(s.completion) },
+          ]}
+        />
+      </Fragment>
+    </Stage>
+    <AdSlot place="college" class="mt-10" />
   </div>
 
   <SectionNav items={sections} />
 
   <div class="mx-auto mt-10 max-w-7xl space-y-14 px-4 sm:px-6">
-    {
-      majors.length > 0 ? (
-        <Section
-          id="majors"
-          title="Every major, ranked against its peers"
-          lede="Median earnings for each major's graduates, and where that lands among the same major at every other college."
-        >
-          <MajorsTable client:visible rows={majors} />
-          <AdSlot place="college" class="mt-10" />
-        </Section>
-      ) : (
-        <Section id="majors" title="Majors">
-          <p class="card p-6 text-sm text-ink-2">No major at this college has reported earnings, usually because programs are too small to publish.</p>
-        </Section>
-      )
-    }
-
     <div id="earnings" class="grid scroll-mt-32 gap-6 lg:grid-cols-2">
       <Section title="Earnings after graduating" lede="Median earnings for all graduates at each point. Each bar is a different graduating class.">
         <div class="card p-5 sm:p-6">

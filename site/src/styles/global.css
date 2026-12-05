@@ -304,7 +304,8 @@
   .backdrop {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
+    /* clip, not hidden: hidden would make this the scroll container of sticky panes inside it. */
+    overflow: clip;
     background: #dde7f1;
   }
   .backdrop::before {

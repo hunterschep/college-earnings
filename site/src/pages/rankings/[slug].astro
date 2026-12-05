@@ -2,11 +2,15 @@
 import Leaderboard from '../../components/islands/Leaderboard';
 import AdSlot from '../../components/ui/AdSlot.astro';
 import SaveButton from '../../components/islands/SaveButton';
+import RangeMarker from '../../components/charts/RangeMarker.astro';
+import Avatar from '../../components/ui/Avatar.astro';
 import Icon from '../../components/ui/Icon.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
+import Stage from '../../components/ui/Stage.astro';
 import Layout from '../../layouts/Layout.astro';
 import { degreeLabel, fieldPath, fields, programPath, ranked, school } from '../../lib/data';
-import { fitTitle, money, number, shortMajor } from '../../lib/format';
+import { fitTitle, money, number, shortMajor, shortSchool } from '../../lib/format';
+import { spreadVerdict } from '../../lib/insights';
 import { toRow } from '../../lib/rows';
 import type { Field } from '../../lib/types';
 
@@ -18,6 +22,8 @@ const { field: f } = Astro.props as { field: Field };
 const top = ranked(f.id, 5);
 const initial = top.slice(0, 25).map(toRow);
 const leader = top[0];
+const nat = f.years[2].nat;
+const verdict = spreadVerdict(f);
 const description = leader
   ? `${number(f.years[2].n)} ${degreeLabel(f)} programs ranked by graduates' median earnings. ${school(leader.s).display} leads at ${money(leader.e[2])} five years out.`
   : `Every ${degreeLabel(f)} program ranked by graduates' earnings.`;
@@ -48,11 +54,38 @@ const jsonLd = {
     </Fragment>
   </PageHeader>
   <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
-    <div class="min-h-[40rem]"><Leaderboard client:load fieldId={f.id} fieldName={f.name} initial={initial} /></div>
+    <Stage title={`Rankings / ${shortMajor(f.name)}`} sticky>
+      <div class="min-h-[40rem]"><Leaderboard client:load fieldId={f.id} fieldName={f.name} initial={initial} /></div>
+      <Fragment slot="pane">
+        <p class="text-xs text-ink-3">Typical {shortMajor(f.name)} graduate</p>
+        <p class="mt-1 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] tnum">{money(nat?.[1] ?? null)}</p>
+        {
+          nat && (
+            <div class="mt-5">
+              <RangeMarker range={nat} value={leader?.e[2] ?? null} label={leader ? `Top program, ${school(leader.s).display}` : 'Top program'} />
+              <p class="mt-2 text-[11px] text-ink-3">Band: middle half of graduates nationally. Dot: the top program.</p>
+            </div>
+          )
+        }
+        {
+          leader && (
+            <a class="mt-5 flex items-center gap-3 rounded-xl bg-white/60 p-3 hover:bg-white/80" href={programPath(leader)}>
+              <Avatar id={leader.s} name={school(leader.s).name} size="md" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-[11px] text-ink-3">Number one</span>
+                <span class="block truncate text-sm font-medium">{shortSchool(school(leader.s).display)}</span>
+              </span>
+              <span class="text-sm font-semibold tnum">{money(leader.e[2], true)}</span>
+            </a>
+          )
+        }
+        {verdict && <p class="mt-4 text-sm text-ink-2">{verdict}</p>}
+        <p class="mt-5 border-t border-white/70 pt-4 text-[11px] leading-relaxed text-ink-3">
+          Rankings describe graduates, not the effect of the college. Colleges admit different students, so higher earnings partly reflect who enrolls.{' '}
+          <a class="underline underline-offset-2 hover:text-ink" href="/methodology/#limits">What this data can't tell you</a>
+        </p>
+      </Fragment>
+    </Stage>
     <AdSlot place="ranking" class="mt-10" />
-    <p class="mt-4 max-w-3xl text-xs text-ink-3">
-      Rankings describe graduates, not the effect of the college. Colleges admit different students, so higher earnings partly reflect who enrolls.
-      <a class="link-quiet underline underline-offset-2" href="/methodology/#limits">What this data can't tell you</a>
-    </p>
   </div>
 </Layout>

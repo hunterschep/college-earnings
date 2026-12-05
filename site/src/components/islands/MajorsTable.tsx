@@ -59,7 +59,7 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
   const reported = rows.filter((r) => r.e[yi] != null).length;
 
   return (
-    <div class="card overflow-hidden">
+    <div>
       <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
         {degrees.length > 1 && (

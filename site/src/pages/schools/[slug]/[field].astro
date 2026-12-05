@@ -1,20 +1,22 @@
 ---
 import Bars from '../../../components/charts/Bars.astro';
-import Gauge from '../../../components/charts/Gauge.astro';
+import RangeMarker from '../../../components/charts/RangeMarker.astro';
 import Rails, { type RailRow } from '../../../components/charts/Rails.astro';
 import FieldStrip from '../../../components/islands/FieldStrip';
 import IncomePicker from '../../../components/islands/IncomePicker';
 import SaveButton from '../../../components/islands/SaveButton';
 import Avatar from '../../../components/ui/Avatar.astro';
+import Facts from '../../../components/ui/Facts.astro';
 import Icon from '../../../components/ui/Icon.astro';
 import PageHeader from '../../../components/ui/PageHeader.astro';
 import Section from '../../../components/ui/Section.astro';
 import AdSlot from '../../../components/ui/AdSlot.astro';
 import SectionNav from '../../../components/ui/SectionNav.astro';
+import Stage from '../../../components/ui/Stage.astro';
 import Stat from '../../../components/ui/Stat.astro';
 import Layout from '../../../layouts/Layout.astro';
 import { YEARS, logoIds, degreeLabel, field, fieldPath, pagePrograms, programOgPath, programPath, rankingPath, school, schoolPath, yearIndex } from '../../../lib/data';
-import { INCOME_BRACKETS, control, money, number, percentile, premium, rank, ratio, shortMajor, shortSchool, topShare, yearsOut } from '../../../lib/format';
+import { INCOME_BRACKETS, control, money, number, ordinal, percentile, premium, rank, ratio, shortMajor, shortSchool, topShare, yearsOut } from '../../../lib/format';
 import { fieldNote, headlineYear, nationalMedian, similarPrograms, topMajors } from '../../../lib/insights';
 import type { Program } from '../../../lib/types';
 
@@ -35,6 +37,7 @@ const n = f.years[hi].n;
 const nat = nationalMedian(f, hy);
 const note = fieldNote(f);
 const pct = p.p[hi];
+const range = f.years[hi].nat;
 
 const rails: RailRow[] = YEARS.map((y, i) => {
   const fy = f.years[i];
@@ -149,51 +152,60 @@ const sections = [
   </PageHeader>
 
   <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-[1.6fr_1fr_1fr]">
-      <div class="card col-span-2 grid items-center gap-6 p-6 sm:grid-cols-[1fr_auto] lg:col-span-1 lg:row-span-2">
-        <div>
-          <dl>
-            <dt class="text-sm text-ink-2">Median earnings {yearsOut(hy, true)}</dt>
-            <dd class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(value)}</dd>
-          </dl>
-          {note ? <p class="mt-3 max-w-sm text-xs leading-relaxed text-ink-3">{note}</p> : nat != null && <p class="mt-3 text-sm text-ink-2">Typical {f.name} graduate nationally: <span class="font-medium text-ink tnum">{money(nat)}</span></p>}
-        </div>
-        {pct != null && <Gauge value={pct} label={`among ${number(n)} programs`} />}
+    <Stage id="ranking" title={`Rankings / ${shortMajor(f.name)}`}>
+      <a slot="tools" class="btn btn-ghost btn-sm" href={rankingPath(f)}>All {number(n)} programs</a>
+      <div class="flex h-full flex-col justify-center p-4 sm:p-6">
+        <FieldStrip client:visible fieldId={f.id} highlight={p.s} year={hy} />
       </div>
-      <Stat label="1 year out" value={money(p.e[0])} sub={p.r[0] != null ? rank(p.r[0], f.years[0].n) : undefined} />
-      <Stat label="7 years out" value={money(p.e[3])} sub={p.r[3] != null ? rank(p.r[3], f.years[3].n) : undefined} />
-      <Stat label="Median debt" value={money(p.debt)} tone="debt" />
-      <Stat label="Debt to first-year pay" value={ratio(debtToEarnings)} sub="Lower is better" />
-    </div>
+      <Fragment slot="pane">
+        <p class="text-xs text-ink-3">Median earnings {yearsOut(hy, true)}</p>
+        <p class="mt-1 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] tnum">{money(value)}</p>
+        {note && <p class="mt-3 text-xs leading-relaxed text-ink-2">{note}</p>}
+        {
+          range && (
+            <div class="mt-5">
+              <RangeMarker range={range} value={value} label={`${f.name} at ${s.display}`} />
+              <p class="mt-2 text-[11px] text-ink-3">Band: middle half of {f.name} graduates nationally.</p>
+            </div>
+          )
+        }
+        {
+          pct != null && (
+            <p class="mt-4 text-sm text-ink-2">
+              <span class="font-semibold text-ink">{ordinal(pct)} percentile</span> of {number(n)} programs{nat != null && value != null && <>, {premium(value, nat)} vs the typical graduate</>}.
+            </p>
+          )
+        }
+        <div class="min-h-5 flex-1"></div>
+        <Facts
+          class="border-t border-white/70 pt-4"
+          items={[
+            { label: '1 year out', value: money(p.e[0]), sub: p.r[0] != null ? rank(p.r[0], f.years[0].n) : undefined },
+            { label: '7 years out', value: money(p.e[3]), sub: p.r[3] != null ? rank(p.r[3], f.years[3].n) : undefined },
+            { label: 'Median debt', value: money(p.debt), tone: 'debt' },
+            { label: 'Debt to first-year pay', value: ratio(debtToEarnings), sub: 'Lower is better' },
+          ]}
+        />
+      </Fragment>
+    </Stage>
+    <details class="group mt-3">
+      <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
+        <Icon name="code" size={14} />Embed this chart
+        <Icon name="chevronDown" size={14} class="transition-transform group-open:rotate-180" />
+      </summary>
+      <div class="card mt-3 p-4">
+        <p class="text-sm text-ink-2">Paste this into a site or article. The chart updates with each data release.</p>
+        <textarea id="embed-code" readonly rows="3" class="field mt-2 h-auto w-full py-2 font-mono text-xs" aria-label="Embed code">{embedCode}</textarea>
+        <button type="button" class="btn btn-secondary btn-sm mt-2" data-copy="embed-code"><Icon name="copy" size={13} /><span data-label>Copy code</span></button>
+      </div>
+    </details>
   </div>
 
   <SectionNav items={sections} />
 
   <div class="mx-auto mt-10 grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_20rem]">
     <div class="min-w-0 space-y-12">
-      <Section
-        id="ranking"
-        title={`Where it ranks among ${number(n)} ${f.name} programs`}
-        lede="Each dot is one college's program, placed by its graduates' median earnings. Hover a dot to see the college, or click it to open that program."
-      >
-        <a slot="actions" class="btn btn-secondary btn-sm" href={rankingPath(f)}>Full ranking</a>
-        <div class="card p-5 sm:p-6">
-          <FieldStrip client:visible fieldId={f.id} highlight={p.s} year={hy} />
-        </div>
-        <details class="group mt-3">
-          <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
-            <Icon name="code" size={14} />Embed this chart
-            <Icon name="chevronDown" size={14} class="transition-transform group-open:rotate-180" />
-          </summary>
-          <div class="card mt-3 p-4">
-            <p class="text-sm text-ink-2">Paste this into a site or article. The chart updates with each data release.</p>
-            <textarea id="embed-code" readonly rows="3" class="field mt-2 h-auto w-full py-2 font-mono text-xs" aria-label="Embed code">{embedCode}</textarea>
-            <button type="button" class="btn btn-secondary btn-sm mt-2" data-copy="embed-code"><Icon name="copy" size={13} /><span data-label>Copy code</span></button>
-          </div>
-        </details>
-      </Section>
-
-      <AdSlot place="program" class="mt-12" />
+      <AdSlot place="program" />
 
       <Section
         id="over-time"

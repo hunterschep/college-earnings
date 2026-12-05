@@ -1,0 +1,27 @@
+---
+// The signature layout, from the home page tour: a framed product view (window bar, then the
+// main chart or table) beside a frosted pane with the key numbers, on the sky backdrop.
+import { markSvg } from '../../lib/brand';
+
+interface Props {
+  /** Window bar title, e.g. "Rankings / Computer Science". */
+  title: string;
+  id?: string;
+  class?: string;
+  /** For tall content: the pane keeps its height and stays in view while the window scrolls by. */
+  sticky?: boolean;
+}
+const { title, id, class: className, sticky = false } = Astro.props;
+---
+
+<section id={id} class:list={['backdrop grid scroll-mt-32 items-stretch gap-4 rounded-2xl p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6 lg:p-8', className]}>
+  <div class="card flex min-w-0 flex-col overflow-hidden">
+    <div class="window-bar">
+      <span class="size-4 shrink-0" set:html={markSvg()} />
+      <span class="truncate font-medium text-ink-2">{title}</span>
+      {Astro.slots.has('tools') && <span class="ml-auto flex shrink-0 items-center gap-1"><slot name="tools" /></span>}
+    </div>
+    <div class="flex-1"><slot /></div>
+  </div>
+  <div class:list={['pane flex flex-col p-5 sm:p-6', sticky && 'self-start lg:sticky lg:top-24']}><slot name="pane" /></div>
+</section>

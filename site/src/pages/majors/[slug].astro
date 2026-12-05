@@ -1,16 +1,19 @@
 ---
+import RangeMarker from '../../components/charts/RangeMarker.astro';
 import Rails from '../../components/charts/Rails.astro';
 import FieldStrip from '../../components/islands/FieldStrip';
 import SaveButton from '../../components/islands/SaveButton';
 import { Rank } from '../../components/islands/ui';
 import Avatar from '../../components/ui/Avatar.astro';
+import Facts from '../../components/ui/Facts.astro';
 import Icon from '../../components/ui/Icon.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import Section from '../../components/ui/Section.astro';
+import Stage from '../../components/ui/Stage.astro';
 import Layout from '../../layouts/Layout.astro';
 import { YEARS, degreeLabel, field, fieldById, fieldPath, fields, programPath, rankingPath, ranked, school } from '../../lib/data';
 import { fitTitle, money, number, shortMajor, yearsOut } from '../../lib/format';
-import { fieldNote, siblingField } from '../../lib/insights';
+import { fieldNote, quarterGap, siblingField, spreadVerdict } from '../../lib/insights';
 import type { Field } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -21,16 +24,8 @@ const { field: f } = Astro.props as { field: Field };
 const five = f.years[2];
 const nat = five.nat ?? f.years.find((y) => y.nat)?.nat ?? null;
 const top = ranked(f.id, 5).slice(0, 10);
-const q = five.q;
-const gap = q && five.n >= 20 ? Math.round((q[15] / q[5] - 1) * 100) : null;
-const verdict =
-  f.spread5 == null
-    ? null
-    : f.spread5 < 0.15
-      ? 'Where you study this major changes earnings only a little.'
-      : f.spread5 < 0.3
-        ? 'Where you study this major matters, but less than the major itself.'
-        : 'Where you study this major matters a lot.';
+const verdict = spreadVerdict(f);
+const gap = quarterGap(f);
 const related = fields
   .filter((x) => x.family === f.family && x.cred === f.cred && x.id !== f.id)
   .sort((a, b) => b.programs - a.programs)
@@ -86,35 +81,46 @@ const description = `${degreeLabel(f)} graduates earn a median ${money(nat?.[1] 
       )
     }
 
-    <div class="grid gap-4 lg:grid-cols-[1fr_1.35fr]">
-      <div class="card flex flex-col p-6">
-        <p class="text-sm text-ink-2">Typical graduate, 5 years after graduating</p>
-        <p class="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tnum sm:text-[3.25rem]">{money(nat?.[1] ?? null)}</p>
-        {nat && <p class="mt-3 text-sm text-ink-2">The middle half of graduates earn {money(nat[0])} to {money(nat[2])}.</p>}
+    <Stage title={`Majors / ${shortMajor(f.name)}`}>
+      <div class="flex h-full flex-col justify-center p-4 sm:p-6">
+        <FieldStrip client:visible fieldId={f.id} height={240} />
+      </div>
+      <Fragment slot="pane">
+        <p class="text-xs text-ink-3">Typical graduate, 5 years after graduating</p>
+        <p class="mt-1 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] tnum">{money(nat?.[1] ?? null)}</p>
         {
-          verdict && (
-            <div class="mt-auto pt-6">
-              <p class="rounded-xl border border-line bg-surface/70 p-4 text-sm">
-                <span class="font-semibold">{verdict}</span>
-                {gap != null && <span class="text-ink-2"> Programs in the top quarter pay {gap}% more than programs in the bottom quarter.</span>}
-              </p>
+          nat && (
+            <div class="mt-5">
+              <RangeMarker range={nat} value={null} label={`${f.name} graduates`} />
+              <p class="mt-2 text-[11px] text-ink-3">Middle half of graduates nationally.</p>
             </div>
           )
         }
+        {
+          verdict && (
+            <p class="mt-5 rounded-xl bg-white/60 p-3.5 text-sm">
+              <span class="font-semibold">{verdict}</span>
+              {gap != null && <span class="text-ink-2"> Top-quarter programs pay {gap}% more than bottom-quarter ones.</span>}
+            </p>
+          )
+        }
         {note && <p class="mt-4 text-xs text-ink-3">{note}</p>}
-      </div>
-      <div class="card p-5 sm:p-6">
-        <h2 class="mb-4 text-sm font-semibold">National earnings by year</h2>
-        <Rails rows={rails} ariaLabel={`National earnings for ${f.name} graduates by year`} bandLabel="Middle half of graduates" />
-      </div>
-    </div>
+        <div class="min-h-5 flex-1"></div>
+        <Facts
+          class="border-t border-white/70 pt-4"
+          items={[
+            { label: '1 year out', value: money(f.years[0].nat?.[1] ?? null) },
+            { label: '7 years out', value: money(f.years[3].nat?.[1] ?? null) },
+            { label: 'Programs ranked', value: number(five.n) },
+            { label: 'Top program', value: money(top[0]?.e[2] ?? null) },
+          ]}
+        />
+      </Fragment>
+    </Stage>
 
-    <Section
-      title={`Every ${f.name} program`}
-      lede="Each dot is one college's program, placed by its graduates' median earnings. The dashed line marks the typical graduate nationally."
-    >
+    <Section title="National earnings by year" lede="Each row is a different graduating class. The band is the middle half of graduates nationally.">
       <div class="card p-5 sm:p-6">
-        <FieldStrip client:visible fieldId={f.id} height={240} />
+        <Rails rows={rails} ariaLabel={`National earnings for ${f.name} graduates by year`} bandLabel="Middle half of graduates" />
       </div>
     </Section>
 
