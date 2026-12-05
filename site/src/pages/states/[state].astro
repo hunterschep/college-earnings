@@ -1,10 +1,12 @@
 ---
 import Avatar from '../../components/ui/Avatar.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
+import Facts from '../../components/ui/Facts.astro';
 import Section from '../../components/ui/Section.astro';
+import Stage from '../../components/ui/Stage.astro';
 import Layout from '../../layouts/Layout.astro';
 import { field, programPath, programsBySchool, schoolPath, states } from '../../lib/data';
-import { control, count, money, share, shortMajor } from '../../lib/format';
+import { control, count, money, number, share, shortMajor } from '../../lib/format';
 
 export function getStaticPaths() {
   return states.map((st) => ({ params: { state: st.code.toLowerCase() }, props: { st } }));
@@ -18,16 +20,91 @@ const topPrograms = st.schools
   .sort((a, b) => (b.e[2] as number) - (a.e[2] as number))
   .slice(0, 12);
 const schoolName = new Map(st.schools.map((s) => [s.id, s.display]));
+const reported = list.filter((s) => s.earn[2] != null);
+const typical = reported.length ? (reported[Math.floor(reported.length / 2)].earn[2] as number) : null;
+const publics = st.schools.filter((s) => s.control === 'public');
+const leader = reported[0];
 ---
 
 <Layout title={`${st.name} colleges by graduate earnings`} description={`Every college in ${st.name} ranked by graduates' earnings, plus the highest-paying programs in the state.`}>
   <PageHeader
     title={st.name}
     crumbs={[{ label: 'States', href: '/states/' }, { label: st.name }]}
-    lede={`${count(st.schools.length, 'college')} with reported earnings, ranked by their graduates' median earnings five years after graduating.`}
+    lede={`${count(st.schools.length, 'college')}, ranked by their graduates' median earnings five years after graduating.`}
   />
 
   <div class="mx-auto mt-8 max-w-7xl space-y-14 px-4 sm:px-6">
+    <Stage title={`Colleges / ${st.name}`} sticky>
+      <div class="overflow-x-auto">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th scope="col" class="w-16">Rank</th>
+              <th scope="col">College</th>
+              <th scope="col" data-num>5 years out</th>
+              <th scope="col" data-num class="hidden sm:table-cell">Net price</th>
+              <th scope="col" data-num class="hidden xl:table-cell">Admission rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              list.map((s, i) => (
+                <tr>
+                  <td>{s.earn[2] != null && <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>}</td>
+                  <td class="w-full max-w-0 sm:min-w-[13rem]">
+                    <div class="flex items-center gap-3">
+                      <Avatar id={s.id} name={s.name} size="sm" />
+                      <div class="min-w-0">
+                        <a class="row-link block truncate font-medium" href={schoolPath(s)}>
+                          {s.display}
+                        </a>
+                        <div class="truncate text-xs text-ink-3">
+                          {s.city}, {control(s.control)}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-num class="font-semibold">
+                    {s.earn[2] != null ? money(s.earn[2]) : <span class="text-xs font-normal text-ink-3">Not reported</span>}
+                  </td>
+                  <td data-num class="hidden text-ink-2 sm:table-cell">
+                    {s.netPrice != null ? money(s.netPrice) : '-'}
+                  </td>
+                  <td data-num class="hidden text-ink-2 xl:table-cell">
+                    {s.admit != null ? share(s.admit) : '-'}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <Fragment slot="pane">
+        <p class="text-xs text-ink-3">Typical college in {st.name}</p>
+        <p class="mt-1 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] tnum">{money(typical)}</p>
+        <p class="mt-2 text-sm text-ink-2">Median earnings five years after graduating, the middle of {count(reported.length, 'college')} that report them.</p>
+        {
+          leader && (
+            <a class="mt-5 flex items-center gap-3 rounded-xl bg-white/60 p-3 hover:bg-white/80" href={schoolPath(leader)}>
+              <Avatar id={leader.id} name={leader.name} size="md" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-[11px] text-ink-3">Highest earning</span>
+                <span class="block truncate text-sm font-medium">{leader.display}</span>
+              </span>
+              <span class="text-sm font-semibold tnum">{money(leader.earn[2], true)}</span>
+            </a>
+          )
+        }
+        <Facts
+          class="mt-5 border-t border-white/70 pt-4"
+          items={[
+            { label: 'Colleges', value: number(st.schools.length) },
+            { label: 'Public', value: number(publics.length), sub: 'In-state tuition for residents' },
+          ]}
+        />
+      </Fragment>
+    </Stage>
+
     {
       topPrograms.length > 0 && (
         <Section title={`Highest-paying programs in ${st.name}`} lede="Median earnings five years after graduating.">
@@ -49,51 +126,5 @@ const schoolName = new Map(st.schools.map((s) => [s.id, s.display]));
       )
     }
 
-    <Section title="Colleges ranked by graduate earnings" lede="Median earnings five years after graduating, all majors.">
-      <div class="card overflow-x-auto">
-        <table class="dt">
-          <thead>
-            <tr>
-              <th scope="col" class="w-16">Rank</th>
-              <th scope="col">College</th>
-              <th scope="col" data-num>5 years out</th>
-              <th scope="col" data-num class="hidden sm:table-cell">Net price</th>
-              <th scope="col" data-num class="hidden sm:table-cell">Admission rate</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              list.map((s, i) => (
-                <tr>
-                  <td>{s.earn[2] != null && <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>}</td>
-                  <td class="min-w-[15rem]">
-                    <div class="flex items-center gap-3">
-                      <Avatar id={s.id} name={s.name} size="sm" />
-                      <div class="min-w-0">
-                        <a class="row-link block truncate font-medium" href={schoolPath(s)}>
-                          {s.display}
-                        </a>
-                        <div class="text-xs text-ink-3">
-                          {s.city}, {control(s.control)}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td data-num class="font-semibold">
-                    {s.earn[2] != null ? money(s.earn[2]) : <span class="text-xs font-normal text-ink-3">Not reported</span>}
-                  </td>
-                  <td data-num class="hidden text-ink-2 sm:table-cell">
-                    {s.netPrice != null ? money(s.netPrice) : '-'}
-                  </td>
-                  <td data-num class="hidden text-ink-2 sm:table-cell">
-                    {s.admit != null ? share(s.admit) : '-'}
-                  </td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-    </Section>
   </div>
 </Layout>
