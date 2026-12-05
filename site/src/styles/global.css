@@ -844,3 +844,39 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printing (the board's Print button, or any page): just the content, flat and on white. */
+@media print {
+  body {
+    background: white;
+  }
+  .backdrop {
+    display: block;
+    background: none;
+    padding: 0;
+  }
+  .backdrop > * + * {
+    margin-top: 1rem;
+  }
+  .backdrop::before,
+  .backdrop::after {
+    display: none;
+  }
+  .card,
+  .pane,
+  .glass {
+    box-shadow: none;
+    background: white;
+    border: 1px solid var(--line-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .btn,
+  dialog {
+    display: none !important;
+  }
+  select.status {
+    background-image: none;
+    padding-right: 0.7rem;
+  }
+}

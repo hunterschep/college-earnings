@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { accountsEnabled, deleteAccount, loadMe, saveCompares, savePrefs, shareUrl, signOut, type CompareSet, type Me } from '../../lib/account';
 import { markSvg } from '../../lib/brand';
 import { money } from '../../lib/format';
-import { STATUSES, loadSaved, onSavedChange, type SavedItem } from '../../lib/saved';
+import { STATUSES, dueLabel, loadSaved, nextDeadline, onSavedChange, type SavedItem } from '../../lib/saved';
 import { ChoicesForm } from './PrivacyChoices';
 import ProfileForm from './ProfileForm';
 import { SignInChoices } from './SignIn';
@@ -102,6 +102,7 @@ export default function AccountPage() {
   };
 
   const colleges = saved.filter((i) => i.kind !== 'major');
+  const next = nextDeadline(colleges);
   const counts = (Object.keys(STATUSES) as (keyof typeof STATUSES)[])
     .map((k) => ({ k, n: colleges.filter((i) => (i.status ?? 'considering') === k).length }))
     .filter((c) => c.n > 0);
@@ -161,6 +162,13 @@ export default function AccountPage() {
               </span>
             ))}
           </div>
+          {next && (
+            <a class="mt-4 block rounded-xl bg-white/60 p-3 text-sm hover:bg-white/80" href="/list/">
+              <span class="block text-xs text-ink-3">Next deadline</span>
+              <span class="block truncate font-medium">{next.name}</span>
+              <span class="block text-xs text-ink-2">{dueLabel(next.due as string)}</span>
+            </a>
+          )}
           <div class="mt-4 border-t border-white/70 pt-4 text-xs text-ink-2">
             {me.share ? (
               <>
