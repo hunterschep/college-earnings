@@ -11,7 +11,7 @@ const familyNames = Object.fromEntries(families.map((f) => [f.family, f.short]))
   <PageHeader
     title="Compare colleges"
     eyebrow="Compare"
-    lede="Every major the colleges offer, side by side. Darker tiles pay more, and the link saves the exact view."
+    lede="Every major the colleges offer, side by side, colored from red for the lowest pay to green for the highest. The link saves the exact view."
   />
   <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
     <CompareGrid client:load families={familyNames} />
