@@ -7,7 +7,8 @@ export interface Config {
   /** CloudFront sends this header to the API; requests without it didn't come through the site. */
   originSecret: string;
   table: string;
-  stream: string;
+  /** Analytics bucket; events go under events/dt=YYYY-MM-DD/. */
+  bucket: string;
   region: string;
   userPoolId: string;
   clientId: string;
@@ -30,7 +31,7 @@ export function config(): Config {
     site: need('SITE_URL').replace(/\/$/, ''),
     originSecret: need('ORIGIN_SECRET'),
     table: need('TABLE'),
-    stream: need('STREAM'),
+    bucket: need('BUCKET'),
     region: process.env.AWS_REGION ?? 'us-east-1',
     userPoolId: need('USER_POOL_ID'),
     clientId: need('CLIENT_ID'),

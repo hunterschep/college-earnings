@@ -70,7 +70,7 @@ import { REPO_URL } from '../lib/site';
     <li>Every page is built ahead of time and served as static files from Amazon S3 through Amazon CloudFront.</li>
     <li>
       Sign-in, accounts and analytics run on Amazon Web Services: Amazon Cognito for sign-in, AWS Lambda and Amazon DynamoDB for account data, and Amazon
-      Data Firehose and S3 for analytics. Data is encrypted in transit and at rest, and the API only answers requests that come through the site.
+      S3 and Athena for analytics. Data is encrypted in transit and at rest, and the API only answers requests that come through the site.
     </li>
     <li>All traffic is HTTPS, with HTTP Strict Transport Security.</li>
     <li>Pages cannot be framed by other sites, except the embeddable charts under <code>/embed/</code>, which exist to be framed.</li>

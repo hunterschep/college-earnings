@@ -109,7 +109,7 @@ Rules that protect the product: rankings are never for sale, ads are labeled and
 
 **Made**
 - Stack: Python, uv and DuckDB for the pipeline; Astro, TypeScript, Preact islands, hand-built SVG charts, MiniSearch and Tailwind for the site.
-- Hosting: S3 and CloudFront on the `personal` AWS account for the static site, plus a pay-per-use app stack (API Gateway, Lambda, DynamoDB, Cognito, Firehose, Athena) behind `/api/*`. Session tokens stay in httpOnly cookies, and the API answers only through CloudFront.
+- Hosting: S3 and CloudFront on the `personal` AWS account for the static site, plus a pay-per-use app stack (API Gateway, Lambda, DynamoDB, Cognito, Athena) behind `/api/*`. Session tokens stay in httpOnly cookies, and the API answers only through CloudFront.
 - Built data (`data/build/`) is committed so the site builds without the raw Scorecard files.
 - Payback years were dropped: the high school earnings baseline isn't in the data, so pages show debt against first-year pay and four-year net cost instead of inventing a constant.
 
