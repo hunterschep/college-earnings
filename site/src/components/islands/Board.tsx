@@ -21,6 +21,7 @@ import {
   nextDeadline,
   onSavedChange,
   removeSaved,
+  replaceSaved,
   updateSaved,
   type SavedItem,
   type Status,
@@ -46,6 +47,49 @@ interface Row {
 }
 
 type Sort = 'status' | 'due' | 'pay' | 'cost' | 'value';
+
+/** A starter list for the empty board: well-known colleges at different stages. */
+const EXAMPLE: SavedItem[] = [
+  {
+    key: 'school:110662',
+    kind: 'school',
+    name: 'University of California-Los Angeles',
+    sub: 'Los Angeles, CA',
+    url: '/schools/university-of-california-los-angeles-110662/',
+    schoolId: 110662,
+    logo: true,
+    status: 'admitted',
+  },
+  {
+    key: 'school:170976',
+    kind: 'school',
+    name: 'University of Michigan-Ann Arbor',
+    sub: 'Ann Arbor, MI',
+    url: '/schools/university-of-michigan-ann-arbor-170976/',
+    schoolId: 170976,
+    logo: true,
+    status: 'applied',
+  },
+  {
+    key: 'school:228778',
+    kind: 'school',
+    name: 'The University of Texas at Austin',
+    sub: 'Austin, TX',
+    url: '/schools/the-university-of-texas-at-austin-228778/',
+    schoolId: 228778,
+    logo: true,
+    status: 'applying',
+  },
+  {
+    key: 'school:204796',
+    kind: 'school',
+    name: 'Ohio State University-Main Campus',
+    sub: 'Columbus, OH',
+    url: '/schools/ohio-state-university-main-campus-204796/',
+    schoolId: 204796,
+    logo: true,
+  },
+];
 const ORDER = Object.keys(STATUSES) as Status[];
 const statusRank = (s?: Status) => (s ? ORDER.indexOf(s) : -1);
 
@@ -485,10 +529,16 @@ export default function Board() {
                 Save colleges and programs as you browse. Each one lands here with its cost at your family income, what graduates earn, and room for
                 your application status, aid offer and notes.
               </p>
-              <button type="button" class="btn mt-5" onClick={() => document.dispatchEvent(new CustomEvent('open-search'))}>
-                <Icon name="search" size={15} />
-                Find a college
-              </button>
+              <div class="mt-5 flex flex-wrap justify-center gap-2">
+                <button type="button" class="btn" onClick={() => document.dispatchEvent(new CustomEvent('open-search'))}>
+                  <Icon name="search" size={15} />
+                  Find a college
+                </button>
+                <button type="button" class="btn btn-secondary" onClick={() => replaceSaved(EXAMPLE.map((i) => ({ ...i, at: Date.now() })))}>
+                  Try it with four examples
+                </button>
+              </div>
+              <p class="mt-3 text-xs text-ink-3">Examples go on your list like any college, so you can edit or remove them.</p>
             </>
           )}
         </div>
