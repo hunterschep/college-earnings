@@ -3,6 +3,7 @@ import Bars from '../../../components/charts/Bars.astro';
 import RangeMarker from '../../../components/charts/RangeMarker.astro';
 import Rails, { type RailRow } from '../../../components/charts/Rails.astro';
 import FieldStrip from '../../../components/islands/FieldStrip';
+import ForYou from '../../../components/islands/ForYou';
 import IncomePicker from '../../../components/islands/IncomePicker';
 import SaveButton from '../../../components/islands/SaveButton';
 import Avatar from '../../../components/ui/Avatar.astro';
@@ -151,7 +152,11 @@ const sections = [
     </Fragment>
   </PageHeader>
 
-  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+  <div class="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
+    <ForYou client:idle schoolId={s.id} fieldId={f.id} />
+  </div>
+
+  <div class="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
     <Stage id="ranking" title={`Rankings / ${shortMajor(f.name)}`}>
       <a slot="tools" class="btn btn-ghost btn-sm" href={rankingPath(f)}>All {number(n)} programs</a>
       <div class="flex h-full flex-col justify-center p-4 sm:p-6">

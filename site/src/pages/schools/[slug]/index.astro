@@ -1,6 +1,7 @@
 ---
 import Bars from '../../../components/charts/Bars.astro';
 import Rails from '../../../components/charts/Rails.astro';
+import ForYou from '../../../components/islands/ForYou';
 import IncomePicker from '../../../components/islands/IncomePicker';
 import MajorsTable, { type MajorRow } from '../../../components/islands/MajorsTable';
 import AdSlot from '../../../components/ui/AdSlot.astro';
@@ -94,7 +95,11 @@ const sections = [
     </Fragment>
   </PageHeader>
 
-  <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
+  <div class="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
+    <ForYou client:idle schoolId={s.id} />
+  </div>
+
+  <div class="mx-auto mt-6 max-w-7xl px-4 sm:px-6">
     {
       system && (
         <p class="card mb-4 flex items-center gap-3 px-5 py-4 text-sm">

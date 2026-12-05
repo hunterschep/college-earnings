@@ -32,7 +32,7 @@ function Panel({ title, text, children }: { title: string; text?: string; childr
   );
 }
 
-export default function AccountPage({ states }: { states: { code: string; name: string }[] }) {
+export default function AccountPage() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [saved, setSaved] = useState<SavedItem[]>([]);
   const [compares, setCompares] = useState<CompareSet[]>([]);
@@ -204,7 +204,7 @@ export default function AccountPage({ states }: { states: { code: string; name: 
           title="Your profile"
           text="Used across the site: net price at your income, out-of-state cost, how you compare with each college's students, and what your major pays there."
         >
-          <ProfileForm states={states} />
+          <ProfileForm />
           <label class="mt-4 flex items-start gap-2.5 text-sm">
             <input
               type="checkbox"
