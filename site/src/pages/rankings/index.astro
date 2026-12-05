@@ -1,7 +1,9 @@
 ---
+import Facts from '../../components/ui/Facts.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
+import Stage from '../../components/ui/Stage.astro';
 import Layout from '../../layouts/Layout.astro';
-import { families, gradDegrees, rankingPath, schools } from '../../lib/data';
+import { families, fields, gradDegrees, rankingPath, schools } from '../../lib/data';
 import { count, money, number, shortMajor } from '../../lib/format';
 import type { Field } from '../../lib/types';
 
@@ -11,6 +13,10 @@ const groups = [
   ...gradDegrees.map((g) => ({ id: `degree-${g.cred}`, title: `${g.degree} degrees`, fields: g.fields.filter((f) => f.years.some((y) => y.n >= 5)) })),
 ].filter((g) => g.fields.length);
 const ranked = schools.filter((s) => s.rank5 != null).length;
+// Bachelor's majors with enough programs for a fair ranking, highest typical pay first.
+const common = fields.filter((f) => f.cred === 3 && f.years[2].n >= 20 && median(f) != null).sort((a, b) => (median(b) as number) - (median(a) as number));
+const top = common.slice(0, 10);
+const rankings = groups.reduce((n, g) => n + g.fields.length, 0);
 ---
 
 <Layout title="Rankings" description="Every bachelor's major ranked across colleges by graduates' earnings, plus overall college rankings.">
@@ -20,22 +26,61 @@ const ranked = schools.filter((s) => s.rank5 != null).length;
     lede="Colleges ranked by graduates' earnings five years out, within each major or overall."
   />
 
-  <div class="mx-auto mt-8 max-w-7xl space-y-10 px-4 sm:px-6">
-    <section class="backdrop overflow-hidden rounded-xl p-4 sm:p-6">
-      <a href="/rankings/schools/" class="pane flex flex-wrap items-center justify-between gap-6 p-6 transition-shadow hover:shadow-[0_0_0_1px_rgb(28_25_23/0.12),0_40px_80px_-40px_rgb(80_40_15/0.5)] sm:p-8">
-        <div class="max-w-xl">
-          <p class="eyebrow">College rankings</p>
-          <p class="mt-1.5 text-2xl font-semibold tracking-tight">{number(ranked)} colleges ranked by graduate earnings</p>
-          <p class="mt-2 text-sm text-ink-2">Overall, and within each major. The second view separates colleges that pay well in every field from ones that mostly offer high-paying majors.</p>
-        </div>
-        <span class="btn btn-lg">Open college rankings</span>
-      </a>
-    </section>
+  <div class="mx-auto mt-8 max-w-7xl space-y-8 px-4 sm:px-6">
+    <Stage title="Rankings / Highest-paying majors">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th scope="col" class="w-12">#</th>
+            <th scope="col">Bachelor's major</th>
+            <th scope="col" data-num class="hidden sm:table-cell">Colleges ranked</th>
+            <th scope="col" data-num>Typical pay</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            top.map((f, i) => (
+              <tr>
+                <td>
+                  <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>
+                </td>
+                <td class="w-full max-w-0">
+                  <a class="row-link block truncate font-medium" href={rankingPath(f)}>
+                    {shortMajor(f.name)}
+                  </a>
+                </td>
+                <td data-num class="hidden text-ink-2 sm:table-cell">
+                  {number(f.years[2].n)}
+                </td>
+                <td data-num class="font-semibold">
+                  {money(median(f))}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p class="border-t border-line px-4 py-3 text-xs text-ink-3">
+        Median program five years after graduating, among majors with at least 20 colleges reporting. Every major is ranked below.
+      </p>
+      <Fragment slot="pane">
+        <p class="text-xs text-ink-3">College rankings</p>
+        <p class="mt-1 text-[2.5rem] font-semibold leading-none tracking-[-0.04em] tnum">{number(ranked)}</p>
+        <p class="mt-3 text-sm text-ink-2">
+          Colleges ranked by graduate earnings overall, and by how each one's majors compare with the same major elsewhere.
+        </p>
+        <a class="btn mt-5 w-full" href="/rankings/schools/">Open college rankings</a>
+        <Facts
+          class="mt-6 border-t border-white/70 pt-4"
+          items={[
+            { label: 'Major rankings', value: number(rankings) },
+            { label: 'Fields', value: number(groups.length) },
+          ]}
+        />
+      </Fragment>
+    </Stage>
 
-    <nav class="flex flex-wrap gap-1.5" aria-label="Fields">
-      {groups.map((g) => <a class="badge hover:text-ink" href={`#${g.id}`}>{g.title}</a>)}
-    </nav>
-
+    <h2 class="text-lg font-semibold tracking-tight">Every ranking, by field</h2>
     <div class="columns-1 gap-4 md:columns-2 xl:columns-3 [&>*]:mb-4">
       {
         groups.map((g) => (
