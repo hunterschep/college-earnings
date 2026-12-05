@@ -66,12 +66,14 @@ const groups = [
 ].filter((b) => b.value != null);
 
 const title = `${degreeLabel(f)} at ${s.display}`;
+// Search snippets use the short names people type; the page itself keeps the official ones.
+const searchTitle = `${degreeLabel(f, shortMajor(f.name))} at ${shortSchool(s.display)}`;
 const description =
   value != null
-    ? `${f.name} graduates from ${s.display} earn a median ${money(value)} ${yearsOut(hy, true)}, ${
-        p.r[hi] != null ? `${rank(p.r[hi], n)} among ${f.name} programs nationwide` : 'with national comparisons'
-      }. Debt, cost and outcomes by year.`
-    : `Earnings, debt and cost for ${f.name} at ${s.display}.`;
+    ? `${shortSchool(s.display)} ${shortMajor(f.name)} graduates earn a median ${money(value)} ${yearsOut(hy, true)}${
+        p.r[hi] != null ? `, ${rank(p.r[hi], n)} nationwide` : ''
+      }. Debt, cost and earnings by year.`
+    : `Earnings, debt and cost for ${shortMajor(f.name)} at ${shortSchool(s.display)}.`;
 
 const faq = [
   {
@@ -121,7 +123,7 @@ const sections = [
 ];
 ---
 
-<Layout title={title} description={description} jsonLd={jsonLd} ogImage={programOgPath(p)}>
+<Layout title={searchTitle} description={description} jsonLd={jsonLd} ogImage={programOgPath(p)}>
   <PageHeader
     title={title}
     crumbs={[{ label: 'Colleges', href: '/schools/' }, { label: s.display, href: schoolPath(s) }, { label: degreeLabel(f) }]}

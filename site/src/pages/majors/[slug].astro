@@ -9,7 +9,7 @@ import PageHeader from '../../components/ui/PageHeader.astro';
 import Section from '../../components/ui/Section.astro';
 import Layout from '../../layouts/Layout.astro';
 import { YEARS, degreeLabel, field, fieldById, fieldPath, fields, programPath, rankingPath, ranked, school } from '../../lib/data';
-import { money, number, yearsOut } from '../../lib/format';
+import { fitTitle, money, number, shortMajor, yearsOut } from '../../lib/format';
 import { fieldNote, siblingField } from '../../lib/insights';
 import type { Field } from '../../lib/types';
 
@@ -48,10 +48,10 @@ const rails = YEARS.map((y, i) => {
     note: fy.nat ? `${money(fy.nat[0], true)} to ${money(fy.nat[2], true)}` : undefined,
   };
 });
-const description = `${f.name} graduates earn a median ${money(nat?.[1] ?? null)} five years after graduating. See all ${number(f.programs)} college programs ranked, from top to bottom.`;
+const description = `${degreeLabel(f)} graduates earn a median ${money(nat?.[1] ?? null)} five years after graduating. All ${number(f.programs)} college programs ranked.`;
 ---
 
-<Layout title={`${degreeLabel(f)} salaries by college`} description={description} ogImage={`/og/majors/${f.id}.png`}>
+<Layout title={fitTitle(degreeLabel(f, shortMajor(f.name)), ' salaries by college', ' salaries')} description={description} ogImage={`/og/majors/${f.id}.png`}>
   <PageHeader
     title={f.name}
     eyebrow={f.cred !== 3 ? `${f.degree} degree` : f.familyShort === f.name ? "Bachelor's major" : `Bachelor's major in ${f.familyShort.toLowerCase()}`}

@@ -99,6 +99,25 @@ export function shortSchool(name: string): string {
     .replace(/-(Main Campus|Ann Arbor)$| Campus Immersion$/, '');
 }
 
+/** A page title: the core with the first descriptor that fits in a search result (60 characters),
+ * or the last, shortest one, which keeps titles of related pages distinct. */
+export function fitTitle(core: string, ...extras: string[]): string {
+  const extra = extras.find((e) => core.length + e.length <= 60) ?? extras.at(-1) ?? '';
+  return core + extra;
+}
+
+/** Fit text to a search snippet: drop whole trailing sentences while it's too long, and
+ * cut a single long sentence at a word boundary. */
+export function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  // A sentence ends at . ! or ? followed by a capital, so "U.S. colleges" stays whole.
+  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z$#\d])/);
+  while (sentences.length > 1 && sentences.join(' ').length > max) sentences.pop();
+  const fit = sentences.join(' ');
+  if (fit.length <= max) return fit;
+  return `${fit.slice(0, max - 1).replace(/[\s,;:]+\S*$/, '')}…`;
+}
+
 /** JSON safe to place inside a <script> element: "<" is escaped, so data containing
  * "</script>" can't close the element early. */
 export function scriptJson(value: unknown): string {

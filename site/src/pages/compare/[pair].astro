@@ -5,7 +5,7 @@ import PageHeader from '../../components/ui/PageHeader.astro';
 import Section from '../../components/ui/Section.astro';
 import Layout from '../../layouts/Layout.astro';
 import { comparePairs, field, programPath, schoolPath, schoolPrograms } from '../../lib/data';
-import { money, ordinal, share } from '../../lib/format';
+import { fitTitle, money, ordinal, share, shortSchool } from '../../lib/format';
 import type { School } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -46,7 +46,10 @@ const better = (r: Row, s: School, o: School) => {
 const max = Math.max(...shared.flatMap((r) => [r.x.e[2]!, r.y.e[2]!]), 1);
 ---
 
-<Layout title={`${title}: earnings by major`} description={`${title} compared major by major: graduate earnings, cost, debt and admission. ${lead}`}>
+<Layout
+  title={fitTitle(`${shortSchool(a.display)} vs ${shortSchool(b.display)}`, ': earnings by major', '')}
+  description={`${lead} Earnings by major, cost, debt and admission for ${title}.`}
+>
   <PageHeader title={title} crumbs={[{ label: 'Compare', href: '/compare/' }, { label: title }]} lede={lead}>
     <Fragment slot="title">
       <a class="hover:text-ink-2" href={schoolPath(a)}>{a.display}</a>

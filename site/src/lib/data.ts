@@ -115,7 +115,7 @@ export const gradDegrees = [5, 7, 6].map((cred) => {
   return { cred, degree: list[0]?.degree ?? '', fields: list };
 });
 
-export const degreeLabel = (f: Field) => (f.cred === 3 ? f.name : `${f.name} (${f.degree.toLowerCase()})`);
+export const degreeLabel = (f: Field, name = f.name) => (f.cred === 3 ? name : `${name} (${f.degree.toLowerCase()})`);
 
 export const states = [...groupBy(schools, (s) => s.state)]
   .map(([code, list]) => ({ code, name: list[0].stateName, schools: list }))
