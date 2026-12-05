@@ -9,8 +9,9 @@ pipeline/   Python + DuckDB: Scorecard zips -> data/build/*.json (with validatio
 data/build/ Pipeline output the site reads (tracked in git)
 data/logos/ College website icons, 64px PNGs (tracked in git)
 site/       Astro static site: ~55,000 prebuilt pages plus small Preact islands
-infra/      CloudFormation: private, versioned S3 bucket behind CloudFront with security headers
-scripts/    deploy.sh (build and publish) and s3_sync.py (upload only changed files)
+api/        Node Lambda for /api/*: analytics events, passwordless sign-in, accounts
+infra/      CloudFormation: site.yaml (S3 behind CloudFront, security headers), app.yaml (API, analytics, accounts)
+scripts/    deploy.sh (build and publish), deploy_app.sh (API and app stack), s3_sync.py (upload only changed files)
 PLAN.md     Product plan: status, strategy, data caveats, decisions
 AGENTS.md   How the code is organized and how to work in it
 ```
@@ -40,7 +41,8 @@ uv run ce-logos        # fetches icons for new colleges into data/logos/
 cd pipeline && uv run ruff check .. && uv run ruff format --check ..   # all Python
 cd pipeline && uv run pytest tests ../scripts
 cd site && npm run check && npm run knip && npm run format:check && npm test   # types, unused code, formatting, unit and data-contract tests
-cd site && npm run build:sample && npm run e2e                           # Playwright against the built site
+PUBLIC_ACCOUNTS=1 PUBLIC_ANALYTICS=1 npm run build:sample && npm run e2e   # in site/: Playwright against the built site
+cd api && npm run check && npm test                                      # the API
 ```
 
 CI runs all of these on every pull request, plus CodeQL and a workflow audit, and `main` only accepts changes that pass.
@@ -65,6 +67,13 @@ aws cloudformation deploy --region us-east-1 --stack-name college-earnings --tem
 Then build and publish. The script builds a clean checkout of `origin/main` and uploads only files whose content changed:
 
 ```sh
+STACK=college-earnings SITE_URL=https://your-domain scripts/deploy.sh
+```
+
+Sign-in, accounts and analytics live in a second stack. Deploy it, then publish the site again so pages turn them on:
+
+```sh
+STACK=college-earnings SITE_URL=https://your-domain scripts/deploy_app.sh
 STACK=college-earnings SITE_URL=https://your-domain scripts/deploy.sh
 ```
 

@@ -11,13 +11,16 @@ This file is the product plan: status, strategy, the data and its caveats, and d
 - Tools: command-palette search, rankings with filters, a compare grid for up to four colleges, an explorer for all programs, head-to-head pages for similar colleges, My list saved in the browser, net price at your family income, and an embeddable program chart.
 - Design: light glass on paper and sky blue, navy actions, a green-to-red money scale, real college logos for 1,911 colleges, and a mark built from the earnings distribution.
 - Growth: share images for every college and major and for the 3,500 largest programs, breadcrumb and ranking structured data, sitemap.
+- Platform (built 2026-12-04): optional accounts (Google, Microsoft or an emailed code; no passwords) that sync My list, saved comparisons and preferences, with data export and instant deletion; first-party anonymous analytics into S3 and Athena; a consent manager; ad slots and `ads.txt`, off until ads are turned on.
 - Quality: Lighthouse 94 to 100 on key pages, strict types, unused-code checks, unit and pipeline tests, 30 Playwright tests on desktop and mobile, CI on every pull request, a content security policy at the CDN.
 
 **Next**
 1. Pick a name and domain, then attach it with the stack's `DomainName` and `CertificateArn` parameters.
 2. Grow traffic: page polish, search snippets and share images, since traffic is what ads pay for.
-3. Ads, once traffic justifies them: pick a network, then update the privacy page, add a consent banner and `ads.txt`, and add the network to the content security policy (see Revenue).
-4. Pull the historical Scorecard releases for trends and a yearly release report.
+3. Before launch: create the Google and Microsoft OAuth clients and pass them to `deploy_app.sh`; send sign-in email through SES on the new domain (Cognito's built-in sender allows 50 a day); have the privacy page and the 13+ age gate reviewed by a lawyer.
+4. Ads, once traffic justifies them: pick a network, set `PUBLIC_ADS=1` with the AdSense ids, and add the network's hosts to the content security policy. Slots, consent and `ads.txt` are built.
+5. Account features next: email alerts for new data (the opt-in is stored; sending needs SES) and a college decision board (shortlist with application status and aid offers).
+6. Pull the historical Scorecard releases for trends and a yearly release report.
 
 ## Product
 
@@ -87,7 +90,7 @@ Search first; one headline number, then a range; a signature grid of entities si
 Owner's strategy (2026-12-03): a great free site brings traffic, and traffic is the business. No B2B products for counselors or institutions (schools already use Naviance, and districts rarely buy), no paid data or API infrastructure (the Scorecard is free to download), and no spending on new services.
 
 1. **Display ads** once traffic justifies them, in reserved slots that cause no layout shift and never sit inside rankings or tables.
-2. **Optional accounts later,** for syncing My list across devices, if users ask for it.
+2. **Optional accounts** (built 2026-12-04 at the owner's request): sync across devices now; alerts and a decision board next. The app stack is pay-per-use (Cognito is free to 10,000 monthly users).
 3. **Data from users,** only with clear consent and in line with privacy law. Many visitors are high school students, so children's and student privacy rules (COPPA, state laws) need a legal check before anything is collected or sold.
 
 Rules that protect the product: rankings are never for sale, ads are labeled and kept out of the data, and every page stays free.
@@ -106,7 +109,7 @@ Rules that protect the product: rankings are never for sale, ads are labeled and
 
 **Made**
 - Stack: Python, uv and DuckDB for the pipeline; Astro, TypeScript, Preact islands, hand-built SVG charts, MiniSearch and Tailwind for the site.
-- Hosting: S3 and CloudFront on the `personal` AWS account, static files only. No runtime server or database.
+- Hosting: S3 and CloudFront on the `personal` AWS account for the static site, plus a pay-per-use app stack (API Gateway, Lambda, DynamoDB, Cognito, Firehose, Athena) behind `/api/*`. Session tokens stay in httpOnly cookies, and the API answers only through CloudFront.
 - Built data (`data/build/`) is committed so the site builds without the raw Scorecard files.
 - Payback years were dropped: the high school earnings baseline isn't in the data, so pages show debt against first-year pay and four-year net cost instead of inventing a constant.
 
