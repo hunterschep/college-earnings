@@ -1,0 +1,15 @@
+---
+import AccountPage from '../components/islands/AccountPage';
+import PageHeader from '../components/ui/PageHeader.astro';
+import Layout from '../layouts/Layout.astro';
+import { states } from '../lib/data';
+---
+
+<Layout title="Your account" description="Your saved list, comparisons, preferences and privacy controls." noindex>
+  <PageHeader title="Your account" eyebrow="Account" />
+  <div class="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
+    <div class="min-h-[24rem]">
+      <AccountPage client:load states={states.map((s) => ({ code: s.code, name: s.name }))} />
+    </div>
+  </div>
+</Layout>

@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { INCOME_BRACKETS, money, ordinal, share, shortMajor, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
-import { savedIncome } from './IncomePicker';
+import { hasSession, loadMe, saveCompares } from '../../lib/account';
+import { track } from '../../lib/analytics';
+import { savedIncome } from '../../lib/prefs';
 import { ResultIcon, useSearch } from './Search';
 import { Icon, SchoolLogo, Seg, SelectField } from './ui';
 import { cached, loadJson } from '../../lib/load';
@@ -50,6 +52,34 @@ function idsFromUrl(): number[] {
         .filter((n) => Number.isInteger(n) && n > 0),
     ),
   ].slice(0, MAX);
+}
+
+/** Signed-in users can keep this comparison on their account (shown on /account/). */
+function SaveComparison({ ids, names }: { ids: number[]; names: string[] }) {
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(hasSession()), []);
+  useEffect(() => setState('idle'), [ids.join(',')]);
+  if (!signedIn) return null;
+  const save = async () => {
+    setState('saving');
+    const me = await loadMe();
+    if (!me) return setState('error');
+    const name = names.join(' vs ').slice(0, 60);
+    const others = me.compares.filter((c) => c.ids.join(',') !== ids.join(','));
+    try {
+      await saveCompares([{ name, ids }, ...others].slice(0, 20));
+      me.compares = [{ name, ids }, ...others];
+      setState('saved');
+    } catch {
+      setState('error');
+    }
+  };
+  return (
+    <button type="button" class="btn btn-secondary btn-sm" disabled={state === 'saving' || state === 'saved'} onClick={() => void save()}>
+      {state === 'saved' ? 'Saved to your account' : state === 'error' ? "Couldn't save, try again" : 'Save comparison'}
+    </button>
+  );
 }
 
 export default function CompareGrid({ families }: { families: Record<string, string> }) {
@@ -123,6 +153,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const add = (id: number) => {
     setQuery('');
     setIds((list) => (list.includes(id) || list.length >= MAX ? list : [...list, id]));
+    track('compare', { n: ids.length + 1 });
   };
   const toggle = (key: string) =>
     setCollapsed((set) => {
@@ -198,6 +229,11 @@ export default function CompareGrid({ families }: { families: Record<string, str
       </div>
 
       {errors.length > 0 && <p class="text-sm text-debt-ink">{errors.join('. ')}.</p>}
+      {schools.length > 1 && (
+        <div class="flex justify-end">
+          <SaveComparison ids={schools.map((s) => s.id)} names={schools.map((s) => s.name)} />
+        </div>
+      )}
 
       {ids.length === 0 ? (
         <div class="card px-6 py-14 text-center">

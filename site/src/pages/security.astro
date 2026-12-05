@@ -6,11 +6,13 @@ import { REPO_URL } from '../lib/site';
 <DocPage
   title="Security and privacy"
   eyebrow="Resources"
-  description="What College Earnings stores, what it never collects, and how the site is built and served."
-  lede="The short version: no accounts, no cookies, no tracking pixels and no data sales. What you save stays in your browser."
+  description="What College Earnings collects, what it never collects, your choices, and how the site is built and served."
+  lede="The short version: no tracking pixels, no data sales, and no account needed. Analytics are anonymous, and you can turn them off."
   sections={[
     { id: 'collect', label: 'What we collect' },
+    { id: 'accounts', label: 'Accounts' },
     { id: 'browser', label: 'Stored in your browser' },
+    { id: 'choices', label: 'Your choices' },
     { id: 'serving', label: 'How the site is served' },
     { id: 'source', label: 'Open source' },
     { id: 'report', label: 'Reporting an issue' },
@@ -18,28 +20,58 @@ import { REPO_URL } from '../lib/site';
 >
   <h2 id="collect">What we collect</h2>
   <p>
-    Nothing that identifies you. The site has no accounts, no forms and no advertising. When analytics are turned on they use Cloudflare Web Analytics,
-    which counts page views without cookies and without fingerprinting.
+    Anonymous usage events, so we can tell which pages and features help people: the page, the kind of action (a search, a save, a comparison), your
+    country and whether you're on a phone, tablet or computer. Each browser tab gets a random session id that is forgotten when the tab closes. We don't
+    store IP addresses, browser fingerprints or cookies for analytics, and events are deleted after about 13 months.
+  </p>
+  <p>
+    Visitors in the EU, the UK, Switzerland and the rest of the European Economic Area are only counted after they allow analytics in Privacy choices.
   </p>
   <p>
     College logos are copies of each college's own website icon, stored and served by this site, so showing a logo never contacts the college or a
-    logo service.
+    logo service. The site has no ads today; if that changes, ad partners can only use cookies after you allow them.
+  </p>
+
+  <h2 id="accounts">Accounts</h2>
+  <p>
+    An account is optional. It keeps My list, saved comparisons and preferences on every device you sign in on. You sign in with Google, Microsoft or a
+    one-time code sent to your email; there are no passwords. We store your email address, what you save, your preferences and when you signed up and
+    last signed in. Accounts are for people 13 and older.
+  </p>
+  <p>
+    From your account page you can download everything stored on your account, or delete the account, which removes your data and your sign-in
+    immediately. Sign-in sessions are kept in secure cookies that page scripts can't read, and last 30 days.
   </p>
 
   <h2 id="browser">Stored in your browser</h2>
-  <p>A few preferences are kept in your browser's local storage. They never leave your device, and clearing site data removes them.</p>
+  <p>A few preferences are kept in your browser's local storage. Clearing site data removes them.</p>
   <dl>
     <dt><code>saved-items</code></dt>
-    <dd>The colleges, majors and programs in My list.</dd>
+    <dd>The colleges, majors and programs in My list. Copied to your account if you're signed in.</dd>
     <dt><code>income-bracket</code></dt>
-    <dd>The family income you picked for net price.</dd>
+    <dd>The family income you picked for net price. Copied to your account if you're signed in.</dd>
     <dt><code>recent-searches</code></dt>
     <dd>Your last five search results, shown when you open search.</dd>
+    <dt><code>privacy-choices</code></dt>
+    <dd>Your analytics and advertising choices.</dd>
+    <dt><code>ce_user</code> and session cookies</dt>
+    <dd>Set only when you sign in, to keep you signed in. Removed when you sign out.</dd>
   </dl>
+
+  <h2 id="choices">Your choices</h2>
+  <ul>
+    <li>Use Privacy choices at the bottom of any page to turn analytics or ad cookies on or off.</li>
+    <li>If your browser sends Global Privacy Control, analytics and ad cookies start off.</li>
+    <li>Signed-in users can download or delete their data from the account page at any time.</li>
+  </ul>
 
   <h2 id="serving">How the site is served</h2>
   <ul>
-    <li>Every page is built ahead of time and served as static files from Amazon S3 through Amazon CloudFront. There is no application server or database to attack.</li>
+    <li>Every page is built ahead of time and served as static files from Amazon S3 through Amazon CloudFront.</li>
+    <li>
+      Sign-in, accounts and analytics run on Amazon Web Services: Amazon Cognito for sign-in, AWS Lambda and Amazon DynamoDB for account data, and Amazon
+      Data Firehose and S3 for analytics. Data is encrypted in transit and at rest, and the API only answers requests that come through the site.
+    </li>
     <li>All traffic is HTTPS, with HTTP Strict Transport Security.</li>
     <li>Pages cannot be framed by other sites, except the embeddable charts under <code>/embed/</code>, which exist to be framed.</li>
     <li>The storage bucket is private; only CloudFront can read it.</li>

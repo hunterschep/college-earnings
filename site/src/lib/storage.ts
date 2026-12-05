@@ -19,6 +19,16 @@ export function writeStored(key: string, value: string | null): void {
   }
 }
 
+/** A stored JSON value if it passes `keep`, otherwise null. */
+export function readValue<T>(key: string, keep: (value: unknown) => value is T): T | null {
+  try {
+    const raw: unknown = JSON.parse(readStored(key) ?? 'null');
+    return keep(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A stored JSON list, keeping only the entries that pass `keep`. */
 export function readList<T>(key: string, keep: (entry: unknown) => entry is T): T[] {
   try {

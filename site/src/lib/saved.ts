@@ -11,6 +11,7 @@ export interface SavedItem {
   logo?: boolean;
 }
 
+import { track } from './analytics';
 import { isSitePath, readList, writeStored } from './storage';
 
 const STORAGE_KEY = 'saved-items';
@@ -35,7 +36,13 @@ export function toggleSaved(item: SavedItem): boolean {
   const items = loadSaved();
   const exists = items.some((i) => i.key === item.key);
   store(exists ? items.filter((i) => i.key !== item.key) : [item, ...items]);
+  track(exists ? 'unsave' : 'save', { kind: item.kind });
   return !exists;
+}
+
+/** Replace the whole list, as when an account's list is merged in. */
+export function replaceSaved(items: SavedItem[]) {
+  store(items);
 }
 
 export function removeSaved(key: string) {

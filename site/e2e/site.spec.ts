@@ -254,3 +254,83 @@ test('pages work when the browser blocks storage', async ({ page }) => {
   await page.locator('astro-island[component-url*="SaveButton"]:not([ssr])').first().waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Save', exact: true }).first().click();
 });
+
+// Accounts and analytics, against a build with PUBLIC_ACCOUNTS=1 and PUBLIC_ANALYTICS=1 (as
+// production and CI build it). The API itself is tested in api/; here it is mocked.
+const ME = {
+  email: 'student@example.com',
+  signInWith: ['email'],
+  createdAt: '2026-12-01T00:00:00Z',
+  saved: [
+    {
+      key: 'school:166683',
+      kind: 'school',
+      name: 'Massachusetts Institute of Technology',
+      sub: 'Cambridge, MA',
+      url: '/schools/massachusetts-institute-of-technology-166683/',
+      schoolId: 166683,
+    },
+  ],
+  prefs: { income: 2 },
+  compares: [{ name: 'Finalists', ids: [164924, 166683] }],
+};
+
+test('analytics sends an anonymous page view', async ({ page }) => {
+  await page.route('**/api/events', (route) => route.fulfill({ status: 204 }));
+  const sent = page.waitForRequest((r) => r.url().endsWith('/api/events') && r.method() === 'POST', { timeout: 10000 });
+  await page.goto('/majors/');
+  const body = (await sent).postDataJSON() as { sid: string; consent: string; events: { n: string; p: string }[] };
+  expect(body.sid).toMatch(/^[\w-]{8,40}$/);
+  expect(body.events[0]).toMatchObject({ n: 'page_view', p: '/majors/' });
+});
+
+test('privacy choices turn analytics off', async ({ page }) => {
+  await page.goto('/docs/');
+  await page.locator('astro-island[component-url*="PrivacyChoices"]:not([ssr])').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Privacy choices' }).click();
+  await page.getByRole('button', { name: 'Turn all off' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('privacy-choices'))).toBe('{"analytics":false,"ads":false}');
+  let sent = false;
+  await page.route('**/api/events', (route) => ((sent = true), route.fulfill({ status: 204 })));
+  await page.goto('/majors/');
+  await page.waitForTimeout(4500);
+  expect(sent).toBe(false);
+});
+
+test('sign in offers email and requires the age confirmation', async ({ page }) => {
+  await page.route('**/api/auth/config', (route) => route.fulfill({ json: { providers: ['google'] } }));
+  await page.route('**/api/auth/login**', (route) => route.fulfill({ body: 'redirecting' }));
+  await page.goto(SCHOOL);
+  await page.locator('astro-island[component-url*="AccountButton"]:not([ssr])').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sign in' });
+  await expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+  await dialog.getByLabel(/I'm 13 or older/).check();
+  await dialog.getByRole('button', { name: 'Continue with email' }).click();
+  await expect(page).toHaveURL(/\/api\/auth\/login\?provider=email&next=%2Fschools%2Fboston-college-164924%2F/);
+});
+
+test('a signed-in account merges My list and shows the account page', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ce_user', value: '1', url: baseURL! }]);
+  const writes: { method: string; url: string; body: unknown }[] = [];
+  await page.route('**/api/me', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: ME })
+      : (writes.push({ method: 'DELETE', url: '/api/me', body: null }), route.fulfill({ status: 204 })),
+  );
+  await page.route('**/api/me/**', (route) => {
+    writes.push({ method: route.request().method(), url: route.request().url(), body: route.request().postDataJSON() });
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/account/');
+  await expect(page.getByText('student@example.com').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Massachusetts Institute of Technology' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Finalists' })).toHaveAttribute('href', '/compare/?s=164924,166683');
+  await expect(page.getByLabel('Family income for net price').first()).toHaveValue('2');
+  expect(await page.evaluate(() => localStorage.getItem('income-bracket'))).toBe('2');
+  await page.getByLabel('Home state').selectOption('MA');
+  await expect.poll(() => writes.find((w) => w.url.endsWith('/api/me/prefs'))?.body).toEqual({ state: 'MA' });
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect.poll(() => writes.some((w) => w.method === 'DELETE')).toBe(true);
+});

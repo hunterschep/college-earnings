@@ -2,15 +2,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { INCOME_BRACKETS, money } from '../../lib/format';
-import { readStored, writeStored } from '../../lib/storage';
-
-const INCOME_KEY = 'income-bracket';
-
-export function savedIncome(): number {
-  const raw = readStored(INCOME_KEY);
-  const v = raw === null ? -1 : Number(raw);
-  return Number.isInteger(v) && v >= 0 && v < INCOME_BRACKETS.length ? v : -1;
-}
+import { saveIncome, savedIncome } from '../../lib/prefs';
 
 interface Props {
   netByIncome: (number | null)[];
@@ -25,7 +17,7 @@ export default function IncomePicker({ netByIncome, netPrice, debt, firstYearPay
 
   const choose = (i: number) => {
     setIncome(i);
-    writeStored(INCOME_KEY, i < 0 ? null : String(i));
+    saveIncome(i);
   };
 
   const yearly = income >= 0 ? netByIncome[income] : netPrice;

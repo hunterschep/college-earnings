@@ -1,5 +1,6 @@
 ---
 import Leaderboard from '../../components/islands/Leaderboard';
+import AdSlot from '../../components/ui/AdSlot.astro';
 import SaveButton from '../../components/islands/SaveButton';
 import Icon from '../../components/ui/Icon.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
@@ -48,6 +49,7 @@ const jsonLd = {
   </PageHeader>
   <div class="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
     <div class="min-h-[40rem]"><Leaderboard client:load fieldId={f.id} fieldName={f.name} initial={initial} /></div>
+    <AdSlot place="ranking" class="mt-10" />
     <p class="mt-4 max-w-3xl text-xs text-ink-3">
       Rankings describe graduates, not the effect of the college. Colleges admit different students, so higher earnings partly reflect who enrolls.
       <a class="link-quiet underline underline-offset-2" href="/methodology/#limits">What this data can't tell you</a>

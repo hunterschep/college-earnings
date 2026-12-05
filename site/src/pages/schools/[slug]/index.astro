@@ -4,6 +4,7 @@ import Gauge from '../../../components/charts/Gauge.astro';
 import Rails from '../../../components/charts/Rails.astro';
 import IncomePicker from '../../../components/islands/IncomePicker';
 import MajorsTable, { type MajorRow } from '../../../components/islands/MajorsTable';
+import AdSlot from '../../../components/ui/AdSlot.astro';
 import SaveButton from '../../../components/islands/SaveButton';
 import Avatar from '../../../components/ui/Avatar.astro';
 import Icon from '../../../components/ui/Icon.astro';
@@ -142,6 +143,7 @@ const sections = [
           lede="Median earnings for each major's graduates, and where that lands among the same major at every other college."
         >
           <MajorsTable client:visible rows={majors} />
+          <AdSlot place="college" class="mt-10" />
         </Section>
       ) : (
         <Section id="majors" title="Majors">
