@@ -1,5 +1,6 @@
 ---
 import HeroRidges from '../components/charts/HeroRidges.astro';
+import HeroLine from '../components/home/HeroLine.astro';
 import HeroSearch from '../components/islands/HeroSearch';
 import { Percentile, Rank } from '../components/islands/ui';
 import Showcase from '../components/home/Showcase.astro';
@@ -71,9 +72,7 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
       <h1 class="reveal mt-5 text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[4.5rem]" style="animation-delay:60ms">
         What every major at every college pays.
       </h1>
-      <p class="reveal mx-auto mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-ink-2" style="animation-delay:120ms">
-        Graduate earnings for {number(meta.counts.programs)} programs at {number(meta.counts.schools)} colleges, from federal tax records.
-      </p>
+      <HeroLine />
       <div class="mt-10 w-full max-w-xl text-left"><HeroSearch client:load /></div>
     </div>
     <p class="glass absolute bottom-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-xs text-ink-2 lg:block">
