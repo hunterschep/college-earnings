@@ -11,7 +11,7 @@ This file is the product plan: status, strategy, the data and its caveats, and d
 - Tools: command-palette search, rankings with filters, a compare grid for up to four colleges, an explorer for all programs, head-to-head pages for similar colleges, My list saved in the browser, net price at your family income, and an embeddable program chart.
 - Design: light glass on paper and sky blue, navy actions, a green-to-red money scale, real college logos for 1,911 colleges, and a mark built from the earnings distribution.
 - Growth: share images for every college and major and for the 3,500 largest programs, breadcrumb and ranking structured data, sitemap.
-- Platform (built 2026-12-04): optional accounts (Google, Microsoft or an emailed code; no passwords) that sync My list, saved comparisons and preferences, with data export and instant deletion; first-party anonymous analytics into S3 and Athena; a consent manager; ad slots and `ads.txt`, off until ads are turned on.
+- Platform (live 2026-12-04): optional accounts (an emailed code on the site, or Google and Microsoft once their OAuth clients exist; no passwords) that sync My list, saved comparisons and preferences, with data export and instant deletion; first-party anonymous analytics into S3 and Athena; a consent manager; ad slots and `ads.txt`, off until ads are turned on.
 - Quality: Lighthouse 94 to 100 on key pages, strict types, unused-code checks, unit and pipeline tests, 30 Playwright tests on desktop and mobile, CI on every pull request, a content security policy at the CDN.
 
 **Next**
