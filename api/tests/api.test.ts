@@ -310,7 +310,16 @@ describe('account', () => {
     expect(
       (db.mock.calls[0][0] as unknown as { input: { ExpressionAttributeValues: Record<string, unknown> } }).input.ExpressionAttributeValues[':v'],
     ).toEqual([{ ...item }]);
-    for (const bad of [{ status: 'maybe' }, { offer: -1 }, { offer: 1.5 }, { note: 'x'.repeat(501) }, { due: 'next week' }, { due: '2027-1-5' }]) {
+    for (const bad of [
+      { status: 'maybe' },
+      { offer: -1 },
+      { offer: 1.5 },
+      { note: 'x'.repeat(501) },
+      { due: 'next week' },
+      { due: '2027-1-5' },
+      { loans: -5 },
+      { loans: 200000 },
+    ]) {
       expect((await handler(event('PUT', '/api/me/saved', { ...auth, body: JSON.stringify({ items: [{ ...item, ...bad }] }) }))).statusCode).toBe(
         400,
       );
