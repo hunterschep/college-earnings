@@ -9,16 +9,15 @@ import { STATUSES, dueLabel, loadSaved, nextDeadline, onSavedChange, type SavedI
 import { ChoicesForm } from './PrivacyChoices';
 import ProfileForm from './ProfileForm';
 import { SignInChoices } from './SignIn';
-import { Empty, Icon, SchoolLogo, SkeletonRows } from './ui';
+import { Empty, SchoolLogo, SkeletonRows } from './ui';
 
 const BENEFITS = [
-  [
-    'bookmark',
-    "A board for every college you're considering",
-    'Track where each application stands, enter your aid offers, and see what each one costs against what graduates earn.',
-  ],
-  ['share', 'Share it with family or a counselor', 'Send a read-only link to your list. Your notes stay private.'],
-  ['compare', 'Your comparisons and income, everywhere', 'Saved comparisons and your family income follow you, so every page shows your price.'],
+  ['Priced for you', "Set your family income, home state and major once. Every college shows your price, your major's pay there and a rough fit."],
+  ['A board for your list', 'Status, deadline, aid offer and notes for each college, next to its cost and what graduates earn.'],
+  ['Loans in plain terms', 'The loans in an offer as a monthly payment, and as a share of first-year pay.'],
+  ['Decide between offers', 'Your admitted colleges side by side, with the best in each row marked.'],
+  ['Deadlines on your calendar', 'One click adds every deadline to Google, Apple or Outlook.'],
+  ['Share with family', 'A read-only link priced with your numbers. Notes and SAT score stay private.'],
 ] as const;
 const PROVIDER: Record<string, string> = { email: 'email code', google: 'Google', microsoft: 'Microsoft' };
 
@@ -64,19 +63,17 @@ export default function AccountPage() {
   if (me === undefined) return <SkeletonRows rows={6} />;
   if (me === null)
     return (
-      <div class="backdrop grid items-center gap-6 rounded-2xl p-4 sm:p-8 lg:grid-cols-[1fr_24rem] lg:p-12">
-        <div class="max-w-lg px-2 sm:px-0">
+      <div class="backdrop grid items-center gap-8 rounded-2xl p-4 sm:p-8 lg:grid-cols-[1fr_24rem] lg:gap-12 lg:p-12">
+        <div class="px-2 sm:px-0">
           <h2 class="text-2xl font-semibold tracking-tight sm:text-3xl">Your college decision, in one place</h2>
-          <ul class="mt-6 space-y-5">
-            {BENEFITS.map(([icon, title, text]) => (
-              <li class="flex gap-3.5">
-                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white/75 text-ink shadow-sm">
-                  <Icon name={icon} size={17} />
-                </span>
-                <span>
-                  <span class="block font-medium">{title}</span>
-                  <span class="mt-0.5 block text-sm text-ink-2">{text}</span>
-                </span>
+          <p class="mt-2 max-w-xl text-sm text-ink-2">
+            Everything works without an account and stays in this browser. Sign in to keep it on every device and to share it. Free, with no password.
+          </p>
+          <ul class="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            {BENEFITS.map(([title, text]) => (
+              <li class="border-t border-white/80 pt-3">
+                <span class="block text-sm font-semibold">{title}</span>
+                <span class="mt-1 block text-sm text-ink-2">{text}</span>
               </li>
             ))}
           </ul>
