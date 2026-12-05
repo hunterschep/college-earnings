@@ -1,11 +1,31 @@
-// Sign-in through Cognito managed login (email code, Google or Microsoft; no passwords), with
-// the authorization code flow and PKCE run here, on the server. Tokens live only in httpOnly
-// cookies scoped to /api, so page scripts never see them; a plain "ce_user" cookie tells pages
-// someone is signed in.
+// Sign-in with no passwords. Email: the site asks for an address, Cognito emails a one-time code
+// and the site sends it back here (new addresses get an account on the way). Google and
+// Microsoft: Cognito managed login runs the authorization code flow with PKCE, finished here, on
+// the server. Tokens live only in httpOnly cookies scoped to /api, so page scripts never see
+// them; a plain "ce_user" cookie tells pages someone is signed in.
 
-import { createHash, createPublicKey, randomBytes, timingSafeEqual, verify, type JsonWebKey, type KeyObject } from 'node:crypto';
+import {
+  AdminDeleteUserCommand,
+  CodeMismatchException,
+  CognitoIdentityProviderClient,
+  ConfirmSignUpCommand,
+  ExpiredCodeException,
+  GetTokensFromRefreshTokenCommand,
+  InitiateAuthCommand,
+  NotAuthorizedException,
+  RespondToAuthChallengeCommand,
+  RevokeTokenCommand,
+  SignUpCommand,
+  UsernameExistsException,
+  UserNotConfirmedException,
+  type AuthenticationResultType,
+} from '@aws-sdk/client-cognito-identity-provider';
+import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify, type JsonWebKey, type KeyObject } from 'node:crypto';
 import { config } from './config.js';
 import { cookie, isSitePath, json, redirect, type Request, type Response } from './http.js';
+import { codeRequest, codeVerify, type Pending } from './validate.js';
+
+export const cognito = new CognitoIdentityProviderClient({});
 
 const ID = '__Secure-ce_id';
 const REFRESH = '__Secure-ce_rt';
@@ -62,26 +82,12 @@ export async function verifyIdToken(token: string): Promise<Claims | null> {
   }
 }
 
-interface Tokens {
-  id_token: string;
-  refresh_token?: string;
-}
-
-async function tokenRequest(params: Record<string, string>): Promise<Tokens | null> {
-  const res = await fetch(`${config().authDomain}/oauth2/token`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: config().clientId, ...params }),
-  });
-  return res.ok ? ((await res.json()) as Tokens) : null;
-}
-
 const idCookie = (token: string) => cookie(ID, token, { path: '/api', maxAge: HOUR, httpOnly: true });
 
-function sessionCookies(t: Tokens & { refresh_token: string }): string[] {
+function sessionCookies(idToken: string, refreshToken: string): string[] {
   return [
-    idCookie(t.id_token),
-    cookie(REFRESH, t.refresh_token, { path: '/api', maxAge: MONTH, httpOnly: true }),
+    idCookie(idToken),
+    cookie(REFRESH, refreshToken, { path: '/api', maxAge: MONTH, httpOnly: true }),
     cookie(HINT, '1', { path: '/', maxAge: MONTH, httpOnly: false }),
   ];
 }
@@ -107,17 +113,139 @@ export async function session(req: Request): Promise<Session | null> {
   if (claims) return { claims, cookies: [] };
   const refresh = req.cookies[REFRESH];
   if (!refresh) return null;
-  const t = await tokenRequest({ grant_type: 'refresh_token', refresh_token: refresh });
-  const fresh = t ? await verifyIdToken(t.id_token) : null;
-  return t && fresh ? { claims: fresh, cookies: [idCookie(t.id_token)] } : null;
+  const { clientId, clientSecret } = config();
+  const res = await cognito
+    .send(new GetTokensFromRefreshTokenCommand({ ClientId: clientId, ClientSecret: clientSecret, RefreshToken: refresh }))
+    .catch((err: unknown) => {
+      if (err instanceof NotAuthorizedException) return null; // revoked or expired
+      throw err;
+    });
+  const token = res?.AuthenticationResult?.IdToken;
+  const fresh = token ? await verifyIdToken(token) : null;
+  return token && fresh ? { claims: fresh, cookies: [idCookie(token)] } : null;
 }
+
+// ---------- Email: one-time codes ----------
+
+/** Cognito's proof that a call comes from this app client, which has a secret. */
+const secretHash = (username: string) =>
+  createHmac('sha256', config().clientSecret)
+    .update(username + config().clientId)
+    .digest('base64');
+
+const encode = (p: Pending) => b64url(Buffer.from(JSON.stringify(p)));
+
+async function signUp(email: string): Promise<Pending> {
+  const { clientId } = config();
+  const res = await cognito.send(
+    new SignUpCommand({
+      ClientId: clientId,
+      SecretHash: secretHash(email),
+      Username: email,
+      UserAttributes: [{ Name: 'email', Value: email }],
+      // The user pool's sign-up check only lets through sign-ups that carry this.
+      ClientMetadata: { source: 'site' },
+    }),
+  );
+  return { flow: 'new', email, session: res.Session ?? '' };
+}
+
+/**
+ * POST /api/auth/email {email}: email a one-time code. The reply is the same whether or not the
+ * address has an account, and carries an opaque token the page sends back with the code.
+ */
+export async function emailCode(req: Request): Promise<Response> {
+  const email = codeRequest(req.body);
+  if (!email) return json(400, { error: 'Enter a valid email address.' });
+  const { clientId, userPoolId } = config();
+  let pending: Pending;
+  try {
+    pending = await signUp(email);
+  } catch (err) {
+    if (!(err instanceof UsernameExistsException)) throw err;
+    try {
+      const res = await cognito.send(
+        new InitiateAuthCommand({
+          AuthFlow: 'USER_AUTH',
+          ClientId: clientId,
+          AuthParameters: { USERNAME: email, SECRET_HASH: secretHash(email), PREFERRED_CHALLENGE: 'EMAIL_OTP' },
+        }),
+      );
+      pending = { flow: 'existing', email, session: res.Session ?? '' };
+    } catch (err2) {
+      if (!(err2 instanceof UserNotConfirmedException)) throw err2;
+      // An earlier sign-up was never finished, so the account is empty: start it again.
+      await cognito.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: email }));
+      pending = await signUp(email);
+    }
+  }
+  return json(200, { pending: encode(pending) });
+}
+
+/** POST /api/auth/code {pending, code}: check the emailed code and start the session. */
+export async function verifyCode(req: Request, onSignIn: (c: Claims) => Promise<void>): Promise<Response> {
+  const input = codeVerify(req.body);
+  if (!input) return json(400, { error: 'Enter the code from the email.' });
+  const { email, session, flow } = input.pending;
+  const { clientId } = config();
+  const hash = secretHash(email);
+  let result: AuthenticationResultType | undefined;
+  try {
+    if (flow === 'new') {
+      const confirmed = await cognito.send(
+        new ConfirmSignUpCommand({ ClientId: clientId, SecretHash: hash, Username: email, ConfirmationCode: input.code, Session: session }),
+      );
+      // The confirmed code also counts as the sign-in, so no second email.
+      const res = await cognito.send(
+        new InitiateAuthCommand({
+          AuthFlow: 'USER_AUTH',
+          ClientId: clientId,
+          Session: confirmed.Session,
+          AuthParameters: { USERNAME: email, SECRET_HASH: hash },
+        }),
+      );
+      result = res.AuthenticationResult;
+    } else {
+      const res = await cognito.send(
+        new RespondToAuthChallengeCommand({
+          ClientId: clientId,
+          ChallengeName: 'EMAIL_OTP',
+          Session: session,
+          ChallengeResponses: { USERNAME: email, EMAIL_OTP_CODE: input.code, SECRET_HASH: hash },
+        }),
+      );
+      // A wrong code comes back as the same challenge with a new session to retry with.
+      if (!res.AuthenticationResult && res.Session) {
+        return json(400, {
+          error: "That code isn't right. Check the email and try again.",
+          pending: encode({ ...input.pending, session: res.Session }),
+        });
+      }
+      result = res.AuthenticationResult;
+    }
+  } catch (err) {
+    if (err instanceof CodeMismatchException) return json(400, { error: "That code isn't right. Check the email and try again." });
+    if (err instanceof ExpiredCodeException || err instanceof NotAuthorizedException) {
+      return json(400, { error: 'That code has expired. Send a new one.', expired: true });
+    }
+    throw err;
+  }
+  const claims = result?.IdToken ? await verifyIdToken(result.IdToken) : null;
+  if (!result?.IdToken || !result.RefreshToken || !claims) return json(400, { error: "We couldn't sign you in. Send a new code.", expired: true });
+  await onSignIn(claims);
+  return json(200, {}, sessionCookies(result.IdToken, result.RefreshToken));
+}
+
+// ---------- Google and Microsoft: managed login with PKCE ----------
 
 export async function authConfig(): Promise<Response> {
   return json(200, { providers: config().providers });
 }
 
-/** GET /api/auth/login?provider=google|microsoft|email&next=/path: start sign-in. */
+/** GET /api/auth/login?provider=google|microsoft&next=/path: start sign-in with a provider. */
 export async function login(req: Request): Promise<Response> {
+  const provider = req.query.provider ?? '';
+  if (!PROVIDERS[provider] || !config().providers.includes(provider)) return redirect(`${config().site}/account/?error=sign-in`);
   const next = isSitePath(req.query.next) ? req.query.next : '/account/';
   const state = b64url(randomBytes(24));
   const verifier = b64url(randomBytes(32));
@@ -129,10 +257,8 @@ export async function login(req: Request): Promise<Response> {
     state,
     code_challenge: b64url(createHash('sha256').update(verifier).digest()),
     code_challenge_method: 'S256',
+    identity_provider: PROVIDERS[provider],
   });
-  const provider = req.query.provider ?? '';
-  if (provider === 'email') q.set('identity_provider', 'COGNITO');
-  else if (PROVIDERS[provider] && config().providers.includes(provider)) q.set('identity_provider', PROVIDERS[provider]);
   const pending = cookie(PENDING, `${state}.${verifier}.${b64url(Buffer.from(next))}`, { path: '/api/auth', maxAge: 600, httpOnly: true });
   return redirect(`${config().authDomain}/oauth2/authorize?${q}`, [pending]);
 }
@@ -147,22 +273,36 @@ export async function callback(req: Request, onSignIn: (c: Claims) => Promise<vo
   const decoded = Buffer.from(nextB64, 'base64url').toString();
   const next = isSitePath(decoded) ? decoded : '/account/';
   if (!state || !verifier || !req.query.code || !same(req.query.state ?? '', state)) return failed;
-  const t = await tokenRequest({ grant_type: 'authorization_code', code: req.query.code, redirect_uri: redirectUri(), code_verifier: verifier });
+  const { authDomain, clientId, clientSecret } = config();
+  const res = await fetch(`${authDomain}/oauth2/token`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/x-www-form-urlencoded',
+      authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: clientId,
+      code: req.query.code,
+      redirect_uri: redirectUri(),
+      code_verifier: verifier,
+    }),
+  });
+  const t = res.ok ? ((await res.json()) as { id_token: string; refresh_token?: string }) : null;
   const claims = t ? await verifyIdToken(t.id_token) : null;
   if (!t?.refresh_token || !claims) return failed;
   await onSignIn(claims);
-  return redirect(`${config().site}${next}`, [clear, ...sessionCookies({ ...t, refresh_token: t.refresh_token })]);
+  return redirect(`${config().site}${next}`, [clear, ...sessionCookies(t.id_token, t.refresh_token)]);
 }
 
 /** Revoke the refresh token so it can't be used again, even if it was copied. */
 export async function revoke(req: Request): Promise<void> {
   const token = req.cookies[REFRESH];
   if (!token) return;
-  await fetch(`${config().authDomain}/oauth2/revoke`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ token, client_id: config().clientId }),
-  }).catch(() => undefined);
+  const { clientId, clientSecret } = config();
+  await cognito.send(new RevokeTokenCommand({ Token: token, ClientId: clientId, ClientSecret: clientSecret })).catch((err: unknown) => {
+    console.warn('revoke failed', err);
+  });
 }
 
 /** POST /api/auth/logout: end the session here and at managed login. */

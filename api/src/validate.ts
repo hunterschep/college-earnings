@@ -87,6 +87,38 @@ export function compareSets(v: unknown): CompareSet[] | null {
   return out;
 }
 
+/** JSON from a request body, or null when it isn't valid JSON. */
+export function parse(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
+
+/** The email for a sign-in code, trimmed and lowercased. */
+export function codeRequest(body: string): string | null {
+  const v = parse(body);
+  if (!obj(v) || !str(v.email, 254)) return null;
+  const email = v.email.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
+/** Sign-in state the page holds between asking for a code and sending it back. */
+export interface Pending {
+  flow: 'new' | 'existing';
+  email: string;
+  session: string;
+}
+
+export function codeVerify(body: string): { pending: Pending; code: string } | null {
+  const v = parse(body);
+  if (!obj(v) || !str(v.code, 12) || !/^\d{6,8}$/.test(v.code.trim()) || !str(v.pending, 8192)) return null;
+  const p = parse(Buffer.from(v.pending, 'base64url').toString());
+  if (!obj(p) || (p.flow !== 'new' && p.flow !== 'existing') || !str(p.email, 254) || !str(p.session, 4096) || p.session.length < 20) return null;
+  return { pending: { flow: p.flow, email: p.email, session: p.session }, code: v.code.trim() };
+}
+
 /** Analytics events the site sends; anything else is dropped. */
 export const EVENT_NAMES = new Set([
   'page_view',
@@ -101,6 +133,7 @@ export const EVENT_NAMES = new Set([
   'outbound',
   'embed_view',
   'sign_in_start',
+  'sign_in',
   'sign_out',
   'ad_view',
 ]);
@@ -115,12 +148,7 @@ export interface EventBatch {
 }
 
 export function eventBatch(body: string): EventBatch | null {
-  let v: unknown;
-  try {
-    v = JSON.parse(body);
-  } catch {
-    return null;
-  }
+  const v = parse(body);
   if (!obj(v) || !str(v.sid, 40) || !/^[\w-]{8,40}$/.test(v.sid)) return null;
   if (v.consent !== 'granted' && v.consent !== 'denied' && v.consent !== 'unset') return null;
   const ref = str(v.ref, 100) && /^[\w.-]*$/.test(v.ref) ? v.ref : '';

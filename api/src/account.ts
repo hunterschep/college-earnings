@@ -1,16 +1,15 @@
 // The signed-in user's account: My list, preferences and saved comparisons, kept in one
 // DynamoDB item per user. Users can export everything and delete their account at any time.
 
-import { AdminDeleteUserCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import { AdminDeleteUserCommand } from '@aws-sdk/client-cognito-identity-provider';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DeleteCommand, DynamoDBDocumentClient, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { clearSession, revoke, type Claims, type Session } from './auth.js';
+import { clearSession, cognito, revoke, type Claims, type Session } from './auth.js';
 import { config } from './config.js';
 import { empty, json, type Request, type Response } from './http.js';
-import { compareSets, prefs, savedItems, type CompareSet, type Prefs, type SavedItem } from './validate.js';
+import { compareSets, parse, prefs, savedItems, type CompareSet, type Prefs, type SavedItem } from './validate.js';
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
-const cognito = new CognitoIdentityProviderClient({});
 
 export interface Profile {
   id: string;
@@ -67,23 +66,15 @@ async function set(s: Session, field: 'saved' | 'compares', value: unknown): Pro
   );
 }
 
-const parse = (body: string): unknown => {
-  try {
-    return JSON.parse(body);
-  } catch {
-    return undefined;
-  }
-};
-
 export async function putSaved(req: Request, s: Session): Promise<Response> {
-  const items = savedItems((parse(req.body) as { items?: unknown } | undefined)?.items);
+  const items = savedItems((parse(req.body) as { items?: unknown } | null)?.items);
   if (!items) return json(400, { error: 'Invalid list' }, s.cookies);
   await set(s, 'saved', items);
   return empty(204, s.cookies);
 }
 
 export async function putCompares(req: Request, s: Session): Promise<Response> {
-  const sets = compareSets((parse(req.body) as { sets?: unknown } | undefined)?.sets);
+  const sets = compareSets((parse(req.body) as { sets?: unknown } | null)?.sets);
   if (!sets) return json(400, { error: 'Invalid comparisons' }, s.cookies);
   await set(s, 'compares', sets);
   return empty(204, s.cookies);

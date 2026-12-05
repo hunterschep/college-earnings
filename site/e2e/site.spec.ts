@@ -297,17 +297,42 @@ test('privacy choices turn analytics off', async ({ page }) => {
   expect(sent).toBe(false);
 });
 
-test('sign in offers email and requires the age confirmation', async ({ page }) => {
+test('sign in sends an email code, then signs in with it', async ({ page }) => {
   await page.route('**/api/auth/config', (route) => route.fulfill({ json: { providers: ['google'] } }));
-  await page.route('**/api/auth/login**', (route) => route.fulfill({ body: 'redirecting' }));
+  const posts: { url: string; body: unknown }[] = [];
+  await page.route(
+    '**/api/auth/email',
+    (route) => (posts.push({ url: 'email', body: route.request().postDataJSON() }), route.fulfill({ json: { pending: 'p1' } })),
+  );
+  await page.route('**/api/auth/code', (route) => {
+    const body = route.request().postDataJSON() as { code: string };
+    posts.push({ url: 'code', body });
+    return body.code === '123456'
+      ? route.fulfill({ json: {}, headers: { 'set-cookie': 'ce_user=1; Path=/' } })
+      : route.fulfill({ status: 400, json: { error: "That code isn't right. Check the email and try again.", pending: 'p2' } });
+  });
   await page.goto(SCHOOL);
   await page.locator('astro-island[component-url*="AccountButton"]:not([ssr])').waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Sign in' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in' });
   await expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+  await dialog.getByLabel('Email address').fill('student@example.com');
+  await expect(dialog.getByRole('button', { name: 'Email me a code' })).toBeDisabled();
   await dialog.getByLabel(/I'm 13 or older/).check();
-  await dialog.getByRole('button', { name: 'Continue with email' }).click();
-  await expect(page).toHaveURL(/\/api\/auth\/login\?provider=email&next=%2Fschools%2Fboston-college-164924%2F/);
+  await dialog.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(dialog.getByText('We sent a code to')).toBeVisible();
+  await expect(dialog.locator('input[type=password]')).toHaveCount(0);
+  await dialog.getByLabel('Code from the email').fill('000000');
+  await dialog.getByRole('button', { name: 'Sign in' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(/isn't right/);
+  await dialog.getByLabel('Code from the email').fill('123456');
+  await dialog.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForLoadState('load');
+  expect(posts).toEqual([
+    { url: 'email', body: { email: 'student@example.com' } },
+    { url: 'code', body: { pending: 'p1', code: '000000' } },
+    { url: 'code', body: { pending: 'p2', code: '123456' } },
+  ]);
 });
 
 test('a signed-in account merges My list and shows the account page', async ({ page, context, baseURL }) => {
