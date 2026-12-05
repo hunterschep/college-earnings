@@ -371,7 +371,9 @@ function ShareControl({ me, onChange }: { me: Me; onChange: (token: string | nul
       {open && (
         <div class="glass absolute right-0 top-9 z-30 w-72 rounded-xl p-4 text-left text-sm text-ink reveal">
           <p class="font-medium">Share a read-only link</p>
-          <p class="mt-1 text-xs text-ink-2">Anyone with the link sees your colleges, statuses and offers. Notes stay private.</p>
+          <p class="mt-1 text-xs text-ink-2">
+            Anyone with the link sees your colleges, statuses and offers, priced with your income, state and major. Notes and SAT stay private.
+          </p>
           {me.share ? (
             <>
               <input class="field mt-3 w-full text-xs" readOnly value={shareUrl(me.share)} onFocus={(e) => (e.target as HTMLInputElement).select()} />
@@ -471,22 +473,22 @@ export default function Board() {
   const [items, setItems] = useState<SavedItem[] | null>(null);
   const [data, setData] = useState<Map<number, SchoolData>>(new Map());
   const mine = useProfile();
-  const [sharedIncome, setSharedIncome] = useState(-1);
+  const [shared, setShared] = useState<Profile>({ income: -1, state: '', major: null, sat: null });
   const [editing, setEditing] = useState(false);
   const [sort, setSort] = useState<Sort>('status');
   const [open, setOpen] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [dialog, setDialog] = useState(false);
   const [error, setError] = useState('');
-  // A shared list uses its owner's income; nothing else of theirs is shared.
-  const profile: Profile = readOnly ? { income: sharedIncome, state: '', major: null, sat: null } : mine;
+  // A shared list uses its owner's income, home state and major, so the numbers match theirs.
+  const profile: Profile = readOnly ? shared : mine;
 
   useEffect(() => {
     if (token) {
-      void loadShared(token).then((shared) => {
-        if (!shared) return setError("This link doesn't work any more. Ask for a new one.");
-        setItems(shared.items);
-        setSharedIncome(shared.income ?? -1);
+      void loadShared(token).then((list) => {
+        if (!list) return setError("This link doesn't work any more. Ask for a new one.");
+        setItems(list.items);
+        setShared({ income: list.income ?? -1, state: list.state, major: list.major, sat: null });
       });
       return;
     }

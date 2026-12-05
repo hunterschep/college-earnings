@@ -151,7 +151,7 @@ export async function deleteShare(_req: Request, s: Session): Promise<Response> 
   return empty(204, s.cookies);
 }
 
-/** GET /api/share?t=token: someone's list, read-only and without their notes. */
+/** GET /api/share?t=token: someone's list, read-only, without their notes, SAT score or email. */
 export async function getShare(req: Request): Promise<Response> {
   const token = req.query.t ?? '';
   if (!/^[\w-]{24}$/.test(token)) return json(404, { error: 'Not found' });
@@ -161,7 +161,8 @@ export async function getShare(req: Request): Promise<Response> {
   const p = res?.Item as Partial<Profile> | undefined;
   if (!p || p.share !== token) return json(404, { error: 'Not found' });
   const items = (p.saved ?? []).map(({ note: _note, ...item }) => item);
-  return json(200, { items, income: p.prefs?.income ?? null });
+  // The profile fields the numbers depend on, so family see the same costs and pay; not the SAT.
+  return json(200, { items, income: p.prefs?.income ?? null, state: p.prefs?.state ?? '', major: p.prefs?.major ?? null });
 }
 
 /** Delete the account everywhere: the stored data, the share link, the sign-in identity and the session. */

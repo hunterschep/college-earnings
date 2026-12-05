@@ -109,9 +109,16 @@ export const deleteShare = () => send('DELETE', '/api/me/share');
 export const shareUrl = (token: string) => `${location.origin}/list/?shared=${token}`;
 
 /** Someone's shared list, or null when the link is wrong or turned off. */
-export async function loadShared(token: string): Promise<{ items: SavedItem[]; income: number | null } | null> {
+export interface Shared {
+  items: SavedItem[];
+  income: number | null;
+  state: string;
+  major: Major | null;
+}
+
+export async function loadShared(token: string): Promise<Shared | null> {
   const r = await fetch(`/api/share?${new URLSearchParams({ t: token })}`).catch(() => null);
-  return r?.ok ? ((await r.json()) as { items: SavedItem[]; income: number | null }) : null;
+  return r?.ok ? ((await r.json()) as Shared) : null;
 }
 
 export async function signOut() {

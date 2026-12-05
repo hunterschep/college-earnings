@@ -341,7 +341,8 @@ describe('account', () => {
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body!);
     expect(body.items).toEqual([{ key: 'school:1', kind: 'school', name: 'A', sub: 'B', url: '/schools/a-1/', status: 'applied' }]);
-    expect(body).toMatchObject({ income: 2 });
+    expect(body).toMatchObject({ income: 2, state: '', major: null });
+    expect(body).not.toHaveProperty('sat');
     expect((await handler(event('GET', '/api/share', { queryStringParameters: { t: 'short' } }))).statusCode).toBe(404);
     expect((await handler(event('GET', '/api/share', { queryStringParameters: { t: 'zyxwvutsrqponmlkjihgfedc' } }))).statusCode).toBe(404);
     const made = await handler(event('POST', '/api/me/share', { cookies: [`__Secure-ce_id=${idToken()}`] }));
