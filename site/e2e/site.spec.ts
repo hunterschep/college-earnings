@@ -126,7 +126,8 @@ test('compare grid loads colleges from the URL and removes one', async ({ page }
 
 test('explore filters every program', async ({ page }) => {
   await page.goto('/explore/');
-  await expect(page.getByText(/^[\d,]+ programs\./)).toBeVisible();
+  await expect(page.getByText(/^Explore \/ [\d,]+ programs$/)).toBeVisible();
+  await expect(page.getByText('Most pay for each dollar of debt')).toBeVisible();
   await page.getByLabel('Filter by college or major').fill('petroleum');
   await expect(page.locator('tbody tr').first()).toContainText(/Petroleum/);
 });

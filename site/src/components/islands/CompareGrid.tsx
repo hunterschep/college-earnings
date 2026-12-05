@@ -1,7 +1,8 @@
 // Up to four colleges side by side: summary rows, then every major any of them offers.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { INCOME_BRACKETS, money, ordinal, share, shortMajor, yearsOut } from '../../lib/format';
+import { markSvg } from '../../lib/brand';
+import { INCOME_BRACKETS, money, ordinal, share, shortMajor, shortSchool, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { hasSession, loadMe, saveCompares } from '../../lib/account';
 import { track } from '../../lib/analytics';
@@ -211,11 +212,6 @@ export default function CompareGrid({ families }: { families: Record<string, str
       </div>
 
       {errors.length > 0 && <p class="text-sm text-debt-ink">{errors.join('. ')}.</p>}
-      {schools.length > 1 && (
-        <div class="flex justify-end">
-          <SaveComparison ids={schools.map((s) => s.id)} names={schools.map((s) => s.name)} />
-        </div>
-      )}
 
       {ids.length === 0 ? (
         <div class="card px-6 py-14 text-center">
@@ -230,9 +226,9 @@ export default function CompareGrid({ families }: { families: Record<string, str
           </div>
         </div>
       ) : (
-        <>
+        <div class="backdrop space-y-4 rounded-2xl p-3 sm:p-6 lg:p-8">
           {leader && contested.length > 0 && (
-            <div class="card flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+            <div class="pane flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
               <p class="text-sm">
                 <span class="font-semibold">{leader.name}</span> pays the most in {wins.get(leader.id)} of {contested.length} majors offered by more
                 than one of these colleges, {yearsOut(year, true)}.
@@ -241,115 +237,126 @@ export default function CompareGrid({ families }: { families: Record<string, str
                 {schools.map((s) => (
                   <span class="inline-flex items-center gap-1.5 text-xs text-ink-2">
                     <SchoolLogo id={s.id} name={s.name} logo={s.logo} size="xs" />
-                    <span class="max-w-[10rem] truncate">{s.name}</span>
+                    <span class="max-w-[10rem] truncate">{shortSchool(s.name)}</span>
                     <span class="font-semibold text-ink tnum">{wins.get(s.id)}</span>
                   </span>
                 ))}
               </div>
             </div>
           )}
-          <div class="card max-h-[calc(100vh-8rem)] overflow-auto">
-            <div class="min-w-fit">
-              <div class="sticky top-0 z-20 grid border-b border-line bg-[var(--glass)] backdrop-blur-xl" style={{ gridTemplateColumns: cols }}>
-                <div class="sticky left-0 bg-surface/80 p-4 text-xs text-ink-3 backdrop-blur-xl">
-                  {schools.length} of {MAX} colleges
-                </div>
-                {ids.map((id) => {
-                  const s = data.get(id);
-                  return (
-                    <div class="relative flex flex-col gap-2 border-l border-line p-4 sm:flex-row sm:items-start sm:gap-2.5">
-                      {s ? (
-                        <>
-                          <SchoolLogo id={s.id} name={s.name} logo={s.logo} />
-                          <div class="min-w-0 flex-1 pr-6 [overflow-wrap:anywhere]">
-                            <a class="block text-sm font-semibold leading-tight hover:text-ink-2" href={s.url}>
-                              {s.name}
-                            </a>
-                            <div class="text-xs text-ink-3">
-                              {s.city}, {s.state}
+          <div class="card overflow-hidden">
+            <div class="window-bar">
+              <span class="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: markSvg() }} />
+              <span class="truncate font-medium text-ink-2">Compare / {schools.map((s) => shortSchool(s.name)).join(', ')}</span>
+              {schools.length > 1 && (
+                <span class="ml-auto shrink-0">
+                  <SaveComparison ids={schools.map((s) => s.id)} names={schools.map((s) => s.name)} />
+                </span>
+              )}
+            </div>
+            <div class="max-h-[calc(100vh-11rem)] overflow-auto">
+              <div class="min-w-fit">
+                <div class="sticky top-0 z-20 grid border-b border-line bg-[var(--glass)] backdrop-blur-xl" style={{ gridTemplateColumns: cols }}>
+                  <div class="sticky left-0 bg-surface/80 p-4 text-xs text-ink-3 backdrop-blur-xl">
+                    {schools.length} of {MAX} colleges
+                  </div>
+                  {ids.map((id) => {
+                    const s = data.get(id);
+                    return (
+                      <div class="relative flex flex-col gap-2 border-l border-line p-4 sm:flex-row sm:items-start sm:gap-2.5">
+                        {s ? (
+                          <>
+                            <SchoolLogo id={s.id} name={s.name} logo={s.logo} />
+                            <div class="min-w-0 flex-1 pr-6 [overflow-wrap:anywhere]">
+                              <a class="block text-sm font-semibold leading-tight hover:text-ink-2" href={s.url}>
+                                {s.name}
+                              </a>
+                              <div class="text-xs text-ink-3">
+                                {s.city}, {s.state}
+                              </div>
                             </div>
-                          </div>
-                        </>
-                      ) : (
-                        <div class="h-9 flex-1 animate-pulse rounded-lg bg-sunken" />
-                      )}
-                      <button
-                        type="button"
-                        class="absolute right-2 top-2 grid size-7 place-items-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink"
-                        aria-label={`Remove ${s?.name ?? 'college'}`}
-                        onClick={() => setIds((list) => list.filter((x) => x !== id))}
-                      >
-                        <Icon name="x" size={14} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-              {summary.map((row) => (
-                <div class="grid border-b border-line text-sm" style={{ gridTemplateColumns: cols }}>
-                  <div class="sticky left-0 bg-surface/90 px-4 py-2.5 text-ink-2 backdrop-blur">{row.label}</div>
-                  {schools.map((s) => (
-                    <div class="border-l border-line px-4 py-2.5 font-semibold tnum">{row.render(s)}</div>
-                  ))}
-                </div>
-              ))}
-              {groups.map((g) => (
-                <div>
-                  <button
-                    type="button"
-                    class="sticky left-0 flex items-center gap-1.5 px-4 pb-2 pt-5 text-sm font-semibold hover:text-ink-2"
-                    aria-expanded={!collapsed.has(g.key)}
-                    onClick={() => toggle(g.key)}
-                  >
-                    <Icon name="chevronDown" size={14} class={`text-ink-3 transition-transform ${collapsed.has(g.key) ? '-rotate-90' : ''}`} />
-                    {g.family}
-                    <span class="font-normal text-ink-3">{g.rows.length}</span>
-                  </button>
-                  {!collapsed.has(g.key) &&
-                    g.rows.map((r) => (
-                      <div class="grid text-sm" style={{ gridTemplateColumns: cols }}>
-                        <div class="sticky left-0 bg-surface/90 px-4 py-1.5 leading-tight backdrop-blur">
-                          <a class="text-ink-2 hover:text-ink" href={r.url} title={r.name}>
-                            {shortMajor(r.name)}
-                          </a>
-                        </div>
-                        {schools.map((s) => {
-                          const p = r.cells.get(s.id);
-                          const v = p?.e[yi] ?? null;
-                          const best = v === r.best && r.cells.size > 1;
-                          return (
-                            <div class="px-1.5 py-1">
-                              {v != null && p ? (
-                                <a
-                                  href={p.url}
-                                  class={`tile-${step(v, lo, hi)} flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 transition-transform hover:scale-[1.02] ${
-                                    best ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''
-                                  }`}
-                                  data-tip={`${s.name}|${r.name}|${money(v)}${p.p[yi] != null ? `, ${ordinal(p.p[yi] as number)} percentile` : ''}`}
-                                >
-                                  <span class="font-semibold tnum">{money(v, true)}</span>
-                                  {p.p[yi] != null && <span class="text-xs tnum">{ordinal(p.p[yi] as number)}</span>}
-                                </a>
-                              ) : (
-                                <span class="block px-2.5 py-1.5 text-xs text-ink-3">{p ? 'Not reported' : '-'}</span>
-                              )}
-                            </div>
-                          );
-                        })}
+                          </>
+                        ) : (
+                          <div class="h-9 flex-1 animate-pulse rounded-lg bg-sunken" />
+                        )}
+                        <button
+                          type="button"
+                          class="absolute right-2 top-2 grid size-7 place-items-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink"
+                          aria-label={`Remove ${s?.name ?? 'college'}`}
+                          onClick={() => setIds((list) => list.filter((x) => x !== id))}
+                        >
+                          <Icon name="x" size={14} />
+                        </button>
                       </div>
-                    ))}
+                    );
+                  })}
                 </div>
-              ))}
-              <div class="h-3" />
+                {summary.map((row) => (
+                  <div class="grid border-b border-line text-sm" style={{ gridTemplateColumns: cols }}>
+                    <div class="sticky left-0 bg-surface/90 px-4 py-2.5 text-ink-2 backdrop-blur">{row.label}</div>
+                    {schools.map((s) => (
+                      <div class="border-l border-line px-4 py-2.5 font-semibold tnum">{row.render(s)}</div>
+                    ))}
+                  </div>
+                ))}
+                {groups.map((g) => (
+                  <div>
+                    <button
+                      type="button"
+                      class="sticky left-0 flex items-center gap-1.5 px-4 pb-2 pt-5 text-sm font-semibold hover:text-ink-2"
+                      aria-expanded={!collapsed.has(g.key)}
+                      onClick={() => toggle(g.key)}
+                    >
+                      <Icon name="chevronDown" size={14} class={`text-ink-3 transition-transform ${collapsed.has(g.key) ? '-rotate-90' : ''}`} />
+                      {g.family}
+                      <span class="font-normal text-ink-3">{g.rows.length}</span>
+                    </button>
+                    {!collapsed.has(g.key) &&
+                      g.rows.map((r) => (
+                        <div class="grid text-sm" style={{ gridTemplateColumns: cols }}>
+                          <div class="sticky left-0 bg-surface/90 px-4 py-1.5 leading-tight backdrop-blur">
+                            <a class="text-ink-2 hover:text-ink" href={r.url} title={r.name}>
+                              {shortMajor(r.name)}
+                            </a>
+                          </div>
+                          {schools.map((s) => {
+                            const p = r.cells.get(s.id);
+                            const v = p?.e[yi] ?? null;
+                            const best = v === r.best && r.cells.size > 1;
+                            return (
+                              <div class="px-1.5 py-1">
+                                {v != null && p ? (
+                                  <a
+                                    href={p.url}
+                                    class={`tile-${step(v, lo, hi)} flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 transition-transform hover:scale-[1.02] ${
+                                      best ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''
+                                    }`}
+                                    data-tip={`${s.name}|${r.name}|${money(v)}${p.p[yi] != null ? `, ${ordinal(p.p[yi] as number)} percentile` : ''}`}
+                                  >
+                                    <span class="font-semibold tnum">{money(v, true)}</span>
+                                    {p.p[yi] != null && <span class="text-xs tnum">{ordinal(p.p[yi] as number)}</span>}
+                                  </a>
+                                ) : (
+                                  <span class="block px-2.5 py-1.5 text-xs text-ink-3">{p ? 'Not reported' : '-'}</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
+                  </div>
+                ))}
+                <div class="h-3" />
+              </div>
             </div>
           </div>
           {schools.length > 0 && (
-            <p class="text-xs text-ink-3">
-              Tiles show median earnings {yearsOut(year, true)} and the program's percentile among the same major nationally. Darker tiles pay more. A
-              dark ring marks the highest in each row.
+            <p class="px-1 text-xs text-ink-2">
+              Tiles show median earnings {yearsOut(year, true)} and the program's percentile among the same major nationally, on one color scale from
+              red (lowest) to green (highest). A dark ring marks the highest in each row.
             </p>
           )}
-        </>
+        </div>
       )}
     </div>
   );

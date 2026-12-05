@@ -1,6 +1,7 @@
 // Every program in one filterable table, plus a scatter of earnings against debt or price.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { markSvg } from '../../lib/brand';
 import { control, money, number, yearsOut } from '../../lib/format';
 import { moneyColor } from '../../lib/colors';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
@@ -78,6 +79,16 @@ export default function Explorer({ families }: { families: { id: string; name: s
     });
   }, [dump, yi, family, state, ctl, text, sort, cred]);
 
+  // The five filtered programs that pay the most for each dollar on the horizontal axis.
+  const value = useMemo(
+    () =>
+      items
+        .filter((i) => (i[xAxis] ?? 0) >= 5000)
+        .sort((a, b) => (b.e ?? 0) / (b[xAxis] as number) - (a.e ?? 0) / (a[xAxis] as number))
+        .slice(0, 5),
+    [items, xAxis],
+  );
+
   const th = (key: SortKey, label: string, extra = '') => (
     <SortHeader
       label={label}
@@ -130,23 +141,55 @@ export default function Explorer({ families }: { families: { id: string; name: s
       )}
       {dump && (
         <>
-          <div class="card p-4 sm:p-5">
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <p class="text-sm text-ink-2" aria-live="polite">
-                <span class="font-semibold text-ink tnum">{number(items.length)}</span> programs. Greener dots earn more for each dollar of{' '}
-                {xAxis === 'debt' ? 'debt' : 'yearly price'}.
-              </p>
-              <Seg
-                label="Horizontal axis"
-                value={xAxis}
-                options={[
-                  { value: 'debt', label: 'Median debt' },
-                  { value: 'net', label: 'Net price' },
-                ]}
-                onChange={setXAxis}
-              />
+          <div class="backdrop grid items-stretch gap-4 rounded-2xl p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-6 lg:p-8">
+            <div class="card min-w-0 overflow-hidden">
+              <div class="window-bar">
+                <span class="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: markSvg() }} />
+                <span class="truncate font-medium text-ink-2" aria-live="polite">
+                  Explore / {number(items.length)} programs
+                </span>
+              </div>
+              <div class="p-4 sm:p-5">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <p class="text-sm text-ink-2">Greener dots earn more for each dollar of {xAxis === 'debt' ? 'debt' : 'yearly price'}.</p>
+                  <Seg
+                    label="Horizontal axis"
+                    value={xAxis}
+                    options={[
+                      { value: 'debt', label: 'Median debt' },
+                      { value: 'net', label: 'Net price' },
+                    ]}
+                    onChange={setXAxis}
+                  />
+                </div>
+                <Scatter items={items} xKey={xAxis} year={year} />
+              </div>
             </div>
-            <Scatter items={items} xKey={xAxis} year={year} />
+            <div class="pane p-5">
+              <p class="text-xs text-ink-3">Most pay for each dollar of {xAxis === 'debt' ? 'debt' : 'yearly price'}</p>
+              {value.length === 0 ? (
+                <p class="mt-3 text-sm text-ink-2">No programs match these filters.</p>
+              ) : (
+                <ol class="mt-3 space-y-3">
+                  {value.map((i, k) => (
+                    <li>
+                      <a class="group flex items-start gap-3" href={i.url}>
+                        <span class="mt-0.5 w-4 text-xs font-semibold text-earn-ink tnum">{k + 1}</span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate text-sm font-medium group-hover:underline">{i.field[0]}</span>
+                          <span class="block truncate text-xs text-ink-3">{i.school[0]}</span>
+                        </span>
+                        <span class="text-sm font-semibold tnum">{money(i.e, true)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <p class="mt-5 border-t border-white/70 pt-4 text-[11px] leading-relaxed text-ink-3">
+                Ranked by earnings {yearsOut(year)} divided by {xAxis === 'debt' ? 'median debt' : 'yearly net price'}, among programs where that is
+                at least $5,000.
+              </p>
+            </div>
           </div>
           <div class="card overflow-hidden">
             {items.length === 0 ? (

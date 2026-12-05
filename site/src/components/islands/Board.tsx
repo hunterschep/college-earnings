@@ -3,6 +3,7 @@
 // the data: net price at their family income, four years of cost, debt and graduate earnings.
 // Signed-in users can share a read-only link (?shared=token), which this island also renders.
 
+import { Fragment } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createShare, deleteShare, hasSession, loadMe, loadShared, shareUrl, type Me } from '../../lib/account';
 import { markSvg } from '../../lib/brand';
@@ -93,13 +94,13 @@ function StatusPill({ item, readOnly }: { item: SavedItem; readOnly: boolean }) 
   );
 }
 
-/** Dollar input that saves on blur or Enter; empty clears it. */
+/** Dollar input that saves on blur or Enter; empty clears it. Keyed by the saved offer, so a change from elsewhere remounts it. */
 function OfferInput({ item }: { item: SavedItem }) {
   const [text, setText] = useState(item.offer != null ? String(item.offer) : '');
-  useEffect(() => setText(item.offer != null ? String(item.offer) : ''), [item.offer]);
-  const commit = () => {
-    const n = Math.round(Number(text.replace(/[^\d.]/g, '')));
-    updateSaved(item.key, { offer: text.trim() && Number.isFinite(n) ? Math.min(n, 200_000) : undefined });
+  // Read the input itself: Enter can blur it before the last keystroke has re-rendered.
+  const commit = (raw: string) => {
+    const n = Math.round(Number(raw.replace(/[^\d.]/g, '')));
+    updateSaved(item.key, { offer: raw.trim() && Number.isFinite(n) ? Math.min(n, 200_000) : undefined });
   };
   return (
     <label class="block text-sm">
@@ -112,7 +113,7 @@ function OfferInput({ item }: { item: SavedItem }) {
           placeholder="Cost after grants and scholarships"
           value={text}
           onInput={(e) => setText((e.target as HTMLInputElement).value)}
-          onBlur={commit}
+          onBlur={(e) => commit((e.target as HTMLInputElement).value)}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
       </span>
@@ -131,7 +132,10 @@ function NoteInput({ item }: { item: SavedItem }) {
         placeholder="Visit dates, deadlines, what you liked"
         value={text}
         onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
-        onBlur={() => text !== (item.note ?? '') && updateSaved(item.key, { note: text.trim() || undefined })}
+        onBlur={(e) => {
+          const note = (e.target as HTMLTextAreaElement).value.trim();
+          if (note !== (item.note ?? '')) updateSaved(item.key, { note: note || undefined });
+        }}
       />
     </label>
   );
@@ -168,7 +172,7 @@ function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
       </dl>
       {!readOnly && (
         <div class="space-y-3">
-          <OfferInput item={row.item} />
+          <OfferInput key={row.item.offer ?? 'none'} item={row.item} />
           <NoteInput item={row.item} />
         </div>
       )}
@@ -424,8 +428,8 @@ export default function Board() {
               {rows.map((r) => {
                 const expanded = open === r.item.key;
                 return (
-                  <>
-                    <tr key={r.item.key} class={expanded ? 'bg-sunken/40' : ''}>
+                  <Fragment key={r.item.key}>
+                    <tr class={expanded ? 'bg-sunken/40' : ''}>
                       <td class="w-full max-w-0">
                         <span class="flex items-center gap-3">
                           <SchoolLogo id={r.school.id} name={r.school.name} logo={r.school.logo} />
@@ -472,13 +476,13 @@ export default function Board() {
                       </td>
                     </tr>
                     {expanded && (
-                      <tr key={`${r.item.key}-detail`}>
+                      <tr>
                         <td colSpan={7} class="!p-0">
                           <Detail row={r} readOnly={readOnly} />
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 );
               })}
             </tbody>
