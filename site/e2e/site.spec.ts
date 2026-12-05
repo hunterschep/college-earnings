@@ -315,6 +315,36 @@ test('the college board tracks status and aid offers against cost and pay', asyn
   await expect(page.getByText('Best value')).toBeVisible();
 });
 
+test('the profile personalizes the board: major pay, out-of-state cost and fit', async ({ page }) => {
+  const michigan = {
+    key: 'school:170976',
+    kind: 'school',
+    name: 'University of Michigan',
+    sub: 'Ann Arbor, MI',
+    url: '/schools/',
+    schoolId: 170976,
+    at: 1,
+  };
+  await page.addInitScript(
+    (v) => {
+      localStorage.setItem('saved-items', v);
+      localStorage.setItem('home-state', 'MA');
+      localStorage.setItem('sat-score', '1300');
+      localStorage.setItem('intended-major', JSON.stringify({ id: '1107', name: 'Computer Science' }));
+    },
+    JSON.stringify([michigan]),
+  );
+  await page.goto('/list/');
+  const row = page.locator('table.dt tbody tr').first();
+  await expect(row).toContainText('Computer and Information Sciences'); // Michigan files computer science under 1101
+  await expect(row).toContainText('Out of state');
+  await expect(page.locator('.fit').locator('visible=true').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Your profile' }).click();
+  await page.getByLabel('Home state').selectOption('MI');
+  await expect(row).not.toContainText('Out of state');
+  expect(await page.evaluate(() => localStorage.getItem('home-state'))).toBe('MI');
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
@@ -399,7 +429,7 @@ test('a signed-in account merges My list and shows the account page', async ({ p
   await expect(page.getByText('student@example.com').first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Massachusetts Institute of Technology' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Finalists' })).toHaveAttribute('href', '/compare/?s=164924,166683');
-  await expect(page.getByLabel('Family income for net price').first()).toHaveValue('2');
+  await expect(page.getByLabel('Family income').first()).toHaveValue('2');
   expect(await page.evaluate(() => localStorage.getItem('income-bracket'))).toBe('2');
   await page.getByLabel('Home state').selectOption('MA');
   await expect.poll(() => writes.find((w) => w.url.endsWith('/api/me/prefs'))?.body).toEqual({ state: 'MA' });
