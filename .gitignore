@@ -14,3 +14,4 @@ playwright-report/
 .agents/
 skills-lock.json
 .deploy/
+api/dist/

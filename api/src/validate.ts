@@ -1,0 +1,143 @@
+// Shape checks for everything a browser sends. Each returns the cleaned value or null, so
+// nothing unexpected is stored or forwarded.
+
+import { isSitePath } from './http.js';
+
+const str = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
+const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** An entry in My list; mirrors SavedItem in site/src/lib/saved.ts. */
+export interface SavedItem {
+  key: string;
+  kind: 'school' | 'program' | 'major';
+  name: string;
+  sub: string;
+  url: string;
+  schoolId?: number;
+  logo?: boolean;
+}
+
+export const MAX_SAVED = 50;
+
+export function savedItems(v: unknown): SavedItem[] | null {
+  if (!Array.isArray(v) || v.length > MAX_SAVED) return null;
+  const out: SavedItem[] = [];
+  for (const i of v) {
+    if (!obj(i) || !str(i.key, 60) || !/^(school|program|major):[\w:-]+$/.test(i.key)) return null;
+    if (i.kind !== 'school' && i.kind !== 'program' && i.kind !== 'major') return null;
+    if (!str(i.name, 200) || !str(i.sub, 200) || !isSitePath(i.url)) return null;
+    if (i.schoolId !== undefined && !Number.isInteger(i.schoolId)) return null;
+    if (i.logo !== undefined && typeof i.logo !== 'boolean') return null;
+    out.push({
+      key: i.key,
+      kind: i.kind,
+      name: i.name,
+      sub: i.sub,
+      url: i.url,
+      schoolId: i.schoolId as number | undefined,
+      logo: i.logo as boolean | undefined,
+    });
+  }
+  return out;
+}
+
+export interface Prefs {
+  /** Family income bracket for net price, 0-4, or -1 for the average. */
+  income?: number;
+  /** Home state, as a two-letter code, or '' for none. */
+  state?: string;
+  /** Email me when a new Scorecard release is published. */
+  alerts?: boolean;
+}
+
+export function prefs(v: unknown): Prefs | null {
+  if (!obj(v)) return null;
+  const out: Prefs = {};
+  if ('income' in v) {
+    if (!Number.isInteger(v.income) || (v.income as number) < -1 || (v.income as number) > 4) return null;
+    out.income = v.income as number;
+  }
+  if ('state' in v) {
+    if (typeof v.state !== 'string' || !/^([A-Z]{2})?$/.test(v.state)) return null;
+    out.state = v.state;
+  }
+  if ('alerts' in v) {
+    if (typeof v.alerts !== 'boolean') return null;
+    out.alerts = v.alerts;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** A saved comparison: a name and up to four college ids. */
+export interface CompareSet {
+  name: string;
+  ids: number[];
+}
+
+export const MAX_COMPARES = 20;
+
+export function compareSets(v: unknown): CompareSet[] | null {
+  if (!Array.isArray(v) || v.length > MAX_COMPARES) return null;
+  const out: CompareSet[] = [];
+  for (const c of v) {
+    if (!obj(c) || !str(c.name, 60) || !c.name.trim() || !Array.isArray(c.ids)) return null;
+    if (c.ids.length < 1 || c.ids.length > 4 || !c.ids.every((id) => Number.isInteger(id) && id > 0)) return null;
+    out.push({ name: c.name.trim(), ids: c.ids as number[] });
+  }
+  return out;
+}
+
+/** Analytics events the site sends; anything else is dropped. */
+export const EVENT_NAMES = new Set([
+  'page_view',
+  'search',
+  'select_result',
+  'save',
+  'unsave',
+  'compare',
+  'income_pick',
+  'tour_tab',
+  'share',
+  'outbound',
+  'embed_view',
+  'sign_in_start',
+  'sign_out',
+  'ad_view',
+]);
+
+export interface EventBatch {
+  /** Random id for one browser tab session; not stored in the browser beyond it. */
+  sid: string;
+  consent: 'granted' | 'denied' | 'unset';
+  /** Host of the referring site, if any. */
+  ref: string;
+  events: { n: string; p: string; t: number; props: Record<string, string | number | boolean> }[];
+}
+
+export function eventBatch(body: string): EventBatch | null {
+  let v: unknown;
+  try {
+    v = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (!obj(v) || !str(v.sid, 40) || !/^[\w-]{8,40}$/.test(v.sid)) return null;
+  if (v.consent !== 'granted' && v.consent !== 'denied' && v.consent !== 'unset') return null;
+  const ref = str(v.ref, 100) && /^[\w.-]*$/.test(v.ref) ? v.ref : '';
+  if (!Array.isArray(v.events) || v.events.length < 1 || v.events.length > 25) return null;
+  const events: EventBatch['events'] = [];
+  for (const e of v.events) {
+    if (!obj(e) || typeof e.n !== 'string' || !EVENT_NAMES.has(e.n) || !isSitePath(e.p) || !Number.isFinite(e.t)) return null;
+    const props: Record<string, string | number | boolean> = {};
+    if (e.props !== undefined) {
+      if (!obj(e.props) || Object.keys(e.props).length > 10) return null;
+      for (const [k, val] of Object.entries(e.props)) {
+        if (!/^[a-z_]{1,24}$/.test(k)) return null;
+        if (typeof val === 'string' ? val.length > 120 : typeof val !== 'number' && typeof val !== 'boolean') return null;
+        props[k] = val as string | number | boolean;
+      }
+    }
+    events.push({ n: e.n, p: e.p, t: e.t as number, props });
+  }
+  return { sid: v.sid, consent: v.consent, ref, events };
+}

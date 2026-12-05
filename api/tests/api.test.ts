@@ -1,0 +1,211 @@
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import { FirehoseClient } from '@aws-sdk/client-firehose';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { LambdaEvent } from '../src/http.js';
+
+const SITE = 'https://site.example';
+const POOL = 'us-east-1_TEST';
+const CLIENT = 'client123';
+const AUTH = 'https://login.example';
+Object.assign(process.env, {
+  SITE_URL: SITE,
+  ORIGIN_SECRET: 'secret',
+  TABLE: 'users',
+  STREAM: 'events',
+  AWS_REGION: 'us-east-1',
+  USER_POOL_ID: POOL,
+  CLIENT_ID: CLIENT,
+  AUTH_DOMAIN: AUTH,
+  PROVIDERS: 'google',
+});
+const { handler } = await import('../src/handler.js');
+const { eventBatch, savedItems, prefs, compareSets } = await import('../src/validate.js');
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256' };
+const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString('base64url');
+function idToken(claims: Record<string, unknown> = {}) {
+  const head = b64({ alg: 'RS256', kid: 'k1' });
+  const body = b64({
+    sub: 'user-1',
+    email: 'a@b.example',
+    'cognito:username': 'user-1',
+    iss: `https://cognito-idp.us-east-1.amazonaws.com/${POOL}`,
+    aud: CLIENT,
+    token_use: 'id',
+    exp: Math.floor(Date.now() / 1000) + 600,
+    ...claims,
+  });
+  return `${head}.${body}.${sign('RSA-SHA256', Buffer.from(`${head}.${body}`), privateKey).toString('base64url')}`;
+}
+
+/** fetch stub: the user pool's keys, plus whatever the token endpoint should answer. */
+function stubFetch(token?: object) {
+  const calls: { url: string; body: string }[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: { body?: URLSearchParams }) => {
+      calls.push({ url, body: String(init?.body ?? '') });
+      if (url.endsWith('jwks.json')) return new Response(JSON.stringify({ keys: [jwk] }));
+      if (url.endsWith('/oauth2/token')) return token ? new Response(JSON.stringify(token)) : new Response('{}', { status: 400 });
+      return new Response('{}');
+    }),
+  );
+  return calls;
+}
+
+function event(method: string, path: string, opts: Partial<LambdaEvent> & { origin?: string; secret?: string } = {}): LambdaEvent {
+  return {
+    rawPath: path,
+    requestContext: { http: { method } },
+    headers: { 'x-origin-verify': opts.secret ?? 'secret', origin: opts.origin ?? SITE, ...opts.headers },
+    cookies: opts.cookies,
+    queryStringParameters: opts.queryStringParameters,
+    body: opts.body,
+  };
+}
+
+const batch = (over: object = {}) =>
+  JSON.stringify({ sid: 'abcdef123456', consent: 'unset', ref: 'google.com', events: [{ n: 'page_view', p: '/', t: 1 }], ...over });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('validation', () => {
+  it('accepts well-formed input and rejects the rest', () => {
+    const item = { key: 'school:1', kind: 'school', name: 'A', sub: 'B', url: '/schools/a-1/' };
+    expect(savedItems([item])).toEqual([item]);
+    expect(savedItems([{ ...item, url: 'https://evil.example/' }])).toBeNull();
+    expect(savedItems([{ ...item, url: '//evil.example/' }])).toBeNull();
+    expect(savedItems(Array(51).fill(item))).toBeNull();
+    expect(prefs({ income: 2, state: 'MA', alerts: true })).toEqual({ income: 2, state: 'MA', alerts: true });
+    expect(prefs({ income: 9 })).toBeNull();
+    expect(prefs({ state: 'Massachusetts' })).toBeNull();
+    expect(compareSets([{ name: ' Finalists ', ids: [1, 2] }])).toEqual([{ name: 'Finalists', ids: [1, 2] }]);
+    expect(compareSets([{ name: 'x', ids: [1, 2, 3, 4, 5] }])).toBeNull();
+    expect(eventBatch(batch())?.events[0].n).toBe('page_view');
+    expect(eventBatch(batch({ events: [{ n: 'drop_tables', p: '/', t: 1 }] }))).toBeNull();
+    expect(eventBatch(batch({ events: [{ n: 'page_view', p: 'https://x.example/', t: 1 }] }))).toBeNull();
+    expect(eventBatch('not json')).toBeNull();
+  });
+});
+
+describe('request guards', () => {
+  it('rejects calls that bypass CloudFront or come from other sites', async () => {
+    expect((await handler(event('GET', '/api/auth/config', { secret: 'wrong' }))).statusCode).toBe(403);
+    expect((await handler(event('POST', '/api/events', { origin: 'https://evil.example', body: batch() }))).statusCode).toBe(403);
+    expect((await handler(event('GET', '/api/nope'))).statusCode).toBe(404);
+  });
+});
+
+describe('analytics events', () => {
+  it('forwards valid events without IP or user agent', async () => {
+    const send = vi.spyOn(FirehoseClient.prototype, 'send').mockResolvedValue({ FailedPutCount: 0 } as never);
+    const res = await handler(
+      event('POST', '/api/events', { body: batch(), headers: { 'cloudfront-viewer-country': 'US', 'user-agent': 'Mozilla/5.0' } }),
+    );
+    expect(res.statusCode).toBe(204);
+    const input = (send.mock.calls[0][0] as unknown as { input: { DeliveryStreamName: string; Records: { Data: Buffer }[] } }).input;
+    expect(input.DeliveryStreamName).toBe('events');
+    const row = JSON.parse(input.Records[0].Data.toString());
+    expect(row).toMatchObject({ event: 'page_view', path: '/', country: 'US', device: 'desktop', sid: 'abcdef123456', ref: 'google.com' });
+    expect(Object.keys(row)).not.toContain('ip');
+  });
+  it('drops events from opt-in countries without consent, and from bots', async () => {
+    const send = vi.spyOn(FirehoseClient.prototype, 'send').mockResolvedValue({} as never);
+    await handler(event('POST', '/api/events', { body: batch(), headers: { 'cloudfront-viewer-country': 'DE' } }));
+    await handler(event('POST', '/api/events', { body: batch(), headers: { 'user-agent': 'Googlebot/2.1' } }));
+    expect(send).not.toHaveBeenCalled();
+    await handler(event('POST', '/api/events', { body: batch({ consent: 'granted' }), headers: { 'cloudfront-viewer-country': 'DE' } }));
+    expect(send).toHaveBeenCalledOnce();
+    expect((await handler(event('POST', '/api/events', { body: 'x'.repeat(20000) }))).statusCode).toBe(413);
+  });
+});
+
+describe('sign-in', () => {
+  beforeAll(() => stubFetch());
+
+  it('starts the code flow with PKCE and remembers where to return', async () => {
+    const res = await handler(event('GET', '/api/auth/login', { queryStringParameters: { provider: 'google', next: '/compare/' } }));
+    expect(res.statusCode).toBe(302);
+    const url = new URL(res.headers!.location);
+    expect(url.origin + url.pathname).toBe(`${AUTH}/oauth2/authorize`);
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(url.searchParams.get('identity_provider')).toBe('Google');
+    expect(res.cookies![0]).toMatch(/^__Secure-ce_oauth=.+; Path=\/api\/auth; Max-Age=600; Secure; SameSite=Lax; HttpOnly$/);
+  });
+
+  it('never redirects off the site after sign-in', async () => {
+    const res = await handler(event('GET', '/api/auth/login', { queryStringParameters: { next: '//evil.example/' } }));
+    const pending = res.cookies![0].split(';')[0].split('=')[1];
+    expect(Buffer.from(pending.split('.')[2], 'base64url').toString()).toBe('/account/');
+  });
+
+  it('completes sign-in, sets httpOnly session cookies and records the user', async () => {
+    const start = await handler(event('GET', '/api/auth/login', { queryStringParameters: { next: '/compare/' } }));
+    const pending = start.cookies![0].split(';')[0];
+    const state = new URL(start.headers!.location).searchParams.get('state')!;
+    const calls = stubFetch({ id_token: idToken(), refresh_token: 'refresh-1' });
+    const put = vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockResolvedValue({} as never);
+    const res = await handler(event('GET', '/api/auth/callback', { cookies: [pending], queryStringParameters: { code: 'c1', state } }));
+    expect(res.headers!.location).toBe(`${SITE}/compare/`);
+    expect(res.cookies!.some((c) => c.startsWith('__Secure-ce_id=') && c.includes('HttpOnly') && c.includes('Path=/api'))).toBe(true);
+    expect(res.cookies!.some((c) => c.startsWith('__Secure-ce_rt=refresh-1') && c.includes('HttpOnly'))).toBe(true);
+    expect(res.cookies!.some((c) => c.startsWith('ce_user=1') && !c.includes('HttpOnly'))).toBe(true);
+    expect(calls.find((c) => c.url.endsWith('/oauth2/token'))!.body).toContain('code_verifier=');
+    expect(put).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a callback whose state does not match', async () => {
+    const start = await handler(event('GET', '/api/auth/login', {}));
+    const res = await handler(
+      event('GET', '/api/auth/callback', { cookies: [start.cookies![0].split(';')[0]], queryStringParameters: { code: 'c', state: 'forged' } }),
+    );
+    expect(res.headers!.location).toBe(`${SITE}/account/?error=sign-in`);
+  });
+});
+
+describe('account', () => {
+  const profile = { id: 'user-1', email: 'a@b.example', createdAt: '2026-01-01', saved: [], prefs: { income: 2 }, compares: [] };
+
+  it('answers 401 without a valid session', async () => {
+    stubFetch();
+    expect((await handler(event('GET', '/api/me'))).statusCode).toBe(401);
+    expect((await handler(event('GET', '/api/me', { cookies: [`__Secure-ce_id=${idToken({ aud: 'other' })}`] }))).statusCode).toBe(401);
+    expect((await handler(event('GET', '/api/me', { cookies: [`__Secure-ce_id=${idToken({ exp: 1 })}`] }))).statusCode).toBe(401);
+  });
+
+  it('returns the profile for a signed-in user', async () => {
+    stubFetch();
+    vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockResolvedValue({ Item: profile } as never);
+    const res = await handler(event('GET', '/api/me', { cookies: [`__Secure-ce_id=${idToken()}`] }));
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body!)).toMatchObject({ email: 'a@b.example', prefs: { income: 2 }, signInWith: ['email'] });
+  });
+
+  it('refreshes an expired session with the refresh token', async () => {
+    stubFetch({ id_token: idToken() });
+    vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockResolvedValue({ Item: profile } as never);
+    const res = await handler(event('GET', '/api/me', { cookies: ['__Secure-ce_rt=refresh-1'] }));
+    expect(res.statusCode).toBe(200);
+    expect(res.cookies!.some((c) => c.startsWith('__Secure-ce_id='))).toBe(true);
+  });
+
+  it('validates writes and deletes the account everywhere', async () => {
+    stubFetch();
+    const db = vi.spyOn(DynamoDBDocumentClient.prototype, 'send').mockResolvedValue({} as never);
+    const cognito = vi.spyOn(CognitoIdentityProviderClient.prototype, 'send').mockResolvedValue({} as never);
+    const auth = { cookies: [`__Secure-ce_id=${idToken()}`, '__Secure-ce_rt=r'] };
+    expect((await handler(event('PUT', '/api/me/saved', { ...auth, body: JSON.stringify({ items: [{ key: 'bad' }] }) }))).statusCode).toBe(400);
+    expect((await handler(event('PATCH', '/api/me/prefs', { ...auth, body: JSON.stringify({ income: 3 }) }))).statusCode).toBe(204);
+    const del = await handler(event('DELETE', '/api/me', auth));
+    expect(del.statusCode).toBe(204);
+    expect(del.cookies!.every((c) => c.includes('Max-Age=0'))).toBe(true);
+    expect(db).toHaveBeenCalledTimes(2);
+    expect(cognito).toHaveBeenCalledOnce();
+  });
+});
