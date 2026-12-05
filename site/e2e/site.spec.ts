@@ -422,6 +422,13 @@ test('upcoming deadlines download as a calendar file', async ({ page }) => {
   expect(download.suggestedFilename()).toBe('college-deadlines.ics');
 });
 
+test('compare starts from the colleges on the list', async ({ page }) => {
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify(LIST));
+  await page.goto('/compare/');
+  await page.getByRole('button', { name: 'Compare my colleges' }).click();
+  await expect(page).toHaveURL(/\?s=\d+,\d+/);
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
