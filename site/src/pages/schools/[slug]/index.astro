@@ -223,8 +223,8 @@ const sections = [
                 <li class="card lift relative flex items-center gap-3 p-4">
                   <Avatar id={o.id} name={o.name} size="lg" />
                   <div class="min-w-0 flex-1">
-                    <a class="block truncate font-semibold after:absolute after:inset-0 hover:text-ink-2" href={schoolPath(o)}>
-                      {o.display}
+                    <a class="block font-semibold leading-snug after:absolute after:inset-0 hover:text-ink-2" href={schoolPath(o)}>
+                      {shortSchool(o.display)}
                     </a>
                     <p class="text-xs text-ink-3">
                       {o.city}, {o.state}
@@ -237,7 +237,7 @@ const sections = [
                         Head to head
                       </a>
                     ) : (
-                      <div class="text-xs text-ink-3">5 yrs out</div>
+                      <div class="text-xs text-ink-3">5 years out</div>
                     )}
                   </div>
                 </li>
