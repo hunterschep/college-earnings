@@ -404,6 +404,16 @@ test('the board suggests similar colleges to add', async ({ page }) => {
   await expect(page.locator('table.dt tbody tr')).toHaveCount(2);
 });
 
+test('two admitted colleges line up side by side, and one can be committed', async ({ page }) => {
+  const admitted = LIST.map((i) => ({ ...i, status: 'admitted' }));
+  await page.addInitScript((v) => !localStorage.getItem('saved-items') && localStorage.setItem('saved-items', v), JSON.stringify(admitted));
+  await page.goto('/list/');
+  await expect(page.getByRole('heading', { name: 'Your admitted colleges, side by side' })).toBeVisible();
+  await page.getByRole('button', { name: 'Commit here' }).first().click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('saved-items') ?? '[]'));
+  expect(saved.filter((i: { status: string }) => i.status === 'committed')).toHaveLength(1);
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
