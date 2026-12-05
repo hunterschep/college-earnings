@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { STATUSES, loadSaved, onSavedChange, type SavedItem, type Status, toggleSaved } from '../../lib/saved';
+import { accountsEnabled, hasSession } from '../../lib/account';
 import { Icon } from './ui';
 
 export default function SaveButton({ item }: { item: SavedItem }) {
@@ -52,6 +53,14 @@ export default function SaveButton({ item }: { item: SavedItem }) {
               <a class="link font-medium" href="/list/">
                 Open the board
               </a>
+              {accountsEnabled && !hasSession() && (
+                <span class="mt-1 block text-xs text-ink-2">
+                  <a class="link" href="/account/">
+                    Sign in
+                  </a>{' '}
+                  to keep it on every device.
+                </span>
+              )}
             </span>
           </span>
         )}

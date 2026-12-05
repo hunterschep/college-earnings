@@ -3,6 +3,7 @@
 // here and where it stands on their board. With no profile yet, an invitation to add one.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { accountsEnabled, hasSession } from '../../lib/account';
 import { FIT_LABELS, fit, majorProgram, outOfStateExtra } from '../../lib/fit';
 import { INCOME_BRACKETS, money, shortMajor } from '../../lib/format';
 import { loadSchool, type SchoolData } from '../../lib/load';
@@ -37,10 +38,12 @@ export default function ForYou({ schoolId, fieldId }: Props) {
   const profile = useProfile();
   const [school, setSchool] = useState<SchoolData | null>(null);
   const [status, setStatus] = useState<Status | undefined>(undefined);
+  const [signedIn, setSignedIn] = useState(true);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     void loadSchool(schoolId).then(setSchool, () => undefined);
+    setSignedIn(hasSession());
     const sync = () => setStatus(loadSaved().find((i) => i.schoolId === schoolId && i.status)?.status);
     sync();
     return onSavedChange(sync);
@@ -129,6 +132,14 @@ export default function ForYou({ schoolId, fieldId }: Props) {
         <p class="mt-4 text-xs text-ink-3">
           Fit compares your SAT with each college's average and admission rate. It's a rough guide, not a prediction.
         </p>
+        {accountsEnabled && !signedIn && (
+          <p class="mt-2 text-xs text-ink-2">
+            <a class="link" href="/account/">
+              Sign in
+            </a>{' '}
+            to keep your profile and list on every device.
+          </p>
+        )}
         <button type="button" class="btn mt-5 w-full" onClick={() => dialog.current?.close()}>
           Done
         </button>
