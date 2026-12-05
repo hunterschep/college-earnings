@@ -4,12 +4,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { accountsEnabled, deleteAccount, loadMe, saveCompares, savePrefs, shareUrl, signOut, type CompareSet, type Me } from '../../lib/account';
 import { markSvg } from '../../lib/brand';
-import { INCOME_BRACKETS, money } from '../../lib/format';
-import { saveIncome } from '../../lib/prefs';
+import { money } from '../../lib/format';
 import { STATUSES, loadSaved, onSavedChange, type SavedItem } from '../../lib/saved';
 import { ChoicesForm } from './PrivacyChoices';
+import ProfileForm from './ProfileForm';
 import { SignInChoices } from './SignIn';
-import { Empty, Icon, SchoolLogo, SelectField, SkeletonRows } from './ui';
+import { Empty, Icon, SchoolLogo, SkeletonRows } from './ui';
 
 const BENEFITS = [
   [
@@ -93,7 +93,6 @@ export default function AccountPage({ states }: { states: { code: string; name: 
   const prefs = me.prefs;
   const setPref = (p: Partial<Me['prefs']>) => {
     setMe({ ...me, prefs: { ...prefs, ...p } });
-    if (p.income !== undefined) saveIncome(p.income, true);
     void update(() => savePrefs(p));
   };
   const removeCompare = (i: number) => {
@@ -201,32 +200,11 @@ export default function AccountPage({ states }: { states: { code: string; name: 
           )}
         </Panel>
 
-        <Panel title="Preferences">
-          <div class="grid gap-4 sm:grid-cols-2">
-            <label class="text-sm">
-              <span class="mb-1.5 block font-medium">Family income for net price</span>
-              <SelectField
-                class="w-full"
-                label="Family income for net price"
-                value={String(prefs.income ?? -1)}
-                onChange={(v) => setPref({ income: Number(v) })}
-              >
-                <option value="-1">Average for all families</option>
-                {INCOME_BRACKETS.map((b, i) => (
-                  <option value={String(i)}>{b}</option>
-                ))}
-              </SelectField>
-            </label>
-            <label class="text-sm">
-              <span class="mb-1.5 block font-medium">Home state</span>
-              <SelectField class="w-full" label="Home state" value={prefs.state ?? ''} onChange={(state) => setPref({ state })}>
-                <option value="">Not set</option>
-                {states.map((s) => (
-                  <option value={s.code}>{s.name}</option>
-                ))}
-              </SelectField>
-            </label>
-          </div>
+        <Panel
+          title="Your profile"
+          text="Used across the site: net price at your income, out-of-state cost, how you compare with each college's students, and what your major pays there."
+        >
+          <ProfileForm states={states} />
           <label class="mt-4 flex items-start gap-2.5 text-sm">
             <input
               type="checkbox"

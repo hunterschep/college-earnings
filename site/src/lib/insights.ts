@@ -1,6 +1,7 @@
 // Page-level derived facts shared by several pages.
 
 import { DEFAULT_YEAR, field, schoolPrograms, type Year, yearIndex, programsBySchool } from './data';
+import { siblingId } from './fit';
 import type { Field, Program, School } from './types';
 
 /** The year a program page leads with: 5 years out, else the closest year with data. */
@@ -36,8 +37,7 @@ export function topMajors(s: School, y: Year = DEFAULT_YEAR, cred = 3): Program[
 }
 
 // Majors that colleges split between two codes, so readers should check both.
-const SIBLINGS: Record<string, string> = { '1107': '1101', '1101': '1107', '5201': '5202', '5202': '5201' };
-export const siblingField = (f: Field): string | null => (SIBLINGS[f.cip] ? (f.cred === 3 ? SIBLINGS[f.cip] : `${SIBLINGS[f.cip]}-${f.cred}`) : null);
+export const siblingField = (f: Field): string | null => siblingId(f.id);
 
 /** Whether the college matters for this major, from how widely program medians spread five years out. */
 export function spreadVerdict(f: Field): string | null {

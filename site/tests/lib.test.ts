@@ -167,6 +167,52 @@ describe('storage', () => {
   });
 });
 
+describe('fit and cost for the reader', () => {
+  it('labels reach, target and likely from SAT and admission rate', async () => {
+    const { fit } = await import('../src/lib/fit');
+    expect(fit(1550, 1500, 0.05)).toBe('reach'); // very selective: a reach for everyone
+    expect(fit(1300, 1400, 0.5)).toBe('reach');
+    expect(fit(1420, 1400, 0.4)).toBe('target');
+    expect(fit(1450, 1400, 0.6)).toBe('likely');
+    expect(fit(1500, 1380, 0.3)).toBe('likely');
+    expect(fit(null, 1400, 0.4)).toBeNull();
+  });
+  it('adds out-of-state tuition only at public colleges in another state', async () => {
+    const { outOfStateExtra } = await import('../src/lib/fit');
+    const umich = { state: 'MI', control: 'public', tuitionIn: 17000, tuitionOut: 57000 };
+    expect(outOfStateExtra('MA', umich)).toBe(40000);
+    expect(outOfStateExtra('MI', umich)).toBe(0);
+    expect(outOfStateExtra('', umich)).toBe(0);
+    expect(outOfStateExtra('MA', { ...umich, control: 'private' })).toBe(0);
+  });
+  it("finds the reader's major under its near-identical code", async () => {
+    const { majorProgram, siblingId } = await import('../src/lib/fit');
+    expect(siblingId('1107')).toBe('1101');
+    expect(siblingId('1107-5')).toBe('1101-5');
+    expect(siblingId('2601')).toBeNull();
+    const programs = [
+      { c: '1101', e: [1, 2, 3, 4] },
+      { c: '2601', e: [null, null, null, null] },
+    ];
+    expect(majorProgram(programs, '1107')?.c).toBe('1101');
+    expect(majorProgram(programs, '2601')).toBeUndefined();
+  });
+  it('reads back only valid profile values', async () => {
+    const { loadProfile } = await import('../src/lib/prefs');
+    const store: Record<string, string> = {
+      'income-bracket': '2',
+      'home-state': 'MA',
+      'intended-major': '{"id":"1107","name":"Computer Science"}',
+      'sat-score': '1450',
+    };
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null });
+    expect(loadProfile()).toEqual({ income: 2, state: 'MA', major: { id: '1107', name: 'Computer Science' }, sat: 1450 });
+    Object.assign(store, { 'income-bracket': '9', 'home-state': 'Massachusetts', 'intended-major': '{"id":"x"}', 'sat-score': '2400' });
+    expect(loadProfile()).toEqual({ income: -1, state: '', major: null, sat: null });
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('count', () => {
   it('uses the singular for one', () => {
     expect(count(1, 'college')).toBe('1 college');

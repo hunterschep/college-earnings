@@ -62,6 +62,10 @@ export interface Prefs {
   income?: number;
   /** Home state, as a two-letter code, or '' for none. */
   state?: string;
+  /** Intended major: a field id and its name, or null for none. */
+  major?: { id: string; name: string } | null;
+  /** SAT total, 400-1600, or null for none. */
+  sat?: number | null;
   /** Email me when a new Scorecard release is published. */
   alerts?: boolean;
 }
@@ -76,6 +80,15 @@ export function prefs(v: unknown): Prefs | null {
   if ('state' in v) {
     if (typeof v.state !== 'string' || !/^([A-Z]{2})?$/.test(v.state)) return null;
     out.state = v.state;
+  }
+  if ('major' in v) {
+    const m = v.major;
+    if (m !== null && !(obj(m) && typeof m.id === 'string' && /^\d{4}(-\d)?$/.test(m.id) && str(m.name, 120))) return null;
+    out.major = m === null ? null : { id: (m as { id: string }).id, name: (m as { name: string }).name };
+  }
+  if ('sat' in v) {
+    if (v.sat !== null && !(Number.isInteger(v.sat) && (v.sat as number) >= 400 && (v.sat as number) <= 1600)) return null;
+    out.sat = v.sat as number | null;
   }
   if ('alerts' in v) {
     if (typeof v.alerts !== 'boolean') return null;

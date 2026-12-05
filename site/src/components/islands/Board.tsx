@@ -9,11 +9,13 @@ import { createShare, deleteShare, hasSession, loadMe, loadShared, shareUrl, typ
 import { markSvg } from '../../lib/brand';
 import { INCOME_BRACKETS, money, ratio, share as pct, shortMajor, shortSchool } from '../../lib/format';
 import { loadSchool, type SchoolData } from '../../lib/load';
-import { PREFS_EVENT, saveIncome, savedIncome } from '../../lib/prefs';
+import { FIT_LABELS, fit, majorProgram, outOfStateExtra, type Fit } from '../../lib/fit';
+import type { Profile } from '../../lib/prefs';
 import type { ProgramRow } from '../../lib/rows';
 import { STATUSES, loadSaved, onSavedChange, removeSaved, updateSaved, type SavedItem, type Status } from '../../lib/saved';
+import ProfileForm, { useProfile } from './ProfileForm';
 import { SignInDialog } from './SignIn';
-import { Empty, Icon, SchoolLogo, Seg, SelectField, SkeletonRows } from './ui';
+import { Empty, Icon, SchoolLogo, Seg, SkeletonRows } from './ui';
 
 interface Row {
   item: SavedItem;
@@ -22,9 +24,10 @@ interface Row {
   title: string;
   sub: string;
   earn: (number | null)[];
-  /** Yearly cost: the user's offer, else net price at their income. */
+  /** Yearly cost: the user's offer, else net price at their income, plus out-of-state tuition. */
   yearly: number | null;
-  fromOffer: boolean;
+  costNote: 'Your offer' | 'Out of state' | null;
+  fit: Fit | null;
   debt: number | null;
   /** Four years of cost against first-year pay; lower is better. */
   value: number | null;
@@ -53,23 +56,43 @@ function dueLabel(due: string): string {
 /** Still waiting on the application, so a deadline matters. */
 const awaiting = (s?: Status) => !s || s === 'considering' || s === 'applying';
 
-function buildRow(item: SavedItem, school: SchoolData, income: number): Row {
-  const program = item.kind === 'program' ? school.programs.find((p) => item.key === `program:${p.s}:${p.c}`) : undefined;
-  const earn = program?.e ?? school.earn;
-  const net = income >= 0 ? (school.netByIncome[income] ?? school.netPrice) : school.netPrice;
-  const yearly = item.offer ?? net;
+/**
+ * One board row. A saved program shows that program; a saved college shows the reader's intended
+ * major there when the college reports it, else all majors.
+ */
+function buildRow(item: SavedItem, school: SchoolData, profile: Profile): Row {
+  const program =
+    item.kind === 'program'
+      ? school.programs.find((p) => item.key === `program:${p.s}:${p.c}`)
+      : profile.major && majorProgram(school.programs, profile.major.id);
+  const earn = program ? program.e : school.earn;
+  const net = profile.income >= 0 ? (school.netByIncome[profile.income] ?? school.netPrice) : school.netPrice;
+  const extra = outOfStateExtra(profile.state, school);
+  const yearly = item.offer ?? (net != null ? net + extra : null);
   return {
     item,
     school,
-    program,
+    program: program || undefined,
     title: shortSchool(school.name),
     sub: program ? shortMajor(program.major) : 'All majors',
     earn,
     yearly,
-    fromOffer: item.offer != null,
+    costNote: item.offer != null ? 'Your offer' : extra > 0 && net != null ? 'Out of state' : null,
+    fit: fit(profile.sat, school.sat, school.admit),
     debt: program?.debt ?? school.debt,
     value: yearly != null && earn[0] ? (yearly * 4) / earn[0] : null,
   };
+}
+
+/** What the numbers on the board assume, e.g. "$48-75K income, from MA, Computer Science". */
+function profileLine(p: Profile): string {
+  const parts = [
+    p.income >= 0 ? `${INCOME_BRACKETS[p.income]} income` : 'Average net price',
+    p.state && `from ${p.state}`,
+    p.major?.name,
+    p.sat && `SAT ${p.sat}`,
+  ];
+  return parts.filter(Boolean).join(', ');
 }
 
 function sortRows(rows: Row[], sort: Sort): Row[] {
@@ -325,38 +348,35 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
   );
 }
 
-export default function Board() {
+export default function Board({ states }: { states: { code: string; name: string }[] }) {
   const token = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shared') : null;
   const readOnly = token != null;
   const [items, setItems] = useState<SavedItem[] | null>(null);
   const [data, setData] = useState<Map<number, SchoolData>>(new Map());
-  const [income, setIncome] = useState(-1);
+  const mine = useProfile();
+  const [sharedIncome, setSharedIncome] = useState(-1);
+  const [editing, setEditing] = useState(false);
   const [sort, setSort] = useState<Sort>('status');
   const [open, setOpen] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [dialog, setDialog] = useState(false);
   const [error, setError] = useState('');
+  // A shared list uses its owner's income; nothing else of theirs is shared.
+  const profile: Profile = readOnly ? { income: sharedIncome, state: '', major: null, sat: null } : mine;
 
   useEffect(() => {
     if (token) {
       void loadShared(token).then((shared) => {
         if (!shared) return setError("This link doesn't work any more. Ask for a new one.");
         setItems(shared.items);
-        setIncome(shared.income ?? -1);
+        setSharedIncome(shared.income ?? -1);
       });
       return;
     }
     const sync = () => setItems(loadSaved());
-    const syncIncome = () => setIncome(savedIncome());
     sync();
-    syncIncome();
     if (hasSession()) void loadMe().then(setMe);
-    window.addEventListener(PREFS_EVENT, syncIncome);
-    const off = onSavedChange(sync);
-    return () => {
-      off();
-      window.removeEventListener(PREFS_EVENT, syncIncome);
-    };
+    return onSavedChange(sync);
   }, []);
 
   const colleges = useMemo(() => (items ?? []).filter((i) => i.kind !== 'major' && i.schoolId != null), [items]);
@@ -371,7 +391,7 @@ export default function Board() {
   }, [colleges]);
 
   const rows = sortRows(
-    colleges.filter((i) => data.has(i.schoolId as number)).map((i) => buildRow(i, data.get(i.schoolId as number)!, income)),
+    colleges.filter((i) => data.has(i.schoolId as number)).map((i) => buildRow(i, data.get(i.schoolId as number)!, profile)),
     sort,
   );
   const compare = [...new Set(rows.filter((r) => r.item.status !== 'declined').map((r) => r.school.id))].slice(0, 4);
@@ -410,17 +430,12 @@ export default function Board() {
             <span class="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: markSvg() }} />
             <span class="font-medium text-ink-2">{readOnly ? 'Shared list' : 'My colleges'}</span>
             <span class="ml-auto flex items-center gap-1">
-              <SelectField
-                class="h-8 text-xs"
-                label="Family income for net price"
-                value={String(income)}
-                onChange={(v) => (readOnly ? setIncome(Number(v)) : saveIncome(Number(v)))}
-              >
-                <option value="-1">Average family</option>
-                {INCOME_BRACKETS.map((b, i) => (
-                  <option value={String(i)}>{b} income</option>
-                ))}
-              </SelectField>
+              {!readOnly && (
+                <button type="button" class="btn btn-ghost btn-sm" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+                  <Icon name="sliders" size={14} />
+                  Your profile
+                </button>
+              )}
               {me && !readOnly && <ShareControl me={me} onChange={(share) => setMe({ ...me, share })} />}
               {compare.length > 1 && (
                 <a class="btn btn-ghost btn-sm" href={`/compare/?s=${compare.join(',')}`}>
@@ -443,10 +458,16 @@ export default function Board() {
               ]}
               onChange={setSort}
             />
-            <p class="hidden text-xs text-ink-3 sm:block">
-              {income >= 0 ? `Net price for ${INCOME_BRACKETS[income]} family income` : 'Average net price'}
-            </p>
+            <p class="hidden truncate text-xs text-ink-3 sm:block">{profileLine(profile)}</p>
           </div>
+          {editing && (
+            <div class="border-b border-line bg-sunken/40 p-4 sm:p-5">
+              <ProfileForm states={states} />
+              <p class="mt-3 text-xs text-ink-3">
+                Fit compares your SAT with each college's average and its admission rate. It's a rough guide, not a prediction.
+              </p>
+            </div>
+          )}
           {rows.length < colleges.length && <SkeletonRows rows={Math.min(3, colleges.length - rows.length)} />}
           <table class="dt">
             <thead>
@@ -455,6 +476,11 @@ export default function Board() {
                 <th scope="col" class="hidden sm:table-cell">
                   Status
                 </th>
+                {profile.sat != null && (
+                  <th scope="col" class="hidden md:table-cell" title="Your SAT against the college's average and its admission rate">
+                    Fit
+                  </th>
+                )}
                 <th scope="col" data-num>
                   Yearly cost
                 </th>
@@ -489,8 +515,13 @@ export default function Board() {
                               {r.sub}
                               {r.item.due && awaiting(r.item.status) ? ` · ${dueLabel(r.item.due)}` : r.item.note ? ` · ${r.item.note}` : ''}
                             </span>
-                            <span class="mt-1.5 block sm:hidden">
+                            <span class="mt-1.5 flex items-center gap-1.5 sm:hidden">
                               <StatusPill item={r.item} readOnly={readOnly} />
+                              {r.fit && (
+                                <span class="fit" data-fit={r.fit}>
+                                  {FIT_LABELS[r.fit]}
+                                </span>
+                              )}
                             </span>
                           </span>
                         </span>
@@ -498,9 +529,20 @@ export default function Board() {
                       <td class="hidden sm:table-cell">
                         <StatusPill item={r.item} readOnly={readOnly} />
                       </td>
+                      {profile.sat != null && (
+                        <td class="hidden md:table-cell">
+                          {r.fit && (
+                            <span class="fit" data-fit={r.fit}>
+                              {FIT_LABELS[r.fit]}
+                            </span>
+                          )}
+                        </td>
+                      )}
                       <td data-num class="tnum">
                         <span class="font-semibold">{money(r.yearly)}</span>
-                        {r.fromOffer && <span class="block text-[11px] text-earn-ink">Your offer</span>}
+                        {r.costNote && (
+                          <span class={`block text-[11px] ${r.costNote === 'Your offer' ? 'text-earn-ink' : 'text-debt-ink'}`}>{r.costNote}</span>
+                        )}
                       </td>
                       <td data-num class="hidden text-ink-2 tnum md:table-cell">
                         {r.yearly != null ? money(r.yearly * 4) : money(null)}
@@ -525,7 +567,7 @@ export default function Board() {
                     </tr>
                     {expanded && (
                       <tr>
-                        <td colSpan={7} class="!p-0">
+                        <td colSpan={profile.sat != null ? 8 : 7} class="!p-0">
                           <Detail row={r} readOnly={readOnly} />
                         </td>
                       </tr>

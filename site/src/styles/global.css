@@ -220,6 +220,30 @@
     font-size: 0.75rem;
     color: var(--ink-3);
   }
+  /* Reach, target or likely, from the reader's SAT (lib/fit.ts). */
+  .fit {
+    display: inline-flex;
+    align-items: center;
+    height: 1.375rem;
+    border-radius: 6px;
+    padding: 0 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .fit[data-fit='reach'] {
+    color: #8a3b2b;
+    background: #f7e3dc;
+  }
+  .fit[data-fit='target'] {
+    color: #7a5a1c;
+    background: #f6eedb;
+  }
+  .fit[data-fit='likely'] {
+    color: var(--earn-ink);
+    background: var(--earn-faint);
+  }
+
   /* Home page line that cycles through programs: each new word rises into place. */
   .rotor-word {
     display: inline-block;

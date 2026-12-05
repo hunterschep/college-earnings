@@ -93,6 +93,13 @@ describe('validation', () => {
     expect(savedItems(Array(51).fill(item))).toBeNull();
     expect(prefs({ income: 2, state: 'MA', alerts: true })).toEqual({ income: 2, state: 'MA', alerts: true });
     expect(prefs({ income: 9 })).toBeNull();
+    expect(prefs({ major: { id: '1107', name: 'Computer Science' }, sat: 1450 })).toEqual({
+      major: { id: '1107', name: 'Computer Science' },
+      sat: 1450,
+    });
+    expect(prefs({ major: null, sat: null })).toEqual({ major: null, sat: null });
+    expect(prefs({ major: { id: 'cs', name: 'x' } })).toBeNull();
+    expect(prefs({ sat: 1700 })).toBeNull();
     expect(prefs({ state: 'Massachusetts' })).toBeNull();
     expect(compareSets([{ name: ' Finalists ', ids: [1, 2] }])).toEqual([{ name: 'Finalists', ids: [1, 2] }]);
     expect(compareSets([{ name: 'x', ids: [1, 2, 3, 4, 5] }])).toBeNull();

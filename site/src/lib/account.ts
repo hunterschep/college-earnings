@@ -4,7 +4,7 @@
 // are sent up, and on each visit the account's list is merged into this browser's.
 
 import { track } from './analytics';
-import { PREFS_EVENT, saveIncome, savedIncome } from './prefs';
+import { PREFS_EVENT, loadProfile, saveProfile, type Major, type Profile } from './prefs';
 import { loadSaved, onSavedChange, replaceSaved, type SavedItem } from './saved';
 
 export const accountsEnabled = import.meta.env.PUBLIC_ACCOUNTS === '1';
@@ -12,6 +12,8 @@ export const accountsEnabled = import.meta.env.PUBLIC_ACCOUNTS === '1';
 export interface Prefs {
   income?: number;
   state?: string;
+  major?: Major | null;
+  sat?: number | null;
   alerts?: boolean;
 }
 
@@ -144,7 +146,19 @@ export async function initAccountSync() {
   const same = (a: SavedItem[]) => JSON.stringify(a) === JSON.stringify(merged);
   if (!same(local)) replaceSaved(merged);
   if (!same(user.saved)) queueList();
-  if (user.prefs.income != null && savedIncome() === -1) saveIncome(user.prefs.income, true);
+  // Fill in what this browser doesn't know yet from the account, then send local changes up.
+  const mine = loadProfile();
+  const p = user.prefs;
+  const missing: Partial<Profile> = {
+    ...(mine.income < 0 && p.income != null && p.income >= 0 && { income: p.income }),
+    ...(!mine.state && p.state && { state: p.state }),
+    ...(!mine.major && p.major && { major: p.major }),
+    ...(mine.sat == null && p.sat != null && { sat: p.sat }),
+  };
+  if (Object.keys(missing).length) saveProfile(missing, true);
   onSavedChange(queueList);
-  window.addEventListener(PREFS_EVENT, (e) => savePrefs((e as CustomEvent<Prefs>).detail).catch(() => undefined));
+  window.addEventListener(PREFS_EVENT, (e) => {
+    const { patch, fromAccount } = (e as CustomEvent<{ patch: Partial<Profile>; fromAccount: boolean }>).detail;
+    if (!fromAccount) savePrefs(patch).catch(() => undefined);
+  });
 }

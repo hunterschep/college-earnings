@@ -16,12 +16,16 @@ export interface SchoolData {
   name: string;
   city: string;
   state: string;
+  control: string | null;
   url: string;
   earn: (number | null)[];
   netPrice: number | null;
   netByIncome: (number | null)[];
   debt: number | null;
   admit: number | null;
+  sat: number | null;
+  tuitionIn: number | null;
+  tuitionOut: number | null;
   completion: number | null;
   logo: boolean;
   programs: ProgramRow[];
