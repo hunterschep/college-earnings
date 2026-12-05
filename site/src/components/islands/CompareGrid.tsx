@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { markSvg } from '../../lib/brand';
+import { FIT_LABELS, fit, outOfStateExtra, siblingId } from '../../lib/fit';
 import { INCOME_BRACKETS, money, ordinal, share, shortMajor, shortSchool, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { hasSession, loadMe, saveCompares } from '../../lib/account';
 import { track } from '../../lib/analytics';
 import { savedIncome } from '../../lib/prefs';
+import { useProfile } from './ProfileForm';
 import { ResultIcon, useSearch } from './Search';
 import { Icon, SchoolLogo, Seg, SelectField } from './ui';
 import { loadSchool, type SchoolData } from '../../lib/load';
@@ -77,6 +79,8 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const ready = useRef(false);
   const { results } = useSearch(query, ['school'], 6);
+  const profile = useProfile();
+  const majorIds = profile.major ? [profile.major.id, siblingId(profile.major.id)] : [];
 
   useEffect(() => {
     setIds(idsFromUrl());
@@ -114,15 +118,19 @@ export default function CompareGrid({ families }: { families: Record<string, str
       .map(([cip, r]) => ({ cip, ...r, best: Math.max(...[...r.cells.values()].map((p) => p.e[yi] ?? -1)) }))
       .filter((r) => !sharedOnly || r.cells.size === schools.length)
       .filter((r) => r.best > 0);
+    // The reader's intended major (or its near-identical code) is pinned in its own group on top.
+    const mine = rows.filter((r) => majorIds.includes(r.cip));
     const fam = new Map<string, typeof rows>();
     for (const r of rows) {
+      if (mine.includes(r)) continue;
       const k = r.cip.slice(0, 2);
       fam.set(k, [...(fam.get(k) ?? []), r]);
     }
-    return [...fam.entries()]
+    const byFamily = [...fam.entries()]
       .map(([k, list]) => ({ key: k, family: families[k] ?? 'Other', rows: list.sort((a, b) => b.best - a.best) }))
       .sort((a, b) => b.rows.length - a.rows.length);
-  }, [schools, yi, sharedOnly, families, cred]);
+    return mine.length ? [{ key: 'mine', family: 'Your major', rows: mine }, ...byFamily] : byFamily;
+  }, [schools, yi, sharedOnly, families, cred, majorIds.join()]);
 
   const allRows = groups.flatMap((g) => g.rows);
   const values = allRows.flatMap((r) => [...r.cells.values()].map((p) => p.e[yi])).filter((v): v is number => v != null);
@@ -149,12 +157,27 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const summary: { label: string; render: (s: SchoolData) => string }[] = [
     { label: `Median earnings, ${yearsOut(year)}`, render: (s) => money(s.earn[yi]) },
     {
-      label: income < 0 ? 'Average net price' : `Net price, income ${INCOME_BRACKETS[income]}`,
-      render: (s) => money(income < 0 ? s.netPrice : s.netByIncome[income]),
+      label: `${income < 0 ? 'Average net price' : `Net price, income ${INCOME_BRACKETS[income]}`}${profile.state ? `, from ${profile.state}` : ''}`,
+      render: (s) => {
+        const net = income < 0 ? s.netPrice : s.netByIncome[income];
+        const extra = outOfStateExtra(profile.state, s);
+        return net == null ? money(null) : `${money(net + extra)}${extra > 0 ? ' with out-of-state tuition' : ''}`;
+      },
     },
     { label: 'Median debt', render: (s) => money(s.debt) },
     { label: 'Admission rate', render: (s) => share(s.admit) },
     { label: 'Graduation rate', render: (s) => share(s.completion) },
+    ...(profile.sat != null
+      ? [
+          {
+            label: `Your fit, SAT ${profile.sat}`,
+            render: (s: SchoolData) => {
+              const f = fit(profile.sat, s.sat, s.admit);
+              return f ? FIT_LABELS[f] : 'No SAT data';
+            },
+          },
+        ]
+      : []),
   ];
 
   return (
