@@ -236,3 +236,21 @@ test('typing before the search box loads is kept', async ({ page }) => {
   await page.getByLabel('Search for a college, major or state').fill('boston college');
   await expect(page.getByRole('option').filter({ hasText: 'Boston College' }).first()).toBeVisible({ timeout: 10000 });
 });
+
+test('pages work when the browser blocks storage', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.goto(PROGRAM);
+  const picker = page.getByRole('group', { name: 'Your family income' });
+  await picker.scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="IncomePicker"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await picker.getByRole('button', { name: '$48-75K' }).click();
+  await expect(page.getByText('Your net price per year')).toBeVisible();
+  await page.locator('astro-island[component-url*="SaveButton"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+});

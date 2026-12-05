@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { initials } from '../src/lib/avatar';
 import { clip, fitTitle, money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
 import { cached } from '../src/lib/load';
-import { compareIds, type SavedItem } from '../src/lib/saved';
+import { compareIds, loadSaved, type SavedItem } from '../src/lib/saved';
+import { readStored, writeStored } from '../src/lib/storage';
 import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
 
 describe('format', () => {
@@ -138,5 +139,29 @@ describe('cached', () => {
     await expect(load('a')).resolves.toBe('A');
     await expect(load('a')).resolves.toBe('A');
     expect(calls).toBe(2);
+  });
+});
+
+describe('storage', () => {
+  it('reads nothing and writes nothing when storage is blocked', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+    });
+    expect(readStored('k')).toBeNull();
+    expect(() => writeStored('k', 'v')).not.toThrow();
+    expect(loadSaved()).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+  it('drops saved entries that are malformed or point off the site', () => {
+    const good = { key: 'school:1', kind: 'school', name: 'A', sub: '', url: '/schools/a-1/' };
+    const stored = JSON.stringify([good, { ...good, url: 'javascript:alert(1)' }, { ...good, url: '//evil.example/' }, { key: 2 }, null]);
+    vi.stubGlobal('localStorage', { getItem: () => stored });
+    expect(loadSaved()).toEqual([good]);
+    vi.unstubAllGlobals();
   });
 });
