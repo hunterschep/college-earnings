@@ -75,19 +75,19 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
             <tr>
               {header('name', cred === 3 ? 'Major' : 'Program', false)}
               {header('earn', 'Median earnings')}
-              {header('pct', 'Among peers')}
+              {header('pct', 'Among peers', true, 'hidden sm:table-cell')}
               {header('debt', 'Median debt', true, 'hidden sm:table-cell')}
             </tr>
           </thead>
           <tbody>
             {(showAll ? sorted : sorted.slice(0, LIMIT)).map((r) => (
               <tr>
-                <td class="min-w-[13rem]">
+                <td class="min-w-[8rem] sm:min-w-[13rem]">
                   <a class="row-link font-medium" href={r.url} title={r.name}>
                     {shortMajor(r.name)}
                   </a>
                 </td>
-                <td data-num class="min-w-[10rem]">
+                <td data-num class="sm:min-w-[10rem]">
                   {r.e[yi] != null ? (
                     <span class="inline-flex w-full items-center justify-end gap-3">
                       <span class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-sunken sm:block">
@@ -99,7 +99,7 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
                     <span class="text-xs text-ink-3">Not reported</span>
                   )}
                 </td>
-                <td data-num class="whitespace-nowrap">
+                <td data-num class="hidden whitespace-nowrap sm:table-cell">
                   {r.p[yi] != null ? (
                     <Percentile value={r.p[yi] as number} title={`#${r.r[yi]} of ${r.of[yi]} programs`} />
                   ) : r.r[yi] != null ? (
