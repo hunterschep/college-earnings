@@ -11,21 +11,23 @@ export interface SavedItem {
   logo?: boolean;
 }
 
+import { isSitePath, readList, writeStored } from './storage';
+
 const STORAGE_KEY = 'saved-items';
 const SAVED_EVENT = 'saved-change';
 const MAX_ITEMS = 50;
 
+const isSavedItem = (i: unknown): i is SavedItem => {
+  const x = i as Partial<SavedItem> | null;
+  return typeof x?.key === 'string' && typeof x.name === 'string' && isSitePath(x.url);
+};
+
 export function loadSaved(): SavedItem[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    return Array.isArray(raw) ? raw.filter((i): i is SavedItem => typeof i?.key === 'string' && typeof i?.url === 'string') : [];
-  } catch {
-    return [];
-  }
+  return readList(STORAGE_KEY, isSavedItem);
 }
 
 function store(items: SavedItem[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_ITEMS)));
+  writeStored(STORAGE_KEY, JSON.stringify(items.slice(0, MAX_ITEMS)));
   window.dispatchEvent(new Event(SAVED_EVENT));
 }
 

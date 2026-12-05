@@ -7,6 +7,7 @@ import { money } from '../../lib/format';
 import type { IconName } from '../../lib/icons';
 import { Icon, SchoolLogo } from './ui';
 import { loadJson } from '../../lib/load';
+import { isSitePath, readList, writeStored } from '../../lib/storage';
 
 export interface SearchDoc {
   id: string;
@@ -75,17 +76,14 @@ const JUMPS: { label: string; url: string; icon: IconName; hint: string }[] = [
 ];
 
 const RECENT_KEY = 'recent-searches';
-const loadRecent = (): Result[] => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-    return Array.isArray(raw) ? raw.slice(0, 5) : [];
-  } catch {
-    return [];
-  }
+const isResult = (r: unknown): r is Result => {
+  const x = r as Partial<Result> | null;
+  return typeof x?.id === 'string' && typeof x.name === 'string' && typeof x.sub === 'string' && isSitePath(x.url);
 };
+const loadRecent = (): Result[] => readList(RECENT_KEY, isResult).slice(0, 5);
 const remember = (r: Result) => {
   const list = [r, ...loadRecent().filter((x) => x.id !== r.id)].slice(0, 5);
-  localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  writeStored(RECENT_KEY, JSON.stringify(list));
 };
 
 export function ResultIcon({ r }: { r: Pick<SearchDoc, 'id' | 'kind' | 'name'> & { logo?: boolean } }) {
