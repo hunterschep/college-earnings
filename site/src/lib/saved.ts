@@ -30,12 +30,14 @@ export interface SavedItem {
   loans?: number;
   /** Application deadline, YYYY-MM-DD. */
   due?: string;
+  /** For a saved college: the major to show there, a field id, instead of the profile's. */
+  field?: string;
   note?: string;
   /** When this entry last changed (ms), so devices keep the newest edit. */
   at?: number;
 }
 
-export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'loans' | 'due' | 'note'>>;
+export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'loans' | 'due' | 'field' | 'note'>>;
 
 import { track } from './analytics';
 import { isSitePath, readList, writeStored } from './storage';
@@ -54,6 +56,7 @@ const isSavedItem = (i: unknown): i is SavedItem => {
     (x.offer === undefined || Number.isFinite(x.offer)) &&
     (x.loans === undefined || Number.isFinite(x.loans)) &&
     (x.due === undefined || (typeof x.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.due))) &&
+    (x.field === undefined || (typeof x.field === 'string' && /^\d{4}(-\d)?$/.test(x.field))) &&
     (x.note === undefined || typeof x.note === 'string')
   );
 };

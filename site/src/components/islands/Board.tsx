@@ -27,7 +27,7 @@ import {
 } from '../../lib/saved';
 import ProfileForm, { useProfile } from './ProfileForm';
 import { SignInDialog } from './SignIn';
-import { Empty, Icon, SchoolLogo, Seg, SkeletonRows } from './ui';
+import { Empty, Icon, SchoolLogo, Seg, SelectField, SkeletonRows } from './ui';
 
 interface Row {
   item: SavedItem;
@@ -57,7 +57,9 @@ function buildRow(item: SavedItem, school: SchoolData, profile: Profile): Row {
   const program =
     item.kind === 'program'
       ? school.programs.find((p) => item.key === `program:${p.s}:${p.c}`)
-      : profile.major && majorProgram(school.programs, profile.major.id);
+      : item.field
+        ? school.programs.find((p) => p.c === item.field)
+        : profile.major && majorProgram(school.programs, profile.major.id);
   const earn = program ? program.e : school.earn;
   const net = profile.income >= 0 ? (school.netByIncome[profile.income] ?? school.netPrice) : school.netPrice;
   const extra = outOfStateExtra(profile.state, school);
@@ -191,6 +193,27 @@ function LoanMath({ row }: { row: Row }) {
   );
 }
 
+/** For a saved college: which of its majors the row shows. */
+function MajorSelect({ row }: { row: Row }) {
+  const options = row.school.programs.filter((p) => p.cred === 3 && p.e.some((v) => v != null)).sort((a, b) => a.major.localeCompare(b.major));
+  return (
+    <label class="block text-sm">
+      <span class="mb-1.5 block font-medium">Major to compare here</span>
+      <SelectField
+        class="w-full"
+        label="Major to compare here"
+        value={row.item.field ?? ''}
+        onChange={(v) => updateSaved(row.item.key, { field: v || undefined })}
+      >
+        <option value="">{row.item.kind === 'school' ? 'Your profile major, or all majors' : ''}</option>
+        {options.map((p) => (
+          <option value={p.c}>{shortMajor(p.major)}</option>
+        ))}
+      </SelectField>
+    </label>
+  );
+}
+
 function DueInput({ item }: { item: SavedItem }) {
   return (
     <label class="block text-sm">
@@ -275,7 +298,10 @@ function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
             />
           </div>
           <LoanMath row={row} />
-          <DueInput item={row.item} />
+          <div class="grid gap-3 sm:grid-cols-2">
+            <DueInput item={row.item} />
+            {row.item.kind === 'school' && <MajorSelect row={row} />}
+          </div>
           <NoteInput item={row.item} />
         </div>
       )}
