@@ -103,6 +103,36 @@ function initSectionNav() {
   update();
 }
 
+/** The home page line that cycles through real programs (components/home/HeroLine.astro). */
+function initHeroLine() {
+  const line = document.querySelector<HTMLElement>('[data-hero-line]');
+  if (!line || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const pairs = JSON.parse(line.dataset.heroLine ?? '[]') as [string, string][];
+  const slots = [...line.querySelectorAll<HTMLElement>('[data-slot]')];
+  let i = 0;
+  let timer = 0;
+  const show = () => {
+    const pair = pairs[i++ % pairs.length];
+    slots.forEach((slot, k) => {
+      const word = document.createElement('span');
+      word.className = 'rotor-word';
+      word.textContent = pair[k];
+      slot.replaceChildren(word);
+      slot.classList.add('font-medium', 'text-ink');
+    });
+  };
+  const run = () => {
+    clearInterval(timer);
+    if (!document.hidden) timer = window.setInterval(show, 2400);
+  };
+  // Show the totals first, then start; pause while the tab is hidden.
+  window.setTimeout(() => {
+    show();
+    run();
+    document.addEventListener('visibilitychange', run);
+  }, 2600);
+}
+
 export function initPage() {
   initAnalytics();
   // A build-time constant, so the ad code is left out of the bundle when ads are off.
@@ -112,4 +142,5 @@ export function initPage() {
   initShare();
   initTabs();
   initSectionNav();
+  initHeroLine();
 }

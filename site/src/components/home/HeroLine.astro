@@ -1,7 +1,8 @@
 ---
 // The home page's supporting line. It opens with the totals, then cycles through real programs,
 // a major and a college that offers it, to show any major at any college can be looked up.
-// Screen readers and reduced-motion visitors get the plain sentence.
+// Screen readers and reduced-motion visitors get the plain sentence. The cycling is initHeroLine in
+// lib/page.ts.
 import { field, meta, school, schoolPrograms } from '../../lib/data';
 import { number, shortMajor, shortSchool } from '../../lib/format';
 
@@ -29,29 +30,3 @@ const colleges = `${number(meta.counts.schools)} colleges`;
   </span>
 </p>
 
-<script>
-  const line = document.querySelector<HTMLElement>('[data-hero-line]');
-  if (line && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const pairs = JSON.parse(line.dataset.heroLine ?? '[]') as [string, string][];
-    const slots = [...line.querySelectorAll<HTMLElement>('[data-slot]')];
-    let i = 0;
-    const show = () => {
-      const pair = pairs[i++ % pairs.length];
-      slots.forEach((slot, k) => {
-        const word = document.createElement('span');
-        word.className = 'rotor-word';
-        word.textContent = pair[k];
-        slot.replaceChildren(word);
-        slot.classList.add('text-ink', 'font-medium');
-      });
-    };
-    let timer = 0;
-    const start = () => (timer = window.setInterval(show, 2400));
-    window.setTimeout(() => {
-      show();
-      start();
-    }, 2600);
-    // Pause while the tab is hidden, so it doesn't race through on return.
-    document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(timer) : start()));
-  }
-</script>
