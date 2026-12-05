@@ -345,6 +345,18 @@ test('the profile personalizes the board: major pay, out-of-state cost and fit',
   expect(await page.evaluate(() => localStorage.getItem('home-state'))).toBe('MI');
 });
 
+test('compare uses the profile: out-of-state price, fit and the major pinned on top', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('home-state', 'MA');
+    localStorage.setItem('sat-score', '1450');
+    localStorage.setItem('intended-major', JSON.stringify({ id: '1107', name: 'Computer Science' }));
+  });
+  await page.goto('/compare/?s=164924,170976');
+  await expect(page.getByText(/with out-of-state tuition/).first()).toBeVisible();
+  await expect(page.getByText('Your fit, SAT 1450')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Your major/ })).toBeVisible();
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
