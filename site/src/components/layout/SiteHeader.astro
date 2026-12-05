@@ -16,7 +16,7 @@ const active = (cols: { links: readonly { href: string }[] }[]) => cols.some((c)
 
 <header class="sticky top-0 z-40 px-3 pt-3 print:hidden">
   <div class="glass-bg mx-auto flex h-14 max-w-7xl items-center gap-1 rounded-xl px-3 sm:px-4">
-    <a href="/" class="mr-4 shrink-0 rounded-md" aria-label={`${SITE_NAME} home`}><Logo /></a>
+    <a href="/" class="mr-2 shrink-0 rounded-md sm:mr-4" aria-label={`${SITE_NAME} home`}><Logo compact /></a>
 
     <nav class="hidden items-center lg:flex" aria-label="Main">
       {
@@ -50,7 +50,7 @@ const active = (cols: { links: readonly { href: string }[] }[]) => cols.some((c)
       }
     </nav>
 
-    <div class="ml-auto flex items-center gap-1.5">
+    <div class="ml-auto flex items-center gap-0.5 sm:gap-1.5">
       <Search client:idle />
       <SavedMenu client:idle />
       {import.meta.env.PUBLIC_ACCOUNTS === '1' && <AccountButton client:idle />}

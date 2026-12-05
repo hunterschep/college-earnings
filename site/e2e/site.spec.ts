@@ -206,6 +206,8 @@ test('compare shows the average net price until an income is picked', async ({ p
 
 test('no page scrolls sideways on a phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phone widths only');
+  // A saved list fills the header with its count badge, its widest state.
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify(LIST));
   for (const path of [
     '/',
     '/schools/',
@@ -217,6 +219,11 @@ test('no page scrolls sideways on a phone', async ({ page, isMobile }) => {
     '/explore/',
     '/states/ma/',
     '/docs/',
+    '/rankings/',
+    '/rankings/schools/',
+    '/compare/',
+    '/list/',
+    '/account/',
   ]) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
