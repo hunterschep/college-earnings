@@ -28,6 +28,7 @@ export interface SchoolData {
   tuitionOut: number | null;
   completion: number | null;
   logo: boolean;
+  similar: { id: number; name: string; sub: string; url: string; logo: boolean; earn: number | null }[];
   programs: ProgramRow[];
 }
 
