@@ -300,6 +300,9 @@ test('the college board tracks status and aid offers against cost and pay', asyn
   await page.getByLabel('Yearly cost from your aid offer').fill('12000');
   await page.getByLabel('Yearly cost from your aid offer').press('Enter');
   await expect(board.getByText('Your offer')).toBeVisible();
+  await page.getByLabel('Loans per year in the offer').fill('5500');
+  await page.getByLabel('Loans per year in the offer').press('Enter');
+  await expect(board.getByText(/\$250 a month/)).toBeVisible();
   await expect(board.getByText('$12,000').first()).toBeVisible();
   const soon = new Date(Date.now() + 10 * 86_400_000);
   const due = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;

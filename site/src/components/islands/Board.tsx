@@ -9,7 +9,7 @@ import { createShare, deleteShare, hasSession, loadMe, loadShared, shareUrl, typ
 import { markSvg } from '../../lib/brand';
 import { INCOME_BRACKETS, money, ratio, share as pct, shortMajor, shortSchool } from '../../lib/format';
 import { loadSchool, type SchoolData } from '../../lib/load';
-import { FIT_LABELS, fit, majorProgram, outOfStateExtra, type Fit } from '../../lib/fit';
+import { FIT_LABELS, LOAN_RATE, fit, majorProgram, monthlyPayment, outOfStateExtra, type Fit } from '../../lib/fit';
 import type { Profile } from '../../lib/prefs';
 import type { ProgramRow } from '../../lib/rows';
 import { STATUSES, loadSaved, onSavedChange, removeSaved, updateSaved, type SavedItem, type Status } from '../../lib/saved';
@@ -137,23 +137,36 @@ function StatusPill({ item, readOnly }: { item: SavedItem; readOnly: boolean }) 
   );
 }
 
-/** Dollar input that saves on blur or Enter; empty clears it. Keyed by the saved offer, so a change from elsewhere remounts it. */
-function OfferInput({ item }: { item: SavedItem }) {
-  const [text, setText] = useState(item.offer != null ? String(item.offer) : '');
+/** Dollar input for a saved number that saves on blur or Enter; empty clears it. Keyed by the
+ * saved value, so a change from elsewhere remounts it. */
+function DollarInput({
+  item,
+  field,
+  label,
+  placeholder,
+  max,
+}: {
+  item: SavedItem;
+  field: 'offer' | 'loans';
+  label: string;
+  placeholder: string;
+  max: number;
+}) {
+  const [text, setText] = useState(item[field] != null ? String(item[field]) : '');
   // Read the input itself: Enter can blur it before the last keystroke has re-rendered.
   const commit = (raw: string) => {
     const n = Math.round(Number(raw.replace(/[^\d.]/g, '')));
-    updateSaved(item.key, { offer: raw.trim() && Number.isFinite(n) ? Math.min(n, 200_000) : undefined });
+    updateSaved(item.key, { [field]: raw.trim() && Number.isFinite(n) ? Math.min(n, max) : undefined });
   };
   return (
     <label class="block text-sm">
-      <span class="mb-1.5 block font-medium">Yearly cost from your aid offer</span>
+      <span class="mb-1.5 block font-medium">{label}</span>
       <span class="relative block">
         <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">$</span>
         <input
           class="field w-full pl-6 tnum"
           inputMode="numeric"
-          placeholder="Cost after grants and scholarships"
+          placeholder={placeholder}
           value={text}
           onInput={(e) => setText((e.target as HTMLInputElement).value)}
           onBlur={(e) => commit((e.target as HTMLInputElement).value)}
@@ -161,6 +174,27 @@ function OfferInput({ item }: { item: SavedItem }) {
         />
       </span>
     </label>
+  );
+}
+
+/** What borrowing the offer's loans for four years means: total, monthly payment, share of pay. */
+function LoanMath({ row }: { row: Row }) {
+  const loans = row.item.loans;
+  if (!loans) return null;
+  const total = loans * 4;
+  const monthly = monthlyPayment(total);
+  const pay = row.earn[0] != null ? row.earn[0] / 12 : null;
+  return (
+    <p class="rounded-lg bg-white/70 p-3 text-xs leading-relaxed text-ink-2">
+      Borrowing <span class="font-semibold text-ink tnum">{money(total)}</span> over four years means about{' '}
+      <span class="font-semibold text-ink tnum">{money(monthly)} a month</span> for 10 years
+      {pay ? (
+        <>
+          , <span class="font-semibold text-ink tnum">{Math.round((monthly / pay) * 100)}%</span> of a typical first-year paycheck before taxes
+        </>
+      ) : null}
+      . Assumes a {Math.round(LOAN_RATE * 1000) / 10}% federal loan rate.
+    </p>
   );
 }
 
@@ -230,9 +264,25 @@ function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
       {!readOnly && (
         <div class="space-y-3">
           <div class="grid gap-3 sm:grid-cols-2">
-            <OfferInput key={row.item.offer ?? 'none'} item={row.item} />
-            <DueInput item={row.item} />
+            <DollarInput
+              key={`offer-${row.item.offer}`}
+              item={row.item}
+              field="offer"
+              label="Yearly cost from your aid offer"
+              placeholder="After grants and scholarships"
+              max={200_000}
+            />
+            <DollarInput
+              key={`loans-${row.item.loans}`}
+              item={row.item}
+              field="loans"
+              label="Loans per year in the offer"
+              placeholder="Federal and private loans"
+              max={100_000}
+            />
           </div>
+          <LoanMath row={row} />
+          <DueInput item={row.item} />
           <NoteInput item={row.item} />
         </div>
       )}
@@ -288,6 +338,11 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
     { label: 'Best value', row: best(rows, (r) => r.value, true), fact: (r: Row) => `${ratio(r.value)} cost to first-year pay` },
     { label: 'Highest pay', row: best(rows, (r) => r.earn[2], false), fact: (r: Row) => `${money(r.earn[2])} five years out` },
     { label: 'Lowest yearly cost', row: best(rows, (r) => r.yearly, true), fact: (r: Row) => `${money(r.yearly)} a year` },
+    {
+      label: 'Lowest loan payment',
+      row: best(rows, (r) => (r.item.loans ? monthlyPayment(r.item.loans * 4) : null), true),
+      fact: (r: Row) => `${money(monthlyPayment((r.item.loans ?? 0) * 4))} a month after graduating`,
+    },
   ];
   const picks: { labels: string[]; facts: string[]; row: Row }[] = [];
   for (const w of wins) {

@@ -26,6 +26,8 @@ export interface SavedItem {
   status?: Status;
   /** Yearly cost after grants from the user's aid offer, in dollars. */
   offer?: number;
+  /** Loans per year in that aid offer, in dollars. */
+  loans?: number;
   /** Application deadline, YYYY-MM-DD. */
   due?: string;
   note?: string;
@@ -33,7 +35,7 @@ export interface SavedItem {
   at?: number;
 }
 
-export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'due' | 'note'>>;
+export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'loans' | 'due' | 'note'>>;
 
 import { track } from './analytics';
 import { isSitePath, readList, writeStored } from './storage';
@@ -50,6 +52,7 @@ const isSavedItem = (i: unknown): i is SavedItem => {
     isSitePath(x.url) &&
     (x.status === undefined || x.status in STATUSES) &&
     (x.offer === undefined || Number.isFinite(x.offer)) &&
+    (x.loans === undefined || Number.isFinite(x.loans)) &&
     (x.due === undefined || (typeof x.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.due))) &&
     (x.note === undefined || typeof x.note === 'string')
   );
