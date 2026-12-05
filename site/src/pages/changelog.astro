@@ -7,6 +7,18 @@ import { number } from '../lib/format';
 const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const entries = [
   {
+    date: '2026-12-05',
+    kind: 'Product',
+    title: 'My colleges, and pages priced for you',
+    items: [
+      'My colleges: track each application, its deadline, your aid offer and loans, and notes, next to cost and graduate pay',
+      'Your profile (income, home state, intended major, SAT) prices every college for you, shows your major\'s pay there and a rough fit',
+      'Loan payments from your offer, as a monthly amount and a share of first-year pay',
+      'Share a read-only list with family or a counselor, or print it',
+      'Sign in with an emailed code, no password, to keep it all on every device',
+    ],
+  },
+  {
     date: '2026-12-03',
     kind: 'Product',
     title: 'A redesigned site',
