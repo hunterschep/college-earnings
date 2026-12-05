@@ -38,3 +38,17 @@ export function topMajors(s: School, y: Year = DEFAULT_YEAR, cred = 3): Program[
 // Majors that colleges split between two codes, so readers should check both.
 const SIBLINGS: Record<string, string> = { '1107': '1101', '1101': '1107', '5201': '5202', '5202': '5201' };
 export const siblingField = (f: Field): string | null => (SIBLINGS[f.cip] ? (f.cred === 3 ? SIBLINGS[f.cip] : `${SIBLINGS[f.cip]}-${f.cred}`) : null);
+
+/** Whether the college matters for this major, from how widely program medians spread five years out. */
+export function spreadVerdict(f: Field): string | null {
+  if (f.spread5 == null) return null;
+  if (f.spread5 < 0.15) return 'Where you study this major changes earnings only a little.';
+  if (f.spread5 < 0.3) return 'Where you study this major matters, but less than the major itself.';
+  return 'Where you study this major matters a lot.';
+}
+
+/** How much more top-quarter programs pay than bottom-quarter ones, in percent, five years out. */
+export function quarterGap(f: Field): number | null {
+  const y = f.years[2];
+  return y.q && y.n >= 20 ? Math.round((y.q[15] / y.q[5] - 1) * 100) : null;
+}

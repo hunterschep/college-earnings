@@ -170,7 +170,7 @@ export function CollegeCell({
         <a class="row-link block truncate font-medium" href={url}>
           {name}
         </a>
-        <div class="text-xs text-ink-3">
+        <div class="truncate text-xs text-ink-3">
           {st}, {control(ctl)}
         </div>
       </div>
