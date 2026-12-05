@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { markSvg } from '../../lib/brand';
 import { siblingId } from '../../lib/fit';
-import { control, money, number, yearsOut } from '../../lib/format';
+import { control, money, number, shortMajor, shortSchool, yearsOut } from '../../lib/format';
 import { moneyColor } from '../../lib/colors';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
 import { ControlSelect, Empty, Icon, Pager, Percentile, Seg, SelectField, SkeletonRows, SortHeader, StateSelect } from './ui';
@@ -188,8 +188,8 @@ export default function Explorer({ families }: { families: { id: string; name: s
                       <a class="group flex items-start gap-3" href={i.url}>
                         <span class="mt-0.5 w-4 text-xs font-semibold text-earn-ink tnum">{k + 1}</span>
                         <span class="min-w-0 flex-1">
-                          <span class="block truncate text-sm font-medium group-hover:underline">{i.field[0]}</span>
-                          <span class="block truncate text-xs text-ink-3">{i.school[0]}</span>
+                          <span class="block text-sm font-medium leading-snug group-hover:underline">{shortSchool(i.school[0])}</span>
+                          <span class="block text-xs leading-snug text-ink-3">{shortMajor(i.field[0])}</span>
                         </span>
                         <span class="text-sm font-semibold tnum">{money(i.e, true)}</span>
                       </a>
@@ -263,7 +263,7 @@ function Scatter({ items, xKey, year }: { items: Item[]; xKey: 'debt' | 'net'; y
   const [width, setWidth] = useState(800);
   const [hover, setHover] = useState<{ item: Item; x: number; y: number } | null>(null);
   const height = 360;
-  const pad = { l: 56, r: 12, t: 12, b: 34 };
+  const pad = { l: 56, r: 24, t: 12, b: 34 };
 
   useEffect(() => {
     if (!box.current) return;
