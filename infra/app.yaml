@@ -213,7 +213,9 @@ Resources:
         AttributesRequireVerificationBeforeUpdate: [email]
       Policies:
         SignInPolicy:
-          AllowedFirstAuthFactors: [EMAIL_OTP]
+          # Cognito requires PASSWORD in this list. Managed login still signs people up
+          # without one, and the site only offers email codes, Google and Microsoft.
+          AllowedFirstAuthFactors: [PASSWORD, EMAIL_OTP]
       MfaConfiguration: 'OFF' # one-time codes are the factor; required MFA would block them
       AccountRecoverySetting:
         RecoveryMechanisms:
