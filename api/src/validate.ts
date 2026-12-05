@@ -17,6 +17,7 @@ export interface SavedItem {
   logo?: boolean;
   status?: string;
   offer?: number;
+  due?: string;
   note?: string;
   at?: number;
 }
@@ -35,6 +36,7 @@ export function savedItems(v: unknown): SavedItem[] | null {
     if (i.logo !== undefined && typeof i.logo !== 'boolean') return null;
     if (i.status !== undefined && !(typeof i.status === 'string' && STATUSES.has(i.status))) return null;
     if (i.offer !== undefined && !(Number.isInteger(i.offer) && (i.offer as number) >= 0 && (i.offer as number) <= 200_000)) return null;
+    if (i.due !== undefined && !(typeof i.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.due))) return null;
     if (i.note !== undefined && !str(i.note, 500)) return null;
     if (i.at !== undefined && !Number.isInteger(i.at)) return null;
     out.push({
@@ -47,6 +49,7 @@ export function savedItems(v: unknown): SavedItem[] | null {
       logo: i.logo as boolean | undefined,
       status: i.status as string | undefined,
       offer: i.offer as number | undefined,
+      due: i.due as string | undefined,
       note: i.note as string | undefined,
       at: i.at as number | undefined,
     });

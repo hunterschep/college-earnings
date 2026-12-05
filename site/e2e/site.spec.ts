@@ -301,8 +301,16 @@ test('the college board tracks status and aid offers against cost and pay', asyn
   await page.getByLabel('Yearly cost from your aid offer').press('Enter');
   await expect(board.getByText('Your offer')).toBeVisible();
   await expect(board.getByText('$12,000').first()).toBeVisible();
+  const soon = new Date(Date.now() + 10 * 86_400_000);
+  const due = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+  await page.getByRole('button', { name: 'Hide details for MIT' }).click();
+  await page.getByRole('button', { name: 'Show details for Boston College' }).click();
+  await page.getByLabel('Status for Boston College').locator('visible=true').selectOption('applying');
+  await page.getByLabel('Application deadline').fill(due);
+  await expect(page.getByText('Next deadline')).toBeVisible();
+  await expect(page.locator('table.dt').getByText(/in 10 days/)).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('saved-items') ?? '[]'));
-  expect(saved.find((i: { key: string }) => i.key === 'school:164924').status).toBe('admitted');
+  expect(saved.find((i: { key: string }) => i.key === 'school:164924')).toMatchObject({ status: 'applying', due });
   expect(saved.find((i: { key: string }) => i.key === 'program:166683:1107').offer).toBe(12000);
   await expect(page.getByText('Best value')).toBeVisible();
 });

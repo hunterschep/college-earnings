@@ -1,6 +1,6 @@
 // "My list": colleges, majors and programs saved in this browser, and synced to the account when
 // signed in (lib/account.ts). Colleges and programs also carry the user's own decision notes:
-// where the application stands, the yearly cost from their aid offer, and a note. Every island
+// where the application stands, its deadline, the yearly cost from their aid offer, and a note. Every island
 // listening for SAVED_EVENT updates together.
 
 /** Where an application stands, in decision order. */
@@ -26,12 +26,14 @@ export interface SavedItem {
   status?: Status;
   /** Yearly cost after grants from the user's aid offer, in dollars. */
   offer?: number;
+  /** Application deadline, YYYY-MM-DD. */
+  due?: string;
   note?: string;
   /** When this entry last changed (ms), so devices keep the newest edit. */
   at?: number;
 }
 
-export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'note'>>;
+export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'due' | 'note'>>;
 
 import { track } from './analytics';
 import { isSitePath, readList, writeStored } from './storage';
@@ -48,6 +50,7 @@ const isSavedItem = (i: unknown): i is SavedItem => {
     isSitePath(x.url) &&
     (x.status === undefined || x.status in STATUSES) &&
     (x.offer === undefined || Number.isFinite(x.offer)) &&
+    (x.due === undefined || (typeof x.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.due))) &&
     (x.note === undefined || typeof x.note === 'string')
   );
 };
@@ -74,7 +77,7 @@ export function replaceSaved(items: SavedItem[]) {
   store(items);
 }
 
-/** Change an entry's status, offer or note; undefined values clear them. */
+/** Change an entry's status, offer, deadline or note; undefined values clear them. */
 export function updateSaved(key: string, notes: SavedNotes) {
   store(loadSaved().map((i) => (i.key === key ? clean({ ...i, ...notes, at: Date.now() }) : i)));
 }

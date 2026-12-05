@@ -30,9 +30,28 @@ interface Row {
   value: number | null;
 }
 
-type Sort = 'status' | 'pay' | 'cost' | 'value';
+type Sort = 'status' | 'due' | 'pay' | 'cost' | 'value';
 const ORDER = Object.keys(STATUSES) as Status[];
 const statusRank = (s?: Status) => (s ? ORDER.indexOf(s) : -1);
+
+/** Whole days from today to a YYYY-MM-DD date, in the reader's time zone. */
+function daysUntil(due: string): number {
+  const [y, m, d] = due.split('-').map(Number);
+  const today = new Date();
+  return Math.round((new Date(y, m - 1, d).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86_400_000);
+}
+
+/** "Due Jan 15, in 12 days", "Due today", or "Deadline passed". */
+function dueLabel(due: string): string {
+  const days = daysUntil(due);
+  if (days < 0) return 'Deadline passed';
+  if (days === 0) return 'Due today';
+  const date = new Date(`${due}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `Due ${date}, in ${days === 1 ? '1 day' : `${days} days`}`;
+}
+
+/** Still waiting on the application, so a deadline matters. */
+const awaiting = (s?: Status) => !s || s === 'considering' || s === 'applying';
 
 function buildRow(item: SavedItem, school: SchoolData, income: number): Row {
   const program = item.kind === 'program' ? school.programs.find((p) => item.key === `program:${p.s}:${p.c}`) : undefined;
@@ -57,6 +76,7 @@ function sortRows(rows: Row[], sort: Sort): Row[] {
   const last = (v: number | null, dir: 1 | -1) => (v == null ? Infinity : dir * v);
   const by: Record<Sort, (r: Row) => number> = {
     status: (r) => -statusRank(r.item.status),
+    due: (r) => (r.item.due ? daysUntil(r.item.due) : Infinity),
     pay: (r) => last(r.earn[2], -1),
     cost: (r) => last(r.yearly, 1),
     value: (r) => last(r.value, 1),
@@ -121,6 +141,20 @@ function OfferInput({ item }: { item: SavedItem }) {
   );
 }
 
+function DueInput({ item }: { item: SavedItem }) {
+  return (
+    <label class="block text-sm">
+      <span class="mb-1.5 block font-medium">Application deadline</span>
+      <input
+        class="field w-full tnum"
+        type="date"
+        value={item.due ?? ''}
+        onChange={(e) => updateSaved(item.key, { due: (e.target as HTMLInputElement).value || undefined })}
+      />
+    </label>
+  );
+}
+
 function NoteInput({ item }: { item: SavedItem }) {
   const [text, setText] = useState(item.note ?? '');
   return (
@@ -172,7 +206,10 @@ function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
       </dl>
       {!readOnly && (
         <div class="space-y-3">
-          <OfferInput key={row.item.offer ?? 'none'} item={row.item} />
+          <div class="grid gap-3 sm:grid-cols-2">
+            <OfferInput key={row.item.offer ?? 'none'} item={row.item} />
+            <DueInput item={row.item} />
+          </div>
           <NoteInput item={row.item} />
         </div>
       )}
@@ -237,6 +274,9 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
     else picks.push({ labels: [w.label], facts: [w.fact(w.row)], row: w.row });
   }
   const counts = ORDER.map((s) => ({ s, n: rows.filter((r) => (r.item.status ?? 'considering') === s).length })).filter((c) => c.n > 0);
+  const next = rows
+    .filter((r) => r.item.due && awaiting(r.item.status) && daysUntil(r.item.due) >= 0)
+    .sort((a, b) => daysUntil(a.item.due as string) - daysUntil(b.item.due as string))[0];
   return (
     <div class="pane p-5">
       <p class="text-xs text-ink-3">{readOnly ? 'Their list' : 'Your list'}</p>
@@ -250,6 +290,13 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
           </span>
         ))}
       </div>
+      {next && (
+        <p class="mt-4 rounded-xl bg-white/60 p-3 text-sm">
+          <span class="block text-xs text-ink-3">Next deadline</span>
+          <span class="font-medium">{next.title}</span>
+          <span class="block text-xs text-ink-2">{dueLabel(next.item.due as string)}</span>
+        </p>
+      )}
       <dl class="mt-5 space-y-3 border-t border-white/70 pt-4">
         {picks.map((p) => (
           <div>
@@ -389,6 +436,7 @@ export default function Board() {
               value={sort}
               options={[
                 { value: 'status', label: 'Status' },
+                { value: 'due', label: 'Deadline' },
                 { value: 'pay', label: 'Pay' },
                 { value: 'cost', label: 'Cost' },
                 { value: 'value', label: 'Value' },
@@ -439,7 +487,7 @@ export default function Board() {
                             </a>
                             <span class="block truncate text-xs text-ink-3">
                               {r.sub}
-                              {r.item.note ? ` · ${r.item.note}` : ''}
+                              {r.item.due && awaiting(r.item.status) ? ` · ${dueLabel(r.item.due)}` : r.item.note ? ` · ${r.item.note}` : ''}
                             </span>
                             <span class="mt-1.5 block sm:hidden">
                               <StatusPill item={r.item} readOnly={readOnly} />
