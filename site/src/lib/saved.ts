@@ -87,6 +87,28 @@ export function nextDeadline(items: SavedItem[]): SavedItem | undefined {
     .sort((a, b) => daysUntil(a.due as string) - daysUntil(b.due as string))[0];
 }
 
+/** An iCalendar file with an all-day event for each upcoming deadline still in progress. */
+export function deadlinesIcs(items: SavedItem[], site: string, now = new Date()): string {
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  // iCalendar text escapes backslashes, commas and semicolons.
+  const text = (s: string) => s.replace(/[\\,;]/g, (c) => `\\${c}`);
+  const events = items
+    .filter((i) => i.due && awaiting(i.status) && daysUntil(i.due) >= 0)
+    .map((i) => {
+      const day = (i.due as string).replace(/-/g, '');
+      return [
+        'BEGIN:VEVENT',
+        `UID:${i.key.replace(/[^\w-]/g, '-')}-${day}@${new URL(site).host}`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${day}`,
+        `SUMMARY:${text(`Application due: ${i.name}`)}`,
+        `URL:${new URL(i.url, site).href}`,
+        'END:VEVENT',
+      ].join('\r\n');
+    });
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//College Earnings//My colleges//EN', ...events, 'END:VCALENDAR', ''].join('\r\n');
+}
+
 export function loadSaved(): SavedItem[] {
   return readList(STORAGE_KEY, isSavedItem);
 }

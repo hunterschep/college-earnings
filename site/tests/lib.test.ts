@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { initials } from '../src/lib/avatar';
 import { clip, count, fitTitle, money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
 import { cached } from '../src/lib/load';
-import { compareIds, loadSaved, type SavedItem } from '../src/lib/saved';
+import { compareIds, deadlinesIcs, loadSaved, type SavedItem } from '../src/lib/saved';
 import { readStored, writeStored } from '../src/lib/storage';
 import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
 
@@ -215,6 +215,25 @@ describe('fit and cost for the reader', () => {
     Object.assign(store, { 'income-bracket': '9', 'home-state': 'Massachusetts', 'intended-major': '{"id":"x"}', 'sat-score': '2400' });
     expect(loadProfile()).toEqual({ income: -1, state: '', major: null, sat: null });
     vi.unstubAllGlobals();
+  });
+});
+
+describe('deadlinesIcs', () => {
+  it('lists upcoming deadlines still in progress as all-day events', () => {
+    const base = { kind: 'school' as const, sub: '', url: '/schools/a/' };
+    const items: SavedItem[] = [
+      { ...base, key: 'school:1', name: 'Smith, Jones; College', due: '2099-01-05', status: 'applying' },
+      { ...base, key: 'school:2', name: 'Applied Already', due: '2099-01-06', status: 'applied' },
+      { ...base, key: 'school:3', name: 'Past Due', due: '2000-01-01' },
+      { ...base, key: 'school:4', name: 'No Date' },
+    ];
+    const ics = deadlinesIcs(items, 'https://example.org', new Date('2026-12-05T12:00:00Z'));
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(ics).toContain('DTSTART;VALUE=DATE:20990105');
+    expect(ics).toContain('SUMMARY:Application due: Smith\\, Jones\\; College');
+    expect(ics).toContain('URL:https://example.org/schools/a/');
+    expect(ics).toContain('UID:school-1-20990105@example.org');
+    expect(ics.split('\r\n')[0]).toBe('BEGIN:VCALENDAR');
   });
 });
 

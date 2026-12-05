@@ -414,6 +414,14 @@ test('two admitted colleges line up side by side, and one can be committed', asy
   expect(saved.filter((i: { status: string }) => i.status === 'committed')).toHaveLength(1);
 });
 
+test('upcoming deadlines download as a calendar file', async ({ page }) => {
+  const due = { ...LIST[0], due: '2099-01-05', status: 'applying' };
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify([due]));
+  await page.goto('/list/');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Add deadlines to calendar' }).click()]);
+  expect(download.suggestedFilename()).toBe('college-deadlines.ics');
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
