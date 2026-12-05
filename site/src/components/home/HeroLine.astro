@@ -1,0 +1,32 @@
+---
+// The home page's supporting line. It opens with the totals, then cycles through real programs,
+// a major and a college that offers it, to show any major at any college can be looked up.
+// Screen readers and reduced-motion visitors get the plain sentence. The cycling is initHeroLine in
+// lib/page.ts.
+import { field, meta, school, schoolPrograms } from '../../lib/data';
+import { number, shortMajor, shortSchool } from '../../lib/format';
+
+// Well-known colleges, big public and private, each with a different large bachelor's program whose
+// name is short enough to keep the line from reflowing.
+const ids = [110662, 204796, 166027, 228778, 236948, 193900, 170976, 134130, 243744, 151351, 123961, 199120, 145637, 214777, 190415, 139959];
+const used = new Set<string>();
+const pairs = ids.flatMap((id) => {
+  const s = school(id);
+  const p = schoolPrograms(s)
+    .filter((x) => field(x.c).cred === 3 && x.e[2] != null && !used.has(x.c) && shortMajor(field(x.c).name).length <= 22)
+    .sort((a, b) => (b.n[2] ?? 0) - (a.n[2] ?? 0))[0];
+  if (!p) return [];
+  used.add(p.c);
+  return [[shortMajor(field(p.c).name), shortSchool(s.display)]];
+});
+const programs = `${number(meta.counts.programs)} programs`;
+const colleges = `${number(meta.counts.schools)} colleges`;
+---
+
+<p class="reveal mx-auto mt-6 min-h-[3.25em] max-w-xl text-[1.0625rem] leading-relaxed text-ink-2" style="animation-delay:120ms">
+  <span class="sr-only">Graduate earnings for {programs} at {colleges}, from federal tax records.</span>
+  <span aria-hidden="true" data-hero-line={JSON.stringify(pairs)}>
+    Graduate earnings for <span data-slot="0">{programs}</span> at <span data-slot="1">{colleges}</span>, from federal tax records.
+  </span>
+</p>
+
