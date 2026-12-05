@@ -22,6 +22,7 @@ import {
   onSavedChange,
   removeSaved,
   replaceSaved,
+  toggleSaved,
   updateSaved,
   type SavedItem,
   type Status,
@@ -513,6 +514,23 @@ export default function Board() {
     colleges.filter((i) => data.has(i.schoolId as number)).map((i) => buildRow(i, data.get(i.schoolId as number)!, profile)),
     sort,
   );
+  // Colleges most often similar to the ones on the list, that aren't on it yet.
+  const suggestions = useMemo(() => {
+    if (readOnly) return [];
+    const onList = new Set(colleges.map((i) => i.schoolId));
+    const seen = new Map<number, { s: SchoolData['similar'][number]; n: number }>();
+    for (const r of rows)
+      for (const s of r.school.similar ?? []) {
+        if (onList.has(s.id)) continue;
+        const e = seen.get(s.id) ?? { s, n: 0 };
+        e.n++;
+        seen.set(s.id, e);
+      }
+    return [...seen.values()]
+      .sort((a, b) => b.n - a.n || (b.s.earn ?? 0) - (a.s.earn ?? 0))
+      .slice(0, 4)
+      .map((e) => e.s);
+  }, [rows.length, colleges]);
   const compare = [...new Set(rows.filter((r) => r.item.status !== 'declined').map((r) => r.school.id))].slice(0, 4);
 
   if (error) return <Empty title="Couldn't load this list">{error}</Empty>;
@@ -709,6 +727,41 @@ export default function Board() {
         </div>
         <Summary rows={rows} signedIn={me != null} readOnly={readOnly} onSignIn={() => setDialog(true)} />
       </div>
+
+      {suggestions.length > 0 && (
+        <section class="mt-10">
+          <h2 class="text-lg font-semibold tracking-tight">You might also compare</h2>
+          <p class="mt-1 text-sm text-ink-2">Colleges like the ones on your list, by type, selectivity, size and earnings.</p>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {suggestions.map((s) => (
+              <div class="card flex flex-col p-4">
+                <span class="flex items-center gap-3">
+                  <SchoolLogo id={s.id} name={s.name} logo={s.logo} />
+                  <span class="min-w-0">
+                    <a class="block truncate font-medium hover:underline" href={s.url}>
+                      {shortSchool(s.name)}
+                    </a>
+                    <span class="block truncate text-xs text-ink-3">{s.sub}</span>
+                  </span>
+                </span>
+                <span class="mt-3 text-sm text-ink-2">
+                  <span class="font-semibold text-ink tnum">{money(s.earn)}</span> five years out
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm mt-3"
+                  onClick={() =>
+                    toggleSaved({ key: `school:${s.id}`, kind: 'school', name: s.name, sub: s.sub, url: s.url, schoolId: s.id, logo: s.logo })
+                  }
+                >
+                  <Icon name="plus" size={14} />
+                  Add to my colleges
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {majors.length > 0 && (
         <section class="mt-10">

@@ -23,6 +23,11 @@ export const GET: APIRoute = ({ params }) => {
     tuitionOut: s.tuitionOut,
     completion: s.completion,
     logo: logoIds.has(s.id),
+    // Closest matches by type, selectivity, size and earnings, for suggestions on the board.
+    similar: s.similar.map((id) => {
+      const o = school(id);
+      return { id: o.id, name: o.display, sub: `${o.city}, ${o.state}`, url: schoolPath(o), logo: logoIds.has(o.id), earn: o.earn[2] };
+    }),
     programs: schoolPrograms(s).map(toRow),
   };
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });

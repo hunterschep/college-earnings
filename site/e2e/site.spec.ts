@@ -396,6 +396,14 @@ test('an empty board can start from examples', async ({ page }) => {
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('saved-items'))) ?? '[]')).toHaveLength(4);
 });
 
+test('the board suggests similar colleges to add', async ({ page }) => {
+  await page.addInitScript((v) => !localStorage.getItem('saved-items') && localStorage.setItem('saved-items', v), JSON.stringify([LIST[0]]));
+  await page.goto('/list/');
+  await expect(page.getByRole('heading', { name: 'You might also compare' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add to my colleges' }).first().click();
+  await expect(page.locator('table.dt tbody tr')).toHaveCount(2);
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
