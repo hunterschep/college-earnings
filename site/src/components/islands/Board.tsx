@@ -12,7 +12,18 @@ import { FIT_LABELS, monthlyPayment } from '../../lib/fit';
 import { money, ratio, shortSchool } from '../../lib/format';
 import { loadSchool, type SchoolData } from '../../lib/load';
 import type { Profile } from '../../lib/prefs';
-import { STATUSES, awaiting, dueLabel, loadSaved, nextDeadline, onSavedChange, replaceSaved, toggleSaved, type SavedItem } from '../../lib/saved';
+import {
+  STATUSES,
+  awaiting,
+  deadlinesIcs,
+  dueLabel,
+  loadSaved,
+  nextDeadline,
+  onSavedChange,
+  replaceSaved,
+  toggleSaved,
+  type SavedItem,
+} from '../../lib/saved';
 import { Detail, StatusPill } from './BoardDetail';
 import Decision from './Decision';
 import ProfileForm, { useProfile } from './ProfileForm';
@@ -133,6 +144,14 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
   );
 }
 
+/** Downloads the board's upcoming deadlines as a calendar file. */
+function downloadDeadlines(items: SavedItem[]) {
+  const url = URL.createObjectURL(new Blob([deadlinesIcs(items, location.origin)], { type: 'text/calendar' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'college-deadlines.ics' });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function Board() {
   const token = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shared') : null;
   const readOnly = token != null;
@@ -242,6 +261,12 @@ export default function Board() {
                 <Icon name="file" size={14} />
                 Print
               </button>
+              {!readOnly && nextDeadline(items) && (
+                <button type="button" class="btn btn-ghost btn-sm" onClick={() => downloadDeadlines(items)}>
+                  <Icon name="calendar" size={14} />
+                  Add deadlines to calendar
+                </button>
+              )}
               {!readOnly && (
                 <button type="button" class="btn btn-ghost btn-sm" aria-expanded={editing} onClick={() => setEditing(!editing)}>
                   <Icon name="sliders" size={14} />
