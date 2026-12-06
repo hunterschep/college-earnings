@@ -9,7 +9,7 @@ import { createShare, deleteShare, hasSession, loadMe, loadShared, shareUrl, typ
 import { EXAMPLE, ORDER, best, buildRow, profileLine, sortRows, type Row, type Sort } from '../../lib/board';
 import { markSvg } from '../../lib/brand';
 import { FIT_LABELS, monthlyPayment } from '../../lib/fit';
-import { money, ratio, shortSchool } from '../../lib/format';
+import { count, money, ratio, shortSchool } from '../../lib/format';
 import { loadSchool, type SchoolData } from '../../lib/load';
 import type { Profile } from '../../lib/prefs';
 import {
@@ -101,7 +101,9 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
     <div class="pane p-5">
       <p class="text-xs text-ink-3">{readOnly ? 'Their list' : 'Your list'}</p>
       <p class="mt-1 text-2xl font-semibold tracking-tight tnum">
-        {rows.length} {rows.length === 1 ? 'choice' : 'choices'}
+        {[count(rows.filter((r) => !r.program).length, 'college'), count(rows.filter((r) => r.program).length, 'program')]
+          .filter((t) => !t.startsWith('0 '))
+          .join(', ')}
       </p>
       <div class="mt-3 flex flex-wrap gap-1.5">
         {counts.map((c) => (
