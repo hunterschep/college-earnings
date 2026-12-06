@@ -4,7 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { MARK_BASE, MARK_INITIALS, MARK_LOGO, MARK_SIZES, type MarkSize, initials, logoUrl } from '../../lib/avatar';
 import { ICONS, type IconName } from '../../lib/icons';
-import { YEARS, control, number, ordinal, yearsOut } from '../../lib/format';
+import { YEARS, control, number, ordinal, shortSchool, yearsOut } from '../../lib/format';
 
 export function Icon({ name, size = 16, class: className = '' }: { name: IconName; size?: number; class?: string }) {
   return (
@@ -187,11 +187,12 @@ export function CollegeCell({
     <div class="flex items-center gap-3">
       <SchoolLogo id={id} name={name} logo={logo} />
       <div class="min-w-0">
-        <a class="row-link block truncate font-medium" href={url}>
-          {name}
+        <a class="row-link block font-medium leading-snug" href={url} title={name}>
+          {shortSchool(name)}
         </a>
-        <div class="truncate text-xs text-ink-3">
-          {st}, {control(ctl)}
+        <div class="text-xs text-ink-3">
+          {st}
+          <span class="hidden sm:inline">, {control(ctl)}</span>
         </div>
       </div>
     </div>
