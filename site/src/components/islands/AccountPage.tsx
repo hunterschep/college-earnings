@@ -9,7 +9,7 @@ import { STATUSES, awaiting, checklistLeft, dueLabel, loadSaved, nextDeadline, o
 import { ChoicesForm } from './PrivacyChoices';
 import ProfileForm from './ProfileForm';
 import { SignInChoices } from './SignIn';
-import { Empty, SchoolLogo, SkeletonRows } from './ui';
+import { ChecklistProgress, Empty, SchoolLogo, SkeletonRows } from './ui';
 
 const BENEFITS = [
   ['Priced for you', "Set your family income, home state and major once. Every college shows your price, your major's pay there and a rough fit."],
@@ -134,8 +134,11 @@ export default function AccountPage() {
                     <span class="block truncate text-xs text-ink-3">{it.due && awaiting(it.status) ? dueLabel(it.due) : (it.note ?? it.sub)}</span>
                   </a>
                   {it.offer != null && <span class="hidden text-sm font-semibold tnum sm:block">{money(it.offer)}/yr</span>}
-                  <span class="status inline-flex items-center" data-status={it.status ?? 'considering'}>
-                    {STATUSES[it.status ?? 'considering']}
+                  <span class="flex flex-col items-end gap-1">
+                    <span class="status inline-flex items-center" data-status={it.status ?? 'considering'}>
+                      {STATUSES[it.status ?? 'considering']}
+                    </span>
+                    <ChecklistProgress item={it} />
                   </span>
                 </li>
               ))}

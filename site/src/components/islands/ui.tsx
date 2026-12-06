@@ -5,6 +5,7 @@ import type { ComponentChildren } from 'preact';
 import { MARK_BASE, MARK_INITIALS, MARK_LOGO, MARK_SIZES, type MarkSize, initials, logoUrl } from '../../lib/avatar';
 import { ICONS, type IconName } from '../../lib/icons';
 import { YEARS, control, number, ordinal, shortSchool, yearsOut } from '../../lib/format';
+import { TASKS, type SavedItem } from '../../lib/saved';
 
 export function Icon({ name, size = 16, class: className = '' }: { name: IconName; size?: number; class?: string }) {
   return (
@@ -25,6 +26,16 @@ export function Icon({ name, size = 16, class: className = '' }: { name: IconNam
 }
 
 /** A college's website icon, or its initials when there is none. */
+/** How much of a saved college's application checklist is done, beside its status. */
+export function ChecklistProgress({ item }: { item: SavedItem }) {
+  const n = item.done?.length ?? 0;
+  return n ? (
+    <span class="text-[11px] text-ink-3 tnum">
+      {n} of {Object.keys(TASKS).length} done
+    </span>
+  ) : null;
+}
+
 export function SchoolLogo({ id, name, logo, size = 'md' }: { id: number; name: string; logo: boolean; size?: MarkSize }) {
   return (
     <span class={`${MARK_BASE} ${MARK_SIZES[size]} ${logo ? MARK_LOGO : MARK_INITIALS}`} aria-hidden="true">

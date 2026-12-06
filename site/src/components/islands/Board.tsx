@@ -25,11 +25,11 @@ import {
   toggleSaved,
   type SavedItem,
 } from '../../lib/saved';
-import { ChecklistProgress, Detail, StatusPill } from './BoardDetail';
+import { Detail, StatusPill } from './BoardDetail';
 import Decision from './Decision';
 import ProfileForm, { useProfile } from './ProfileForm';
 import { SignInDialog } from './SignIn';
-import { Empty, Icon, SchoolLogo, Seg, SkeletonRows } from './ui';
+import { ChecklistProgress, Empty, Icon, SchoolLogo, Seg, SkeletonRows } from './ui';
 
 function ShareControl({ me, onChange }: { me: Me; onChange: (token: string | null) => void }) {
   const [open, setOpen] = useState(false);
