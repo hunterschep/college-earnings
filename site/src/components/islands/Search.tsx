@@ -3,16 +3,17 @@
 
 import MiniSearch from 'minisearch';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { money } from '../../lib/format';
+import { majorProgram } from '../../lib/fit';
+import { money, shortMajor, shortSchool } from '../../lib/format';
 import type { IconName } from '../../lib/icons';
 import { Icon, SchoolLogo } from './ui';
 import { track } from '../../lib/analytics';
-import { loadJson } from '../../lib/load';
+import { loadJson, loadSchool } from '../../lib/load';
 import { isSitePath, readList, writeStored } from '../../lib/storage';
 
 export interface SearchDoc {
   id: string;
-  kind: 'school' | 'major' | 'state';
+  kind: 'school' | 'major' | 'state' | 'program';
   name: string;
   sub: string;
   alias: string;
@@ -62,10 +63,72 @@ export function useSearch(query: string, kinds?: SearchDoc['kind'][], limit = 8)
     if (!index || query.trim().length < 2) return [];
     return index.search(query, kinds ? { filter: (r) => kinds.includes(r.kind) } : undefined).slice(0, limit) as unknown as Result[];
   }, [index, query, kinds, limit]);
-  return { results, error };
+  // A query that matches nothing as a whole may be a college and a major ("penn state cs").
+  const [combo, setCombo] = useState<Result[]>([]);
+  useEffect(() => {
+    setCombo([]);
+    const pair = !kinds && index && results.length === 0 ? splitQuery(index, query) : null;
+    if (!pair) return;
+    let live = true;
+    const [school, major] = pair;
+    loadSchool(Number(school.id.slice(1))).then(
+      (data) => {
+        const p = live ? majorProgram(data.programs, major.id.slice(1)) : undefined;
+        if (!live) return;
+        setCombo(
+          p
+            ? [
+                {
+                  id: `p${data.id}:${p.c}`,
+                  kind: 'program',
+                  name: `${shortMajor(p.major)} at ${shortSchool(data.name)}`,
+                  sub: `Bachelor's degree, ${school.sub}`,
+                  alias: '',
+                  url: p.url,
+                  w: 0,
+                  v: p.e[2],
+                  logo: school.logo,
+                },
+              ]
+            : [school, major],
+        );
+      },
+      () => live && setCombo([school, major]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [index, query, results.length, kinds]);
+  return { results: results.length ? results : combo, error };
+}
+
+const CONNECTORS = new Set(['at', 'in', 'from', 'for', 'vs']);
+
+/** The best way to read a query as a college plus a bachelor's major, either order. */
+function splitQuery(index: MiniSearch<SearchDoc>, query: string): [Result, Result] | null {
+  const words = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => !CONNECTORS.has(w));
+  let best: { score: number; pair: [Result, Result] } | null = null;
+  for (let i = 1; i < words.length; i++) {
+    for (const [a, b] of [
+      [words.slice(0, i), words.slice(i)],
+      [words.slice(i), words.slice(0, i)],
+    ]) {
+      const school = index.search(a.join(' '), { filter: (r) => r.kind === 'school' })[0];
+      const majors = index.search(b.join(' '), { filter: (r) => r.kind === 'major' });
+      const major = majors.find((r) => !String(r.id).includes('-')) ?? majors[0];
+      if (school && major && (!best || school.score + major.score > best.score))
+        best = { score: school.score + major.score, pair: [school as unknown as Result, major as unknown as Result] };
+    }
+  }
+  return best?.pair ?? null;
 }
 
 const GROUPS: { kind: SearchDoc['kind']; label: string }[] = [
+  { kind: 'program', label: 'Programs' },
   { kind: 'school', label: 'Colleges' },
   { kind: 'major', label: 'Majors' },
   { kind: 'state', label: 'States' },
@@ -92,7 +155,8 @@ const remember = (r: Result) => {
 };
 
 export function ResultIcon({ r }: { r: Pick<SearchDoc, 'id' | 'kind' | 'name'> & { logo?: boolean } }) {
-  if (r.kind === 'school') return <SchoolLogo id={Number(r.id.slice(1))} name={r.name} logo={r.logo ?? false} size="md" />;
+  if (r.kind === 'school' || r.kind === 'program')
+    return <SchoolLogo id={Number(r.id.slice(1).split(':')[0])} name={r.name} logo={r.logo ?? false} size="md" />;
   return (
     <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-sunken text-ink" aria-hidden="true">
       <Icon name={r.kind === 'major' ? 'majors' : 'pin'} size={15} />
@@ -110,7 +174,10 @@ export default function Search() {
   const searching = query.trim().length >= 2;
 
   // Flat list in display order, so arrow keys follow the grouped layout.
-  const grouped = GROUPS.map((g) => ({ ...g, items: results.filter((r) => r.kind === g.kind) })).filter((g) => g.items.length);
+  // Groups in the order of their best match, so "nursing" leads with the major, not colleges.
+  const grouped = GROUPS.map((g) => ({ ...g, items: results.filter((r) => r.kind === g.kind) }))
+    .filter((g) => g.items.length)
+    .sort((a, b) => results.indexOf(a.items[0]) - results.indexOf(b.items[0]));
   const flat: { url: string; result?: Result }[] = searching
     ? grouped.flatMap((g) => g.items.map((r) => ({ url: r.url, result: r })))
     : [...recent.map((r) => ({ url: r.url, result: r })), ...JUMPS.map((j) => ({ url: j.url }))];
