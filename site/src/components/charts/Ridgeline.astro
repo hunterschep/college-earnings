@@ -56,10 +56,11 @@ const ticks = niceTicks(d0, d1, 6);
 ---
 
 <figure class="ridgeline">
-  <svg viewBox={`0 0 ${W} ${H}`} class="w-full min-w-[640px]" role="img" aria-label={ariaLabel}>
+  <!-- A group, not an image: each ridge is a link a screen reader can reach, named by its text. -->
+  <svg viewBox={`0 0 ${W} ${H}`} class="w-full min-w-[640px]" role="group" aria-label={ariaLabel}>
     {
       ticks.map((t) => (
-        <g>
+        <g aria-hidden="true">
           <line x1={x(t)} x2={x(t)} y1={8} y2={H - 30} stroke="rgb(28 25 23 / 0.08)" />
           <text x={x(t)} y={H - 12} text-anchor="middle" font-size="13" fill="var(--ink-3)" class="tnum">
             {money(t, true)}

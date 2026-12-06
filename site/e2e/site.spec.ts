@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // Every test runs under the production content security policy from infra/site.yaml, and
@@ -241,6 +242,27 @@ test('the search index loads on the first keystroke, not with the page', async (
   await page.locator('main').getByRole('combobox').fill('stanford');
   await expect(page.locator('main').getByRole('option').first()).toBeVisible();
   expect(requests).toHaveLength(1);
+});
+
+test('pages pass automated accessibility checks', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop covers the same markup');
+  // A filled board with its detail open, so the interactive states are checked too.
+  const admitted = LIST.map((i) => ({ ...i, status: 'admitted', offer: 20000, loans: 5500 }));
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify(admitted));
+  for (const path of ['/', '/list/', SCHOOL, PROGRAM, '/majors/', RANKING, '/rankings/', '/compare/?s=164924,166683', '/explore/', '/states/ma/']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    if (path === '/list/')
+      await page
+        .getByRole('button', { name: /Show details for/ })
+        .first()
+        .click();
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(
+      violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`),
+      path,
+    ).toEqual([]);
+  }
 });
 
 test('typing before the search box loads is kept', async ({ page }) => {
