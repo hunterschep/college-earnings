@@ -272,8 +272,8 @@ export default function CompareGrid({ families }: { families: Record<string, str
           {leader && contested.length > 0 && (
             <div class="pane flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
               <p class="text-sm">
-                <span class="font-semibold">{leader.name}</span> pays the most in {wins.get(leader.id)} of {contested.length} majors offered by more
-                than one of these colleges, {yearsOut(year, true)}.
+                <span class="font-semibold">{shortSchool(leader.name)}</span> pays the most in {wins.get(leader.id)} of {contested.length} majors
+                offered by more than one of these colleges, {yearsOut(year, true)}.
               </p>
               <div class="ml-auto flex flex-wrap gap-3">
                 {schools.map((s) => (
@@ -310,8 +310,8 @@ export default function CompareGrid({ families }: { families: Record<string, str
                           <>
                             <SchoolLogo id={s.id} name={s.name} logo={s.logo} />
                             <div class="min-w-0 flex-1 pr-6 [overflow-wrap:anywhere]">
-                              <a class="block text-sm font-semibold leading-tight hover:text-ink-2" href={s.url}>
-                                {s.name}
+                              <a class="block text-sm font-semibold leading-tight hover:text-ink-2" href={s.url} title={s.name}>
+                                {shortSchool(s.name)}
                               </a>
                               <div class="text-xs text-ink-3">
                                 {s.city}, {s.state}
