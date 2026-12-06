@@ -52,14 +52,17 @@ function loadIndex(): Promise<MiniSearch<SearchDoc>> {
 export function useSearch(query: string, kinds?: SearchDoc['kind'][], limit = 8) {
   const [index, setIndex] = useState<MiniSearch<SearchDoc> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Fetch the index (about 145 KB) on the first keystroke, not on page load, so pages with a
+  // search box don't spend bandwidth on it during their first paint.
+  const wanted = query.trim().length > 0;
   useEffect(() => {
-    loadIndex().then(setIndex, (e: Error) => setError(e.message));
-  }, []);
+    if (wanted && !index) loadIndex().then(setIndex, (e: Error) => setError(e.message));
+  }, [wanted, index]);
   const results = useMemo(() => {
     if (!index || query.trim().length < 2) return [];
     return index.search(query, kinds ? { filter: (r) => kinds.includes(r.kind) } : undefined).slice(0, limit) as unknown as Result[];
   }, [index, query, kinds, limit]);
-  return { results, ready: index != null, error };
+  return { results, error };
 }
 
 const GROUPS: { kind: SearchDoc['kind']; label: string }[] = [

@@ -232,6 +232,17 @@ test('no page scrolls sideways on a phone', async ({ page, isMobile }) => {
   }
 });
 
+test('the search index loads on the first keystroke, not with the page', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => r.url().includes('search-index') && requests.push(r.url()));
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  expect(requests).toHaveLength(0);
+  await page.locator('main').getByRole('combobox').fill('stanford');
+  await expect(page.locator('main').getByRole('option').first()).toBeVisible();
+  expect(requests).toHaveLength(1);
+});
+
 test('typing before the search box loads is kept', async ({ page }) => {
   // Hold the island's script back so the visitor types into the server-rendered box first.
   await page.route('**/_astro/HeroSearch*.js', async (route) => {
