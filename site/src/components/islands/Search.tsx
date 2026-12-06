@@ -267,7 +267,7 @@ export default function Search() {
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={onKeyDown}
-            placeholder="Search a college, major or state"
+            placeholder="Search a college, a major, or both"
             class="h-14 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-ink-3"
             role="combobox"
             aria-expanded={flat.length > 0}

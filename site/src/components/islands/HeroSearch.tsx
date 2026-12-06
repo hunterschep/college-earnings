@@ -10,7 +10,7 @@ const EXAMPLES = [
   { label: 'Harvard', q: 'harvard' },
   { label: 'Nursing', q: 'nursing' },
   { label: 'UCLA', q: 'ucla' },
-  { label: 'Business', q: 'business administration' },
+  { label: 'Economics at Michigan', q: 'economics at umich' },
 ];
 
 export default function HeroSearch() {
@@ -52,7 +52,7 @@ export default function HeroSearch() {
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Search a college, major or state"
+          placeholder="Search a college, a major, or both"
           autocomplete="off"
           spellcheck={false}
           class="h-full min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-3"
