@@ -279,6 +279,26 @@ test('search finds a major at a college, nicknames, and majors before colleges',
   await expect(first).toContainText('Registered Nursing');
 });
 
+test('no names are cut off on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone widths only');
+  test.setTimeout(90_000);
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify(LIST));
+  for (const path of ['/', SCHOOL, PROGRAM, '/majors/', RANKING, '/rankings/', '/rankings/schools/', '/states/ma/', '/schools/', '/list/']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    // Visible text shortened with an ellipsis: wrap it, or use a short name, instead.
+    const cut = await page.evaluate(() =>
+      [...document.querySelectorAll('body *')]
+        .filter(
+          (el) =>
+            getComputedStyle(el).textOverflow === 'ellipsis' && (el as HTMLElement).offsetParent !== null && el.scrollWidth > el.clientWidth + 1,
+        )
+        .map((el) => el.textContent?.trim().slice(0, 60)),
+    );
+    expect(cut, path).toEqual([]);
+  }
+});
+
 test('typing before the search box loads is kept', async ({ page }) => {
   // Hold the island's script back so the visitor types into the server-rendered box first.
   await page.route('**/_astro/HeroSearch*.js', async (route) => {
