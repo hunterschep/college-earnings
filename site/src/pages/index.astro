@@ -150,7 +150,7 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
                       <Rank n={ri + 1} />
                       {'id' in r && r.id != null && <Avatar id={r.id} name={r.name} size="sm" />}
                       <span class="min-w-0 flex-1">
-                        <span class="block truncate text-sm font-medium group-hover:underline">{r.name}</span>
+                        <span class="block text-sm font-medium leading-snug group-hover:underline">{r.name}</span>
                         <span class="block truncate text-xs text-ink-3">{r.sub}</span>
                       </span>
                       {'value' in r ? (

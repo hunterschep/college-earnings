@@ -35,7 +35,7 @@ const groups = states.map((st) => ({ ...st, schools: st.schools.filter((s) => in
               <li>
                 <a class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={schoolPath(s)}>
                   <Avatar id={s.id} name={s.name} size="xs" />
-                  <span class="min-w-0 flex-1 truncate">{s.display}</span>
+                  <span class="min-w-0 flex-1 leading-snug">{s.display}</span>
                   <span class="shrink-0 text-xs text-ink-3 tnum">{s.earn[2] != null ? money(s.earn[2], true) : 'Not reported'}</span>
                 </a>
               </li>

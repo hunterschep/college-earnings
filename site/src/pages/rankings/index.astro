@@ -45,7 +45,7 @@ const rankings = groups.reduce((n, g) => n + g.fields.length, 0);
                   <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>
                 </td>
                 <td class="w-full max-w-0">
-                  <a class="row-link block truncate font-medium" href={rankingPath(f)}>
+                  <a class="row-link block font-medium leading-snug" href={rankingPath(f)}>
                     {shortMajor(f.name)}
                   </a>
                 </td>
@@ -93,7 +93,7 @@ const rankings = groups.reduce((n, g) => n + g.fields.length, 0);
               {g.fields.map((f) => (
                 <li>
                   <a class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-sunken" href={rankingPath(f)}>
-                    <span class="min-w-0 truncate">{shortMajor(f.name)}</span>
+                    <span class="min-w-0 leading-snug">{shortMajor(f.name)}</span>
                     <span class="shrink-0 text-xs font-medium text-ink-2 tnum">{money(median(f), true)}</span>
                   </a>
                 </li>
