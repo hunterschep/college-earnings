@@ -120,7 +120,7 @@ test('ranking filters update the list and the URL', async ({ page }) => {
 test('compare grid loads colleges from the URL and removes one', async ({ page }) => {
   await page.goto('/compare/?s=164924,166683');
   await expect(page.getByRole('link', { name: 'Boston College' }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Massachusetts Institute of Technology' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'MIT', exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Remove' }).first().click();
   await expect(page).toHaveURL(/s=166683$/);
 });
