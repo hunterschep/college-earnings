@@ -35,7 +35,7 @@ const METRICS: Metric[] = [
 export default function Decision({ rows, readOnly }: { rows: Row[]; readOnly: boolean }) {
   const admitted = rows.filter((r) => r.item.status === 'admitted' || r.item.status === 'committed');
   if (admitted.length < 2) return null;
-  const cols = `minmax(10rem, 1fr) repeat(${admitted.length}, minmax(9rem, 1fr))`;
+  const cols = `minmax(var(--col), 1fr) repeat(${admitted.length}, minmax(var(--col), 1fr))`;
   return (
     <section class="mt-10">
       <h2 class="text-lg font-semibold tracking-tight">Your admitted colleges, side by side</h2>
@@ -48,13 +48,13 @@ export default function Decision({ rows, readOnly }: { rows: Row[]; readOnly: bo
           <span class="font-medium text-ink-2">Decision</span>
         </div>
         <div class="min-w-fit">
-          <div class="grid border-b border-line" style={{ gridTemplateColumns: cols }}>
+          <div class="data-cols grid border-b border-line" style={{ gridTemplateColumns: cols }}>
             <span />
             {admitted.map((r) => (
               <span class="flex items-center gap-2.5 border-l border-line p-3">
                 <SchoolLogo id={r.school.id} name={r.school.name} logo={r.school.logo} size="sm" />
                 <span class="min-w-0">
-                  <span class="block truncate text-sm font-semibold">{r.title}</span>
+                  <span class="block text-sm font-semibold leading-snug">{r.title}</span>
                   <span class="block truncate text-xs text-ink-3">{r.sub}</span>
                 </span>
               </span>
@@ -66,7 +66,7 @@ export default function Decision({ rows, readOnly }: { rows: Row[]; readOnly: bo
             // Judge ties on what the reader sees: 93% and 93% are both the best.
             const top = known.length > 1 ? m.format(m.lower ? Math.min(...known) : Math.max(...known)) : null;
             return (
-              <div class="grid border-b border-line text-sm last:border-0" style={{ gridTemplateColumns: cols }}>
+              <div class="data-cols grid border-b border-line text-sm last:border-0" style={{ gridTemplateColumns: cols }}>
                 <span class="px-4 py-2.5 text-ink-2">{m.label}</span>
                 {values.map((v) => (
                   <span
@@ -79,7 +79,7 @@ export default function Decision({ rows, readOnly }: { rows: Row[]; readOnly: bo
             );
           })}
           {!readOnly && (
-            <div class="grid" style={{ gridTemplateColumns: cols }}>
+            <div class="data-cols grid" style={{ gridTemplateColumns: cols }}>
               <span />
               {admitted.map((r) => (
                 <span class="border-l border-line p-3">
