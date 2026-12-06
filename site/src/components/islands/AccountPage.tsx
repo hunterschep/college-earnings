@@ -4,8 +4,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { accountsEnabled, deleteAccount, loadMe, saveCompares, savePrefs, shareUrl, signOut, type CompareSet, type Me } from '../../lib/account';
 import { markSvg } from '../../lib/brand';
-import { money } from '../../lib/format';
-import { STATUSES, dueLabel, loadSaved, nextDeadline, onSavedChange, type SavedItem } from '../../lib/saved';
+import { money, shortSchool } from '../../lib/format';
+import { STATUSES, awaiting, dueLabel, loadSaved, nextDeadline, onSavedChange, type SavedItem } from '../../lib/saved';
 import { ChoicesForm } from './PrivacyChoices';
 import ProfileForm from './ProfileForm';
 import { SignInChoices } from './SignIn';
@@ -127,8 +127,8 @@ export default function AccountPage() {
                 <li class="flex items-center gap-3 px-4 py-3">
                   <SchoolLogo id={it.schoolId ?? 0} name={it.name} logo={it.logo === true} />
                   <a href={it.url} class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-medium">{it.name}</span>
-                    <span class="block truncate text-xs text-ink-3">{it.note ?? it.sub}</span>
+                    <span class="block truncate text-sm font-medium">{it.kind === 'school' ? shortSchool(it.name) : it.name}</span>
+                    <span class="block truncate text-xs text-ink-3">{it.due && awaiting(it.status) ? dueLabel(it.due) : (it.note ?? it.sub)}</span>
                   </a>
                   {it.offer != null && <span class="hidden text-sm font-semibold tnum sm:block">{money(it.offer)}/yr</span>}
                   <span class="status inline-flex items-center" data-status={it.status ?? 'considering'}>
