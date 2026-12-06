@@ -55,10 +55,9 @@ main() {
   npm ci
   SITE_URL="$SITE_URL" npm run build -- --outDir "$OUT"
 
-  # Sends only files whose content changed, with cache headers by path; see s3_sync.py.
-  python3 "$ROOT/scripts/s3_sync.py" "$OUT" "$BUCKET"
-
-  aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" --query "Invalidation.Id" --output text
+  # Sends only files whose content changed, with cache headers by path, then clears the
+  # CDN cache for just those files; see s3_sync.py.
+  python3 "$ROOT/scripts/s3_sync.py" "$OUT" "$BUCKET" --distribution "$DISTRIBUTION"
   echo "Deployed. CloudFront serves the new version within a few minutes."
 }
 
