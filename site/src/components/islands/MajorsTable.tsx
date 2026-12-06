@@ -2,10 +2,9 @@
 // LIMIT rows until the reader asks for the rest.
 
 import { useMemo, useState } from 'preact/hooks';
-import { money, shortMajor, yearsOut } from '../../lib/format';
-import { Icon, Percentile, Seg, SortHeader } from './ui';
+import { YEARS, money, shortMajor, yearsOut } from '../../lib/format';
+import { Icon, Percentile, Seg, SortHeader, YearSeg } from './ui';
 
-const YEARS = [1, 4, 5, 7];
 const LIMIT = 15;
 
 export interface MajorRow {
@@ -60,8 +59,8 @@ export default function MajorsTable({ rows: allRows, year: initialYear = 5 }: { 
 
   return (
     <div>
-      <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-        <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
+      <div class="flex flex-wrap items-center gap-2 border-b border-line p-2 sm:p-3">
+        <YearSeg value={year} onChange={setYear} />
         {degrees.length > 1 && (
           <Seg label="Degree level" value={cred} options={degrees.map(([c, label]) => ({ value: c, label }))} onChange={setCred} />
         )}
