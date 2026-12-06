@@ -13,7 +13,10 @@ import { Empty, SchoolLogo, SkeletonRows } from './ui';
 
 const BENEFITS = [
   ['Priced for you', "Set your family income, home state and major once. Every college shows your price, your major's pay there and a rough fit."],
-  ['A board for your list', 'Status, deadline, aid offer and notes for each college, next to its cost and what graduates earn.'],
+  [
+    'A board for your list',
+    'Status, deadline, application checklist, aid offer and notes for each college, next to its cost and what graduates earn.',
+  ],
   ['Loans in plain terms', 'The loans in an offer as a monthly payment, and as a share of first-year pay.'],
   ['Decide between offers', 'Your admitted colleges side by side, with the best in each row marked.'],
   ['Deadlines on your calendar', 'One click adds every deadline to Google, Apple or Outlook.'],

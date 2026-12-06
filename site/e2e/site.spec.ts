@@ -503,6 +503,17 @@ test('compare starts from the colleges on the list', async ({ page }) => {
   await expect(page).toHaveURL(/\?s=\d+,\d+/);
 });
 
+test('the application checklist saves each step and shows progress', async ({ page }) => {
+  await page.addInitScript((v) => !localStorage.getItem('saved-items') && localStorage.setItem('saved-items', v), JSON.stringify([LIST[0]]));
+  await page.goto('/list/');
+  await page.getByRole('button', { name: 'Show details for Boston College' }).click();
+  await page.getByLabel('Essays').check();
+  await page.getByLabel('FAFSA').check();
+  await expect(page.getByText('2 of 6 done').locator('visible=true').first()).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('saved-items') ?? '[]'));
+  expect(saved[0].done).toEqual(['essays', 'fafsa']);
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');

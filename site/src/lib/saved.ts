@@ -15,6 +15,17 @@ export const STATUSES = {
 } as const;
 export type Status = keyof typeof STATUSES;
 
+/** Application checklist steps for a college, in the order they usually happen. */
+export const TASKS = {
+  essays: 'Essays',
+  recs: 'Recommendation letters',
+  scores: 'Test scores sent',
+  transcript: 'Transcript sent',
+  fafsa: 'FAFSA',
+  css: 'CSS Profile',
+} as const;
+export type Task = keyof typeof TASKS;
+
 export interface SavedItem {
   key: string; // "school:164924", "program:164924:1107", "major:1107"
   kind: 'school' | 'program' | 'major';
@@ -32,12 +43,14 @@ export interface SavedItem {
   due?: string;
   /** For a saved college: the major to show there, a field id, instead of the profile's. */
   field?: string;
+  /** Application checklist steps done. */
+  done?: Task[];
   note?: string;
   /** When this entry last changed (ms), so devices keep the newest edit. */
   at?: number;
 }
 
-export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'loans' | 'due' | 'field' | 'note'>>;
+export type SavedNotes = Partial<Pick<SavedItem, 'status' | 'offer' | 'loans' | 'due' | 'field' | 'done' | 'note'>>;
 
 import { track } from './analytics';
 import { isSitePath, readList, writeStored } from './storage';
@@ -57,6 +70,7 @@ const isSavedItem = (i: unknown): i is SavedItem => {
     (x.loans === undefined || Number.isFinite(x.loans)) &&
     (x.due === undefined || (typeof x.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.due))) &&
     (x.field === undefined || (typeof x.field === 'string' && /^\d{4}(-\d)?$/.test(x.field))) &&
+    (x.done === undefined || (Array.isArray(x.done) && x.done.every((t) => typeof t === 'string' && t in TASKS))) &&
     (x.note === undefined || typeof x.note === 'string')
   );
 };
