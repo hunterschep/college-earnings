@@ -34,6 +34,7 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState(initialYear);
   const [width, setWidth] = useState(0); // measured from the container before drawing
+  const narrow = width > 0 && width < 500;
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -71,7 +72,12 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
     <div>
       {showYears && (
         <div class="mb-4">
-          <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
+          <Seg
+            label="Years after graduating"
+            value={year}
+            options={YEARS.map((y) => ({ value: y, label: narrow ? `${y} ${y === 1 ? 'year' : 'years'}` : yearsOut(y) }))}
+            onChange={setYear}
+          />
         </div>
       )}
       <div ref={box} class="relative w-full" style={{ height: `${height + 28}px` }}>
@@ -128,13 +134,13 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
                 <text
                   x={chart.x(chart.nat)}
                   y={13}
-                  text-anchor={chart.x(chart.nat) > width - 170 ? 'end' : 'start'}
-                  dx={chart.x(chart.nat) > width - 170 ? -6 : 6}
+                  text-anchor={chart.x(chart.nat) > width / 2 ? 'end' : 'start'}
+                  dx={chart.x(chart.nat) > width / 2 ? -6 : 6}
                   font-size="11.5"
                   font-weight="500"
                   fill="var(--ink-2)"
                 >
-                  Typical graduate nationally {money(chart.nat, true)}
+                  {narrow ? 'National median' : 'Typical graduate nationally'} {money(chart.nat, true)}
                 </text>
               </g>
             )}

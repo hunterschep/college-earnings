@@ -78,7 +78,7 @@ export default function ForYou({ schoolId, fieldId }: Props) {
         For you
       </span>
       {empty ? (
-        <span class="min-w-0 flex-1 truncate text-sm text-ink-2">
+        <span class="hidden min-w-0 flex-1 text-sm text-ink-2 sm:line-clamp-2">
           Add your income, state, SAT and major to see your price, your fit and your major's pay at every college.
         </span>
       ) : (
@@ -125,7 +125,7 @@ export default function ForYou({ schoolId, fieldId }: Props) {
           )}
         </span>
       )}
-      <button type="button" class="btn btn-sm shrink-0" onClick={() => dialog.current?.showModal()}>
+      <button type="button" class="btn btn-sm ml-auto shrink-0" onClick={() => dialog.current?.showModal()}>
         {empty ? 'Add your profile' : 'Edit'}
       </button>
       <dialog
