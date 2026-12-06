@@ -123,7 +123,8 @@ def invalidation_paths(changed: list[str], removed: list[str]) -> list[str]:
 def invalidate(distribution: str, paths: list[str]) -> None:
     batch = {"Paths": {"Quantity": len(paths), "Items": paths}, "CallerReference": str(time.time())}
     out = aws("cloudfront", "create-invalidation", "--distribution-id", distribution, "--invalidation-batch", json.dumps(batch))
-    print(f"cleared {'everything' if paths == ['/*'] else f'{len(paths)} paths'} ({json.loads(out)['Invalidation']['Id']})")
+    what = "everything" if paths == ["/*"] else f"{len(paths)} path{'' if len(paths) == 1 else 's'}"
+    print(f"cleared {what} from the CDN cache ({json.loads(out)['Invalidation']['Id']})")
 
 
 def main() -> None:
