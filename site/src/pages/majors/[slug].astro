@@ -21,6 +21,8 @@ export function getStaticPaths() {
 }
 
 const { field: f } = Astro.props as { field: Field };
+// The common name ("Registered Nursing"); the official CIP title is in the lede when it differs.
+const name = shortMajor(f.name);
 const five = f.years[2];
 const nat = five.nat ?? f.years.find((y) => y.nat)?.nat ?? null;
 const top = ranked(f.id, 5).slice(0, 10);
@@ -48,16 +50,16 @@ const description = `${degreeLabel(f)} graduates earn a median ${money(nat?.[1] 
 
 <Layout title={fitTitle(degreeLabel(f, shortMajor(f.name)), ' salaries by college', ' salaries')} description={description} ogImage={`/og/majors/${f.id}.png`}>
   <PageHeader
-    title={f.name}
+    title={name}
     eyebrow={f.cred !== 3 ? `${f.degree} degree` : f.familyShort === f.name ? "Bachelor's major" : `Bachelor's major in ${f.familyShort.toLowerCase()}`}
     crumbs={[
       { label: 'Majors', href: '/majors/' },
       ...(f.cred === 3 && f.familyShort === f.name
         ? []
         : [{ label: f.cred === 3 ? f.familyShort : `${f.degree} degrees`, href: f.cred === 3 ? `/majors/#family-${f.family}` : `/majors/#degree-${f.cred}` }]),
-      { label: f.name },
+      { label: name },
     ]}
-    lede={`${number(f.programs)} colleges report earnings for this ${f.cred === 3 ? 'major' : 'program'}. Part of ${f.familyName.toLowerCase()}.`}
+    lede={`${number(f.programs)} colleges report earnings for this ${f.cred === 3 ? 'major' : 'program'}. Part of ${f.familyName.toLowerCase()}.${name !== f.name ? ` Official name: ${f.name}.` : ''}`}
   >
     <Fragment slot="actions">
       <SaveButton client:idle item={{ key: `major:${f.id}`, kind: 'major', name: degreeLabel(f), sub: `${number(f.programs)} programs`, url: fieldPath(f) }} />
@@ -183,7 +185,7 @@ const description = `${degreeLabel(f)} graduates earn a median ${money(nat?.[1] 
             {related.map((r) => (
               <li>
                 <a class="card lift block h-full p-4" href={fieldPath(r)}>
-                  <span class="line-clamp-2 text-sm font-medium">{r.name}</span>
+                  <span class="line-clamp-2 text-sm font-medium">{shortMajor(r.name)}</span>
                   <span class="mt-2 block text-lg font-semibold tnum">{money(r.years[2].nat?.[1] ?? null, true)}</span>
                   <span class="text-xs text-ink-3">{number(r.programs)} programs</span>
                 </a>
