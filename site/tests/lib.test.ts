@@ -82,7 +82,8 @@ describe('names', () => {
     expect(shortSchool('University of Southern California')).toBe('USC');
     expect(shortSchool('The University of Texas at Austin')).toBe('UT Austin');
     expect(shortSchool('Columbia University in the City of New York')).toBe('Columbia University');
-    expect(shortSchool('University of Michigan-Ann Arbor')).toBe('University of Michigan');
+    expect(shortSchool('University of Michigan-Ann Arbor')).toBe('Michigan');
+    expect(shortSchool('Pennsylvania State University-Main Campus')).toBe('Penn State');
     expect(shortSchool('Harvard University')).toBe('Harvard University');
   });
 });

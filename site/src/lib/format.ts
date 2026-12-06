@@ -95,6 +95,13 @@ const KNOWN_AS: Record<string, string> = {
   'Massachusetts Institute of Technology': 'MIT',
   'California Institute of Technology': 'Caltech',
   'Georgia Institute of Technology-Main Campus': 'Georgia Tech',
+  'New York University': 'NYU',
+  'Rutgers University-New Brunswick': 'Rutgers',
+  'Pennsylvania State University-Main Campus': 'Penn State',
+  'Ohio State University-Main Campus': 'Ohio State',
+  'Arizona State University Campus Immersion': 'Arizona State',
+  'University of Michigan-Ann Arbor': 'Michigan',
+  'University of Florida': 'Florida',
 };
 
 /** The name people use for a college, for tight spaces: "UC Berkeley", "Columbia University". */

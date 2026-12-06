@@ -385,7 +385,7 @@ test('program pages show the same major at the other colleges on the list', asyn
   const michigan = { key: 'school:170976', kind: 'school', name: 'University of Michigan', sub: '', url: '/schools/', schoolId: 170976, at: 1 };
   await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify([michigan]));
   await page.goto('/schools/boston-college-164924/computer-science-11-07/');
-  await expect(page.getByRole('link', { name: /Same major, University of Michigan/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Same major, Michigan/ })).toBeVisible();
 });
 
 test('each college on the board can show a different major', async ({ page }) => {
