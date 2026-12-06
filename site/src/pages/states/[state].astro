@@ -6,7 +6,7 @@ import Section from '../../components/ui/Section.astro';
 import Stage from '../../components/ui/Stage.astro';
 import Layout from '../../layouts/Layout.astro';
 import { field, programPath, programsBySchool, schoolPath, states } from '../../lib/data';
-import { control, count, money, number, share, shortMajor } from '../../lib/format';
+import { control, count, money, number, share, shortMajor, shortSchool } from '../../lib/format';
 
 export function getStaticPaths() {
   return states.map((st) => ({ params: { state: st.code.toLowerCase() }, props: { st } }));
@@ -55,11 +55,12 @@ const leader = reported[0];
                     <div class="flex items-center gap-3">
                       <Avatar id={s.id} name={s.name} size="sm" />
                       <div class="min-w-0">
-                        <a class="row-link block truncate font-medium" href={schoolPath(s)}>
-                          {s.display}
+                        <a class="row-link block font-medium leading-snug" href={schoolPath(s)} title={s.display}>
+                          {shortSchool(s.display)}
                         </a>
-                        <div class="truncate text-xs text-ink-3">
-                          {s.city}, {control(s.control)}
+                        <div class="text-xs text-ink-3">
+                          {s.city}
+                          <span class="hidden sm:inline">, {control(s.control)}</span>
                         </div>
                       </div>
                     </div>
@@ -89,7 +90,7 @@ const leader = reported[0];
               <Avatar id={leader.id} name={leader.name} size="md" />
               <span class="min-w-0 flex-1">
                 <span class="block text-[11px] text-ink-3">Highest earning</span>
-                <span class="block truncate text-sm font-medium">{leader.display}</span>
+                <span class="block text-sm font-medium leading-snug">{shortSchool(leader.display)}</span>
               </span>
               <span class="text-sm font-semibold tnum">{money(leader.earn[2], true)}</span>
             </a>
@@ -113,7 +114,7 @@ const leader = reported[0];
               <li class="card lift relative flex items-center gap-3 p-4">
                 <span class:list={['rank', i < 3 && `rank-${i + 1}`]}>{i + 1}</span>
                 <span class="min-w-0 flex-1">
-                  <a class="block truncate text-sm font-medium after:absolute after:inset-0 hover:text-ink-2" href={programPath(p)}>
+                  <a class="block text-sm font-medium leading-snug after:absolute after:inset-0 hover:text-ink-2" href={programPath(p)}>
                     {shortMajor(field(p.c).name)}
                   </a>
                   <span class="block truncate text-xs text-ink-3">{schoolName.get(p.s)}</span>
