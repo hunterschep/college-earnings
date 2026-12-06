@@ -529,7 +529,7 @@ test('a signed-in account merges My list and shows the account page', async ({ p
   });
   await page.goto('/account/');
   await expect(page.getByText('student@example.com').first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Massachusetts Institute of Technology' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^MIT / })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Finalists' })).toHaveAttribute('href', '/compare/?s=164924,166683');
   await expect(page.getByLabel('Family income').first()).toHaveValue('2');
   expect(await page.evaluate(() => localStorage.getItem('income-bracket'))).toBe('2');
