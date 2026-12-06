@@ -4,15 +4,16 @@ levels.fyi for college outcomes: pick a college, a major or both, and see what g
 
 This file is the product plan: status, strategy, the data and its caveats, and decisions. How the code is organized and how to work in it is in `AGENTS.md`; setup commands are in `README.md`.
 
-## Status (2026-12-04)
+## Status (2026-12-05)
 
 **Live**
 - Every college, major, program (bachelor's, master's, doctoral and professional), state and ranking has a prebuilt page: about 55,000 pages from the 2026 College Scorecard.
 - Tools: command-palette search, rankings with filters, a compare grid for up to four colleges, an explorer for all programs, head-to-head pages for similar colleges, My list saved in the browser, net price at your family income, and an embeddable program chart.
 - Design: light glass on paper and sky blue, navy actions, a green-to-red money scale, real college logos for 1,911 colleges, and a mark built from the earnings distribution.
 - Growth: share images for every college and major and for the 3,500 largest programs, breadcrumb and ranking structured data, sitemap.
-- Platform (live 2026-12-04): a decision workspace. My colleges (`/list/`) tracks each college's application status, deadline, aid offer, loans and notes against net price at the reader's income, out-of-state cost, graduate pay in their intended major, a reach/target/likely fit from their SAT, and the monthly loan payment; it prints and shares as a read-only link. The same profile personalizes every college and program page ("For you") and compare. Optional accounts (an emailed code on the site, or Google and Microsoft once their OAuth clients exist; no passwords) sync all of it across devices, with data export and instant deletion; first-party anonymous analytics into S3 and Athena; a consent manager; ad slots and `ads.txt`, off until ads are turned on.
-- Quality: Lighthouse 94 to 100 on key pages, strict types, unused-code checks, unit and pipeline tests, 30 Playwright tests on desktop and mobile, CI on every pull request, a content security policy at the CDN.
+- Platform (live 2026-12-04): a decision workspace. My colleges (`/list/`) tracks each college's application status, deadline, aid offer, loans and notes against net price at the reader's income, out-of-state cost, graduate pay in their intended major, a reach/target/likely fit from their SAT, and the monthly loan payment; each college can show its own major, admitted colleges line up in a side-by-side decision view, deadlines export to a calendar file, similar colleges are suggested, and the board prints and shares as a read-only link priced with the owner's income, state and major. The same profile personalizes every college and program page ("For you") and compare. Optional accounts (an emailed code on the site, or Google and Microsoft once their OAuth clients exist; no passwords) sync all of it across devices, with data export and instant deletion; first-party anonymous analytics into S3 and Athena; a consent manager; ad slots and `ads.txt`, off until ads are turned on.
+- Quality: Lighthouse 88 to 100 on key pages (100 for accessibility, best practices and SEO), strict types, unused-code checks, unit and pipeline tests, 70 Playwright tests on desktop and mobile (including no sideways scrolling at phone width), CI on every pull request, a content security policy at the CDN.
+- Deploys build from a fixed checkout path, so unchanged pages upload nothing; a change to shared CSS or a widely used island still re-uploads every page that links it.
 
 **Next**
 1. Pick a name and domain, then attach it with the stack's `DomainName` and `CertificateArn` parameters.
@@ -40,7 +41,7 @@ This file is the product plan: status, strategy, the data and its caveats, and d
 5. **Cost at your income:** net price for your family income bracket, four-year cost, typical debt, and debt against first-year pay.
 6. **Honest time points:** the 1, 4, 5 and 7 year figures are different graduating classes, shown as separate snapshots and never as one career line.
 
-**Not doing:** claiming the college causes the outcome (every ranking links to the limits of the data), recommendation or "chance me" tools, or putting any ranking behind an account.
+**Not doing:** claiming the college causes the outcome (every ranking links to the limits of the data), admission-probability ("chance me") tools, or putting any ranking behind an account. The board's reach, target and likely labels are a rough guide from the reader's SAT against the college's average and its admission rate, labeled as such, not a prediction.
 
 ### What we took from levels.fyi
 
@@ -111,6 +112,7 @@ Rules that protect the product: rankings are never for sale, ads are labeled and
 - Stack: Python, uv and DuckDB for the pipeline; Astro, TypeScript, Preact islands, hand-built SVG charts, MiniSearch and Tailwind for the site.
 - Hosting: S3 and CloudFront on the `personal` AWS account for the static site, plus a pay-per-use app stack (API Gateway, Lambda, DynamoDB, Cognito, Athena) behind `/api/*`. Session tokens stay in httpOnly cookies, and the API answers only through CloudFront.
 - Built data (`data/build/`) is committed so the site builds without the raw Scorecard files.
+- Fit labels stay on the board and "For you" as a rough, labeled guide (2026-12-05); they never rank or filter colleges.
 - Payback years were dropped: the high school earnings baseline isn't in the data, so pages show debt against first-year pay and four-year net cost instead of inventing a constant.
 
 **Open**
