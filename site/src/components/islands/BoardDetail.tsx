@@ -155,16 +155,6 @@ function Checklist({ item, readOnly }: { item: SavedItem; readOnly: boolean }) {
   );
 }
 
-/** How much of the checklist is done, beside the status: "3 of 6 sent". */
-export function ChecklistProgress({ item }: { item: SavedItem }) {
-  const n = item.done?.length ?? 0;
-  return n ? (
-    <span class="text-[11px] text-ink-3 tnum">
-      {n} of {Object.keys(TASKS).length} done
-    </span>
-  ) : null;
-}
-
 function NoteInput({ item }: { item: SavedItem }) {
   const [text, setText] = useState(item.note ?? '');
   return (
