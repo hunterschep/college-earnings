@@ -320,6 +320,7 @@ describe('account', () => {
       { loans: -5 },
       { loans: 200000 },
       { field: 'economics' },
+      { done: ['essays', 'bribe'] },
     ]) {
       expect((await handler(event('PUT', '/api/me/saved', { ...auth, body: JSON.stringify({ items: [{ ...item, ...bad }] }) }))).statusCode).toBe(
         400,

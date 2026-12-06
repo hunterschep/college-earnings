@@ -20,12 +20,15 @@ export interface SavedItem {
   loans?: number;
   due?: string;
   field?: string;
+  /** Application checklist steps done, from TASKS. */
+  done?: string[];
   note?: string;
   at?: number;
 }
 
 export const MAX_SAVED = 50;
 const STATUSES = new Set(['considering', 'applying', 'applied', 'admitted', 'waitlisted', 'committed', 'declined']);
+const TASKS = new Set(['essays', 'recs', 'scores', 'transcript', 'fafsa', 'css']);
 
 export function savedItems(v: unknown): SavedItem[] | null {
   if (!Array.isArray(v) || v.length > MAX_SAVED) return null;
@@ -41,6 +44,8 @@ export function savedItems(v: unknown): SavedItem[] | null {
     if (i.loans !== undefined && !(Number.isInteger(i.loans) && (i.loans as number) >= 0 && (i.loans as number) <= 100_000)) return null;
     if (i.due !== undefined && !(typeof i.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.due))) return null;
     if (i.field !== undefined && !(typeof i.field === 'string' && /^\d{4}(-\d)?$/.test(i.field))) return null;
+    if (i.done !== undefined && !(Array.isArray(i.done) && i.done.length <= TASKS.size && i.done.every((t) => typeof t === 'string' && TASKS.has(t))))
+      return null;
     if (i.note !== undefined && !str(i.note, 500)) return null;
     if (i.at !== undefined && !Number.isInteger(i.at)) return null;
     out.push({
@@ -56,6 +61,7 @@ export function savedItems(v: unknown): SavedItem[] | null {
       loans: i.loans as number | undefined,
       due: i.due as string | undefined,
       field: i.field as string | undefined,
+      done: i.done ? [...new Set(i.done as string[])] : undefined,
       note: i.note as string | undefined,
       at: i.at as number | undefined,
     });

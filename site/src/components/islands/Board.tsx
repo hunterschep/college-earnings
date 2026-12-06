@@ -24,7 +24,7 @@ import {
   toggleSaved,
   type SavedItem,
 } from '../../lib/saved';
-import { Detail, StatusPill } from './BoardDetail';
+import { ChecklistProgress, Detail, StatusPill } from './BoardDetail';
 import Decision from './Decision';
 import ProfileForm, { useProfile } from './ProfileForm';
 import { SignInDialog } from './SignIn';
@@ -354,6 +354,7 @@ export default function Board() {
                             </span>
                             <span class="mt-1.5 flex items-center gap-1.5 sm:hidden">
                               <StatusPill item={r.item} readOnly={readOnly} />
+                              <ChecklistProgress item={r.item} />
                               {r.fit && (
                                 <span class="fit" data-fit={r.fit}>
                                   {FIT_LABELS[r.fit]}
@@ -364,7 +365,10 @@ export default function Board() {
                         </span>
                       </td>
                       <td class="hidden sm:table-cell">
-                        <StatusPill item={r.item} readOnly={readOnly} />
+                        <span class="flex flex-col items-start gap-1">
+                          <StatusPill item={r.item} readOnly={readOnly} />
+                          <ChecklistProgress item={r.item} />
+                        </span>
                       </td>
                       {profile.sat != null && (
                         <td class="hidden md:table-cell">
