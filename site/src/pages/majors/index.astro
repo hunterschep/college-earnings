@@ -68,8 +68,8 @@ const max = (list: Field[]) => Math.max(1, ...list.map((f) => f.years[2].nat?.[1
                   return (
                     <tr>
                       <td>
-                        <a class="row-link font-medium" href={fieldPath(f)}>
-                          {f.name}
+                        <a class="row-link font-medium" href={fieldPath(f)} title={f.name}>
+                          {shortMajor(f.name)}
                         </a>
                       </td>
                       <td data-num class="hidden whitespace-nowrap text-xs text-ink-3 sm:table-cell">
@@ -81,7 +81,7 @@ const max = (list: Field[]) => Math.max(1, ...list.map((f) => f.years[2].nat?.[1
                             <span class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-sunken sm:block">
                               <span class="block h-full rounded-full bg-earn" style={`width:${((v / max(g.fields)) * 100).toFixed(1)}%`} />
                             </span>
-                            <span class="font-semibold tnum">{money(v)}</span>
+                            <span class="w-[4.75rem] font-semibold tnum">{money(v)}</span>
                           </span>
                         ) : (
                           <span class="text-xs text-ink-3">Not reported</span>
