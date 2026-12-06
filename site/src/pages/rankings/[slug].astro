@@ -44,7 +44,7 @@ const jsonLd = {
 
 <Layout title={fitTitle(degreeLabel(f, shortMajor(f.name)), ': best-paying programs', ' rankings')} description={description} ogImage={`/og/majors/${f.id}.png`} jsonLd={jsonLd}>
   <PageHeader
-    title={`Best-paying ${degreeLabel(f)} programs`}
+    title={`Best-paying ${degreeLabel(f, shortMajor(f.name))} programs`}
     crumbs={[{ label: 'Rankings', href: '/rankings/' }, { label: degreeLabel(f) }]}
     lede={`${number(f.years[2].n)} colleges ranked by graduates' median earnings, from federal tax records.`}
   >
