@@ -299,6 +299,16 @@ test('no names are cut off on a phone', async ({ page, isMobile }) => {
   }
 });
 
+test('the save confirmation stays on screen on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone widths only');
+  await page.goto(SCHOOL);
+  await page.locator('astro-island[component-url*="SaveButton"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: /^Save/ }).first().click();
+  const box = await page.getByRole('status').filter({ hasText: 'Added to My colleges' }).boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
+});
+
 test('typing before the search box loads is kept', async ({ page }) => {
   // Hold the island's script back so the visitor types into the server-rendered box first.
   await page.route('**/_astro/HeroSearch*.js', async (route) => {

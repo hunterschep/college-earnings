@@ -44,9 +44,9 @@ export default function SaveButton({ item }: { item: SavedItem }) {
         <Icon name={saved ? 'bookmarkCheck' : 'bookmark'} size={15} />
         {saved ? 'Saved' : 'Save'}
       </button>
-      <span role="status" class="absolute right-0 top-full z-30 mt-2">
+      <span role="status" class="absolute left-0 top-full z-30 mt-2 sm:left-auto sm:right-0">
         {note && (
-          <span class="glass reveal flex w-64 items-center gap-3 rounded-xl px-3.5 py-3 text-sm">
+          <span class="glass reveal flex w-[19.5rem] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl px-3.5 py-3 text-sm">
             <Icon name="check" size={15} class="text-earn-ink" />
             <span class="min-w-0 flex-1">
               Added to My colleges.{' '}
