@@ -265,6 +265,18 @@ test('pages pass automated accessibility checks', async ({ page, isMobile }) => 
   }
 });
 
+test('search finds a major at a college, nicknames, and majors before colleges', async ({ page }) => {
+  await page.goto('/');
+  const box = page.locator('main').getByRole('combobox');
+  const first = page.locator('main').getByRole('option').first();
+  await box.fill('boston college economics');
+  await expect(first).toContainText('Economics at Boston College');
+  await box.fill('umich');
+  await expect(first).toContainText('University of Michigan');
+  await box.fill('nursing');
+  await expect(first).toContainText('Registered Nursing');
+});
+
 test('typing before the search box loads is kept', async ({ page }) => {
   // Hold the island's script back so the visitor types into the server-rendered box first.
   await page.route('**/_astro/HeroSearch*.js', async (route) => {
