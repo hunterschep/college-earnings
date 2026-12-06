@@ -8,7 +8,11 @@ each time), uploads what differs with the right
 cache headers, and deletes objects the build no longer has (old hashed scripts and
 fonts are kept for pages cached before the deploy).
 
-    python3 scripts/s3_sync.py <build dir> <bucket>
+    python3 scripts/s3_sync.py <build dir> <bucket> [--distribution ID]
+
+With --distribution it then clears CloudFront's cache for just the files that changed,
+or for everything when more than MAX_PATHS did, so a small deploy leaves the rest of
+the site cached.
 
 Uses the AWS CLI with the current AWS_PROFILE and AWS_REGION. Refuses to delete more
 than MAX_DELETE_SHARE of the live objects unless --allow-mass-delete is given, so a
@@ -22,9 +26,13 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 MAX_DELETE_SHARE = 0.1
+
+# CloudFront gives 1,000 invalidation paths a month free; a wildcard counts as one.
+MAX_PATHS = 100
 
 # Old hashed scripts and fonts stay: a browser holding a page from before the deploy
 # (cached up to five minutes) still loads the chunks that page names.
@@ -102,12 +110,29 @@ def plan(local: dict[str, str], remote: dict[str, str]) -> tuple[list[str], list
     return changed, removed
 
 
+def invalidation_paths(changed: list[str], removed: list[str]) -> list[str]:
+    """CloudFront paths to clear. The URL rewrite runs before the cache, so each object is
+    cached under its own key; the trailing * covers query strings. New hashed assets were
+    never cached, so they need nothing."""
+    keys = [k for k in changed + removed if not k.startswith(KEEP_PREFIXES)]
+    if len(keys) > MAX_PATHS:
+        return ["/*"]
+    return [f"/{k}*" for k in keys]
+
+
+def invalidate(distribution: str, paths: list[str]) -> None:
+    batch = {"Paths": {"Quantity": len(paths), "Items": paths}, "CallerReference": str(time.time())}
+    out = aws("cloudfront", "create-invalidation", "--distribution-id", distribution, "--invalidation-batch", json.dumps(batch))
+    print(f"cleared {'everything' if paths == ['/*'] else f'{len(paths)} paths'} ({json.loads(out)['Invalidation']['Id']})")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("root", type=Path)
     parser.add_argument("bucket")
     parser.add_argument("--allow-mass-delete", action="store_true")
     parser.add_argument("--dry-run", action="store_true", help="report what would change, change nothing")
+    parser.add_argument("--distribution", help="CloudFront distribution whose cache to clear for the changed files")
     args = parser.parse_args()
 
     local = local_md5s(args.root)
@@ -127,6 +152,9 @@ def main() -> None:
         upload(args.root, args.bucket, changed)
     if removed:
         delete(args.bucket, removed)
+    paths = invalidation_paths(changed, removed)
+    if args.distribution and paths:
+        invalidate(args.distribution, paths)
 
 
 if __name__ == "__main__":
