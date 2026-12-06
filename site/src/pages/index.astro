@@ -154,7 +154,7 @@ const boardMax = (rows: readonly ({ value: number } | { pct: number })[]) => Mat
                         <span class="block truncate text-xs text-ink-3">{r.sub}</span>
                       </span>
                       {'value' in r ? (
-                        <span class="flex w-40 items-center justify-end gap-3">
+                        <span class="flex items-center justify-end gap-3 sm:w-40">
                           <span class="hidden h-1 flex-1 rounded-full bg-sunken sm:block">
                             <span class="block h-full rounded-full bg-earn" style={`width:${((r.value / boardMax(b.rows)) * 100).toFixed(1)}%`} />
                           </span>

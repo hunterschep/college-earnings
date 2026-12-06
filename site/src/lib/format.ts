@@ -102,6 +102,7 @@ const KNOWN_AS: Record<string, string> = {
   'Arizona State University Campus Immersion': 'Arizona State',
   'University of Michigan-Ann Arbor': 'Michigan',
   'University of Florida': 'Florida',
+  'Carnegie Mellon University': 'Carnegie Mellon',
 };
 
 /** The name people use for a college, for tight spaces: "UC Berkeley", "Columbia University". */
