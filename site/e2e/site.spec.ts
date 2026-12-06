@@ -524,6 +524,12 @@ test('the application checklist saves each step and shows progress', async ({ pa
   expect(saved[0].done).toEqual(['essays', 'fafsa']);
 });
 
+test('the board counts colleges and programs', async ({ page }) => {
+  await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify(LIST));
+  await page.goto('/list/');
+  await expect(page.getByText('1 college, 1 program')).toBeVisible();
+});
+
 test('a shared list opens read-only', async ({ page }) => {
   await page.route('**/api/share**', (route) => route.fulfill({ json: { items: LIST, income: 1 } }));
   await page.goto('/list/?shared=abcdefghijklmnopqrstuvwx');
