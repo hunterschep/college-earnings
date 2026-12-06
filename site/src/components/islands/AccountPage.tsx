@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { accountsEnabled, deleteAccount, loadMe, saveCompares, savePrefs, shareUrl, signOut, type CompareSet, type Me } from '../../lib/account';
 import { markSvg } from '../../lib/brand';
 import { money, shortSchool } from '../../lib/format';
-import { STATUSES, awaiting, dueLabel, loadSaved, nextDeadline, onSavedChange, type SavedItem } from '../../lib/saved';
+import { STATUSES, awaiting, checklistLeft, dueLabel, loadSaved, nextDeadline, onSavedChange, type SavedItem } from '../../lib/saved';
 import { ChoicesForm } from './PrivacyChoices';
 import ProfileForm from './ProfileForm';
 import { SignInChoices } from './SignIn';
@@ -165,8 +165,9 @@ export default function AccountPage() {
           {next && (
             <a class="mt-4 block rounded-xl bg-white/60 p-3 text-sm hover:bg-white/80" href="/list/">
               <span class="block text-xs text-ink-3">Next deadline</span>
-              <span class="block truncate font-medium">{next.name}</span>
+              <span class="block font-medium leading-snug">{next.kind === 'school' ? shortSchool(next.name) : next.name}</span>
               <span class="block text-xs text-ink-2">{dueLabel(next.due as string)}</span>
+              {checklistLeft(next) && <span class="mt-1.5 block text-xs text-ink-2">{checklistLeft(next)}</span>}
             </a>
           )}
           <div class="mt-4 border-t border-white/70 pt-4 text-xs text-ink-2">
