@@ -15,6 +15,7 @@ import type { Profile } from '../../lib/prefs';
 import {
   STATUSES,
   awaiting,
+  checklistLeft,
   deadlinesIcs,
   dueLabel,
   loadSaved,
@@ -114,6 +115,7 @@ function Summary({ rows, signedIn, readOnly, onSignIn }: { rows: Row[]; signedIn
           <span class="block text-xs text-ink-3">Next deadline</span>
           <span class="font-medium">{next.title}</span>
           <span class="block text-xs text-ink-2">{dueLabel(next.item.due as string)}</span>
+          {checklistLeft(next.item) && <span class="mt-1.5 block text-xs text-ink-2">{checklistLeft(next.item)}</span>}
         </p>
       )}
       <dl class="mt-5 space-y-3 border-t border-white/70 pt-4">

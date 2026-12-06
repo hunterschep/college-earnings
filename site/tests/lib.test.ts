@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { initials } from '../src/lib/avatar';
 import { clip, count, fitTitle, money, ordinal, premium, scriptJson, share, shortMajor, shortSchool, topShare } from '../src/lib/format';
 import { cached } from '../src/lib/load';
-import { compareIds, deadlinesIcs, loadSaved, type SavedItem } from '../src/lib/saved';
+import { checklistLeft, compareIds, deadlinesIcs, loadSaved, type SavedItem } from '../src/lib/saved';
 import { readStored, writeStored } from '../src/lib/storage';
 import { niceTicks, quantileDensity, swarm } from '../src/lib/scale';
 
@@ -216,6 +216,15 @@ describe('fit and cost for the reader', () => {
     Object.assign(store, { 'income-bracket': '9', 'home-state': 'Massachusetts', 'intended-major': '{"id":"x"}', 'sat-score': '2400' });
     expect(loadProfile()).toEqual({ income: -1, state: '', major: null, sat: null });
     vi.unstubAllGlobals();
+  });
+});
+
+describe('checklistLeft', () => {
+  const base = { key: 'school:1', kind: 'school' as const, name: 'A', sub: '', url: '/a/' };
+  it('lists the steps left once the checklist is started', () => {
+    expect(checklistLeft(base)).toBeNull();
+    expect(checklistLeft({ ...base, done: ['essays', 'recs', 'scores', 'transcript'] })).toBe('Still to do: FAFSA, CSS Profile');
+    expect(checklistLeft({ ...base, done: ['essays', 'recs', 'scores', 'transcript', 'fafsa', 'css'] })).toBe('Checklist done');
   });
 });
 

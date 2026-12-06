@@ -91,6 +91,13 @@ export function dueLabel(due: string): string {
   return `Due ${date}, in ${days === 1 ? '1 day' : `${days} days`}`;
 }
 
+/** What's left on a started checklist ("Transcript sent, FAFSA"), "All done", or null if it was never used. */
+export function checklistLeft(item: SavedItem): string | null {
+  if (!item.done?.length) return null;
+  const left = (Object.entries(TASKS) as [Task, string][]).filter(([t]) => !item.done?.includes(t)).map(([, label]) => label);
+  return left.length ? `Still to do: ${left.join(', ')}` : 'Checklist done';
+}
+
 /** Still waiting on the application, so a deadline matters. */
 export const awaiting = (s?: Status) => !s || s === 'considering' || s === 'applying';
 
