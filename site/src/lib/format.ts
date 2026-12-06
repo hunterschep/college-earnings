@@ -47,6 +47,9 @@ export function rank(r: N, of: N): string {
   return r == null || of == null ? '' : `#${int.format(r)} of ${int.format(of)}`;
 }
 
+/** The years after graduating that the Scorecard reports earnings for. */
+export const YEARS = [1, 4, 5, 7];
+
 export function yearsOut(y: number, long = false): string {
   const unit = y === 1 ? 'year' : 'years';
   return long ? `${y} ${unit} after graduating` : `${y} ${unit} out`;

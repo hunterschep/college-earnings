@@ -4,7 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { MARK_BASE, MARK_INITIALS, MARK_LOGO, MARK_SIZES, type MarkSize, initials, logoUrl } from '../../lib/avatar';
 import { ICONS, type IconName } from '../../lib/icons';
-import { control, number, ordinal } from '../../lib/format';
+import { YEARS, control, number, ordinal, yearsOut } from '../../lib/format';
 
 export function Icon({ name, size = 16, class: className = '' }: { name: IconName; size?: number; class?: string }) {
   return (
@@ -45,17 +45,37 @@ export function Seg<T extends string | number>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  /** `short` replaces the label on phones, where the full set wouldn't fit. */
+  options: { value: T; label: string; short?: string }[];
   onChange: (v: T) => void;
 }) {
   return (
     <div class="seg" role="group" aria-label={label}>
       {options.map((o) => (
-        <button type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
+        <button type="button" aria-pressed={o.value === value} aria-label={o.short ? o.label : undefined} onClick={() => onChange(o.value)}>
+          {o.short ? (
+            <>
+              <span class="sm:hidden">{o.short}</span>
+              <span class="hidden sm:inline">{o.label}</span>
+            </>
+          ) : (
+            o.label
+          )}
         </button>
       ))}
     </div>
+  );
+}
+
+/** The years-after-graduating switch: "5 years out", or "5 years" on phones. */
+export function YearSeg({ value, onChange }: { value: number; onChange: (y: number) => void }) {
+  return (
+    <Seg
+      label="Years after graduating"
+      value={value}
+      options={YEARS.map((y) => ({ value: y, label: yearsOut(y), short: `${y} ${y === 1 ? 'year' : 'years'}` }))}
+      onChange={onChange}
+    />
   );
 }
 

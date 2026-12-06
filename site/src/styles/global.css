@@ -528,7 +528,7 @@
   @media (max-width: 40rem) {
     .seg button,
     .seg a {
-      padding: 0 0.5rem;
+      padding: 0 0.45rem;
     }
   }
   .seg button:hover,

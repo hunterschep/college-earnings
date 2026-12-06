@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { markSvg } from '../../lib/brand';
 import { FIT_LABELS, fit, outOfStateExtra, siblingId } from '../../lib/fit';
-import { INCOME_BRACKETS, money, ordinal, share, shortMajor, shortSchool, yearsOut } from '../../lib/format';
+import { YEARS, INCOME_BRACKETS, money, ordinal, share, shortMajor, shortSchool, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { hasSession, loadMe, saveCompares } from '../../lib/account';
 import { compareIds, loadSaved } from '../../lib/saved';
@@ -11,10 +11,9 @@ import { track } from '../../lib/analytics';
 import { savedIncome } from '../../lib/prefs';
 import { useProfile } from './ProfileForm';
 import { ResultIcon, useSearch } from './Search';
-import { Icon, SchoolLogo, Seg, SelectField } from './ui';
+import { Icon, SchoolLogo, SelectField, YearSeg } from './ui';
 import { loadSchool, type SchoolData } from '../../lib/load';
 
-const YEARS = [1, 4, 5, 7];
 const MAX = 4;
 const SUGGESTED = [
   { label: 'Harvard, Stanford, MIT', sub: 'Private research universities', ids: [166027, 243744, 166683] },
@@ -218,7 +217,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
             </ul>
           )}
         </div>
-        <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
+        <YearSeg value={year} onChange={setYear} />
         <SelectField label="Family income for net price" value={String(income)} onChange={(v) => setIncome(Number(v))}>
           <option value="-1">Any family income</option>
           {INCOME_BRACKETS.map((b, i) => (

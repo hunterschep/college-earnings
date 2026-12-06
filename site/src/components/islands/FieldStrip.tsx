@@ -2,14 +2,12 @@
 // highlighted. Data comes from /data/fields/{cip}.json, shared by all pages for the field.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { clip, money, rank as rankLabel, shortSchool, yearsOut } from '../../lib/format';
+import { YEARS, clip, money, rank as rankLabel, shortSchool, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { linear, niceDomain, niceTicks, swarm } from '../../lib/scale';
 import type { FieldYear } from '../../lib/types';
-import { Seg } from './ui';
+import { YearSeg } from './ui';
 import { cached, loadJson } from '../../lib/load';
-
-const YEARS = [1, 4, 5, 7];
 
 interface FieldData {
   id: string;
@@ -72,12 +70,7 @@ export default function FieldStrip({ fieldId, highlight = null, year: initialYea
     <div>
       {showYears && (
         <div class="mb-4">
-          <Seg
-            label="Years after graduating"
-            value={year}
-            options={YEARS.map((y) => ({ value: y, label: narrow ? `${y} ${y === 1 ? 'year' : 'years'}` : yearsOut(y) }))}
-            onChange={setYear}
-          />
+          <YearSeg value={year} onChange={setYear} />
         </div>
       )}
       <div ref={box} class="relative w-full" style={{ height: `${height + 28}px` }}>

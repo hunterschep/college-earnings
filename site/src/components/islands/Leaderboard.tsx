@@ -1,12 +1,11 @@
 // Full ranking of one major across colleges, with filters kept in the URL.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { money, number, yearsOut } from '../../lib/format';
+import { YEARS, money, number, yearsOut } from '../../lib/format';
 import type { ProgramRow } from '../../lib/rows';
 import { loadField } from './FieldStrip';
-import { CollegeCell, ControlSelect, Empty, Icon, Pager, Percentile, Rank, Seg, SelectField, StateSelect } from './ui';
+import { CollegeCell, ControlSelect, Empty, Icon, Pager, Percentile, Rank, SelectField, StateSelect, YearSeg } from './ui';
 
-const YEARS = [1, 4, 5, 7];
 const SIZES = [
   { id: 'any', label: 'Any size', test: () => true },
   { id: 'small', label: 'Under 5,000 students', test: (n: number | null) => n != null && n < 5000 },
@@ -95,12 +94,7 @@ export default function Leaderboard({ fieldId, fieldName, initial }: Props) {
   return (
     <div>
       <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-        <Seg
-          label="Years after graduating"
-          value={f.year}
-          options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))}
-          onChange={(y) => set({ year: y })}
-        />
+        <YearSeg value={f.year} onChange={(y) => set({ year: y })} />
         <StateSelect value={f.state} states={states} onChange={(v) => set({ state: v })} />
         <ControlSelect value={f.ctl} onChange={(v) => set({ ctl: v })} />
         <SelectField label="School size" value={f.size} onChange={(v) => set({ size: v })}>

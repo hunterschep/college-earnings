@@ -3,14 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { markSvg } from '../../lib/brand';
 import { siblingId } from '../../lib/fit';
-import { control, money, number, shortMajor, shortSchool, yearsOut } from '../../lib/format';
+import { YEARS, control, money, number, shortMajor, shortSchool, yearsOut } from '../../lib/format';
 import { moneyColor } from '../../lib/colors';
 import { linear, niceDomain, niceTicks } from '../../lib/scale';
-import { ControlSelect, Empty, Icon, Pager, Percentile, Seg, SelectField, SkeletonRows, SortHeader, StateSelect } from './ui';
+import { ControlSelect, Empty, Icon, Pager, Percentile, Seg, SelectField, SkeletonRows, SortHeader, StateSelect, YearSeg } from './ui';
 import { loadJson } from '../../lib/load';
 import { useProfile } from './ProfileForm';
 
-const YEARS = [1, 4, 5, 7];
 const PAGE = 50;
 
 type SchoolTuple = [string, string, string | null, string, number | null];
@@ -124,7 +123,7 @@ export default function Explorer({ families }: { families: { id: string; name: s
             Your major
           </button>
         )}
-        <Seg label="Years after graduating" value={year} options={YEARS.map((y) => ({ value: y, label: yearsOut(y) }))} onChange={setYear} />
+        <YearSeg value={year} onChange={setYear} />
         <SelectField label="Degree level" value={String(cred)} onChange={(v) => setCred(Number(v))}>
           <option value="3">Bachelor's</option>
           <option value="5">Master's</option>
