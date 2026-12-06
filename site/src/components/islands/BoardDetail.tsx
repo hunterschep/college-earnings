@@ -158,14 +158,16 @@ export function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
   ];
   return (
     <div class="grid gap-5 bg-sunken/40 px-4 py-4 sm:px-5 lg:grid-cols-[1fr_1fr]">
-      <dl class="grid grid-cols-3 gap-x-4 gap-y-3 text-sm">
-        {facts.map(([k, v]) => (
-          <div>
-            <dt class="text-xs text-ink-3">{k}</dt>
-            <dd class="mt-0.5 font-semibold tnum">{v}</dd>
-          </div>
-        ))}
-        <div class="col-span-3 flex flex-wrap gap-2 pt-1">
+      <div class="space-y-4">
+        <dl class="grid grid-cols-3 gap-x-4 gap-y-3 text-sm">
+          {facts.map(([k, v]) => (
+            <div>
+              <dt class="text-xs text-ink-3">{k}</dt>
+              <dd class="mt-0.5 font-semibold tnum">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div class="flex flex-wrap gap-2">
           <a class="btn btn-secondary btn-sm" href={row.item.url}>
             Open {row.program ? 'program' : 'college'}
           </a>
@@ -175,7 +177,7 @@ export function Detail({ row, readOnly }: { row: Row; readOnly: boolean }) {
             </button>
           )}
         </div>
-      </dl>
+      </div>
       {!readOnly && (
         <div class="space-y-3">
           <div class="grid gap-3 sm:grid-cols-2">
