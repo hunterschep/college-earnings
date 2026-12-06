@@ -594,6 +594,17 @@
     border: 1px solid var(--line-strong);
   }
 
+  /* Minimum column width for the compare grid and decision view: narrower on phones so two
+     colleges fit without sideways scrolling. */
+  .data-cols {
+    --col: 6.75rem;
+  }
+  @media (min-width: 40rem) {
+    .data-cols {
+      --col: 8.75rem;
+    }
+  }
+
   /* Data table: sticky header, row hover, whole-row links through .row-link. */
   .dt {
     width: 100%;

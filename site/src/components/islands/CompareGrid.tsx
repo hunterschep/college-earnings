@@ -142,7 +142,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
   const contested = allRows.filter((r) => [...r.cells.values()].filter((p) => p.e[yi] != null).length > 1);
   const wins = new Map(schools.map((s) => [s.id, contested.filter((r) => r.cells.get(s.id)?.e[yi] === r.best).length]));
   const leader = schools.length > 1 ? [...schools].sort((a, b) => (wins.get(b.id) ?? 0) - (wins.get(a.id) ?? 0))[0] : null;
-  const cols = `minmax(8.5rem, 1.15fr) repeat(${Math.max(schools.length, 1)}, minmax(8.5rem, 1fr))`;
+  const cols = `minmax(var(--col), 1.15fr) repeat(${Math.max(schools.length, 1)}, minmax(var(--col), 1fr))`;
 
   const add = (id: number) => {
     setQuery('');
@@ -297,7 +297,10 @@ export default function CompareGrid({ families }: { families: Record<string, str
             </div>
             <div class="max-h-[calc(100vh-11rem)] overflow-auto">
               <div class="min-w-fit">
-                <div class="sticky top-0 z-20 grid border-b border-line bg-[var(--glass)] backdrop-blur-xl" style={{ gridTemplateColumns: cols }}>
+                <div
+                  class="data-cols sticky top-0 z-20 grid border-b border-line bg-[var(--glass)] backdrop-blur-xl"
+                  style={{ gridTemplateColumns: cols }}
+                >
                   <div class="sticky left-0 bg-surface/80 p-4 text-xs text-ink-3 backdrop-blur-xl">
                     {schools.length} of {MAX} colleges
                   </div>
@@ -308,7 +311,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
                         {s ? (
                           <>
                             <SchoolLogo id={s.id} name={s.name} logo={s.logo} />
-                            <div class="min-w-0 flex-1 pr-6 [overflow-wrap:anywhere]">
+                            <div class="min-w-0 flex-1 [overflow-wrap:break-word] sm:pr-6">
                               <a class="block text-sm font-semibold leading-tight hover:text-ink-2" href={s.url} title={s.name}>
                                 {shortSchool(s.name)}
                               </a>
@@ -333,7 +336,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
                   })}
                 </div>
                 {summary.map((row) => (
-                  <div class="grid border-b border-line text-sm" style={{ gridTemplateColumns: cols }}>
+                  <div class="data-cols grid border-b border-line text-sm" style={{ gridTemplateColumns: cols }}>
                     <div class="sticky left-0 bg-surface/90 px-4 py-2.5 text-ink-2 backdrop-blur">{row.label}</div>
                     {schools.map((s) => (
                       <div class="border-l border-line px-4 py-2.5 font-semibold tnum">{row.render(s)}</div>
@@ -354,7 +357,7 @@ export default function CompareGrid({ families }: { families: Record<string, str
                     </button>
                     {!collapsed.has(g.key) &&
                       g.rows.map((r) => (
-                        <div class="grid text-sm" style={{ gridTemplateColumns: cols }}>
+                        <div class="data-cols grid text-sm" style={{ gridTemplateColumns: cols }}>
                           <div class="sticky left-0 bg-surface/90 px-4 py-1.5 leading-tight backdrop-blur">
                             <a class="text-ink-2 hover:text-ink" href={r.url} title={r.name}>
                               {shortMajor(r.name)}
