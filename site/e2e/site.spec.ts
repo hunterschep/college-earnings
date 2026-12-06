@@ -246,6 +246,8 @@ test('the search index loads on the first keystroke, not with the page', async (
 
 test('pages pass automated accessibility checks', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop covers the same markup');
+  // Ten pages, each loaded and scanned: longer than the default per-test limit on CI runners.
+  test.setTimeout(120_000);
   // A filled board with its detail open, so the interactive states are checked too.
   const admitted = LIST.map((i) => ({ ...i, status: 'admitted', offer: 20000, loans: 5500 }));
   await page.addInitScript((v) => localStorage.setItem('saved-items', v), JSON.stringify(admitted));
